@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -93,7 +95,9 @@ class NeedsYouLookScreensTest {
                 var open by remember { mutableStateOf<String?>(messages.first().key) }
                 var filter by remember { mutableStateOf(NeedsYouFilter.ALL) }
                 Column(
+                    // Week 10 A8: seven FYI chats make the page taller than the open Fold, so it scrolls as the app's does.
                     Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = MekaSpace.gutter, vertical = MekaSpace.xl),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
@@ -109,7 +113,11 @@ class NeedsYouLookScreensTest {
                         }
                     }
                     NeedsYouHead(NeedsYouLayoutRules.head(NeedsYouLayoutRules.FYI_HEAD, fyi.size))
-                    fyi.forEach { c -> NeedsYouFyiRowView(NeedsYouLayoutRules.fyiRow(c), {}, card = true) }
+                    // Found and fixing week 10, A8 (g02 5): the shared day's seven FYI chats, five a page as the app
+                    // pages them (NeedsYouGroupRules.page), so this page says "7 FYI" as the groups shot beside it.
+                    val pg = os.meka.core.domain.NeedsYouGroupRules.page(fyi.size, 0)
+                    pg.of(fyi).forEach { c -> NeedsYouFyiRowView(NeedsYouLayoutRules.fyiRow(c), {}, card = true) }
+                    if (pg.pages > 1) os.meka.android.today.NeedsYouPager(pg, {})
                 }
             }
         }
@@ -123,13 +131,13 @@ class NeedsYouLookScreensTest {
         val messages = NeedsYouLayoutRules.messages(chats)
         // The header's "to reply" is the badges' sum: Lee 1 + Game testing 2 + his wife 1 (A7: it said 3).
         if (ShotMessages.replies != 4) fail("$name: the shared day's chats wait on ${ShotMessages.replies} replies, not 4")
-        if (!onScreen("4 to reply · 2 FYI")) fail("$name: the header's counts aren't shown")
+        if (!onScreen("4 to reply · 7 FYI")) fail("$name: the header's counts aren't shown")
         if (onScreen("to decide")) fail("$name: the header counts decisions the page doesn't show")
         if (!onScreen("Clear FYI")) fail("$name: Clear FYI is missing")
-        listOf("All", "Decide", "Reply 4", "FYI 2", "Mail").forEach { if (!onScreen(it)) fail("$name: the $it chip is missing") }
+        listOf("All", "Decide", "Reply 4", "FYI 7", "Mail").forEach { if (!onScreen(it)) fail("$name: the $it chip is missing") }
         if (onScreen("Decide 2") || onScreen("Mail 12")) fail("$name: a chip counts what the page doesn't show")
         // A11: the last chip showed as an "M" at the cover's edge; every chip is whole now.
-        ScreenShots.assertNotSliced(compose, name, listOf("All", "Decide", "Reply 4", "FYI 2", "Mail"))
+        ScreenShots.assertNotSliced(compose, name, listOf("All", "Decide", "Reply 4", "FYI 7", "Mail"))
         // The open row (Lee, the newest, as the groups shot leads) says its message once, in full under it, not also as
         // the row's preview.
         val samLine = ShotMessages.NEWEST_REPLY
@@ -137,8 +145,11 @@ class NeedsYouLookScreensTest {
         if (samTimes != 1) fail("$name: the open row's message shows $samTimes times")
         messages.forEach { c -> if (!onScreen(c.title)) fail("$name: ${c.title}'s row is missing") }
         if (!onScreen("2 to reply") || !onScreen("1 to reply")) fail("$name: the badges aren't read")
-        if (!onScreen("Casey") || !onScreen("Robin")) fail("$name: the FYI rows are missing")
-        assertFyiRowsAreCards(name, listOf("Casey", "Robin"))
+        // The first page of the groups shot's FYI, newest first: Casey, Robin, Morgan, Kim, Jo, then "1–5 of 7".
+        val firstPage = ShotMessages.fyiRows.take(os.meka.core.domain.NeedsYouGroupRules.PAGE_SIZE).map { it.who }
+        if (firstPage.take(2) != listOf("Casey", "Robin")) fail("$name: the shared day's FYI doesn't lead with Casey and Robin: $firstPage")
+        if (!onScreen("1–5 of 7")) fail("$name: FYI's page line is missing")
+        assertFyiRowsAreCards(name, firstPage)
         val rows = messages.map { NeedsYouLayoutRules.row(it) }
         ScreenShots.assertEachOneLine(compose, name, rows.drop(1).map { it.line } + rows.map { it.badge })
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", name))

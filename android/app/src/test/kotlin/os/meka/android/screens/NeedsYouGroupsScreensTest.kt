@@ -72,7 +72,6 @@ import os.meka.core.domain.DecisionKind
 import os.meka.core.domain.NeedsYouFilter
 import os.meka.core.domain.NeedsYouStackRules
 import os.meka.core.domain.PersonSummary
-import os.meka.core.domain.NeedsYouFyiRow
 import os.meka.core.domain.NeedsYouGroup
 import os.meka.core.domain.NeedsYouGroupRules
 import os.meka.core.domain.NeedsYouLayoutRules
@@ -96,11 +95,9 @@ class NeedsYouGroupsScreensTest {
     val compose = createComposeRule()
 
     // Walk-through 2026-11-22 A9: each FYI says its own thing (seven "Says thanks for Saturday" read as duplicates).
-    private val fyi = listOf(
-        "Lee" to "Says thanks for Saturday", ShotLife.PARTNER to "Is running ten minutes late", "Jo" to "Sent the photos from the party",
-        "Kim" to "Got home safely", "Robin" to "Booked the table for Friday", "Casey" to "Loved your message",
-        "Morgan" to "Shared the parking details",
-    ).mapIndexed { i, (who, what) -> NeedsYouFyiRow("f$i", ShotLife.sender(who), what, "$who: $what. No reply needed.") }
+    // Found and fixing week 10, A8 (g01 7, g02 5): the seven are the shared day's FYI chats (ShotMessages), as the Look
+    // shot draws them, not a seven of their own with Lee and Priya, who wait on replies there.
+    private val fyi = ShotMessages.fyiRows
 
     // Week 4, A7: Messages opens onto its three chats (it showed open with nothing under it).
     // Walk-through 2026-11-22 A9: the shot is at work until 17:30, so its chats came in during the day, each its own thing.
@@ -143,7 +140,8 @@ class NeedsYouGroupsScreensTest {
         NeedsYouGroup.MAIL to NeedsYouGroupRules.mailPeek(false, ShotMailToAnswer.answerRows(), null),
         // Week 7, A3: the morning's possible scam is its own box, its sender the peek (never inside Mail tidied today).
         NeedsYouGroup.SCAMS to "PayPal",
-        NeedsYouGroup.RENEWALS to NeedsYouGroupRules.renewalsPeek(listOf("Streamly", "Music Plus")),
+        // Found and fixing week 10, A8 (g01 2): the two renewals the mail shots' card lists (NeedsYouMailScreensTest).
+        NeedsYouGroup.RENEWALS to NeedsYouGroupRules.renewalsPeek(listOf("Streamly", "Safe Drive")),
         // Week 7, A2: the day's tidies are the ones the tidied tile counts (ShotMailTidied), 14, not a 41 of its own.
         NeedsYouGroup.TIDIED to NeedsYouGroupRules.tidiedPeek(tidiedTiles),
     )

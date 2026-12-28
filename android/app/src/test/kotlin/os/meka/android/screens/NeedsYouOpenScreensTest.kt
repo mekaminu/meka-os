@@ -39,13 +39,8 @@ import os.meka.android.today.NEEDS_YOU_ROW_TAG
 import os.meka.android.today.NeedsYouHead
 import os.meka.android.today.NeedsYouMessageRowView
 import os.meka.android.today.NeedsYouOpenView
-import os.meka.core.domain.CaptureApp
 import os.meka.core.domain.NeedsYouLayoutRules
 import os.meka.core.domain.NeedsYouOpenRules
-import os.meka.core.domain.People
-import os.meka.core.domain.TriageCard
-import os.meka.core.domain.TriageChatRules
-import os.meka.core.domain.TriageLane
 import kotlin.test.assertEquals
 import kotlin.test.fail
 
@@ -65,18 +60,9 @@ class NeedsYouOpenScreensTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private fun card(id: String, who: String, at: Long, gist: String, lane: TriageLane = TriageLane.NEEDS_REPLY, group: String? = null): TriageCard {
-        val time = "19:" + (at % 60).toString().padStart(2, '0')
-        val from = if (group != null) "$who in $group · $time" else "$who · $time"
-        return TriageCard(id, lane, People.key(ShotLife.sender(who)), from, gist, null, CaptureApp.WHATSAPP, group != null, at, "spoken", group)
-    }
-
-    private val chats = TriageChatRules.chats(listOf(
-        card("a1", ShotLife.PARTNER, 7, "All is well; homework and activities are done", TriageLane.FYI),
-        card("a2", ShotLife.PARTNER, 8, "The school show is Fri 23 Oct, maybe work from home"),
-        card("g1", "Jo", 20, "Asks you to put the time in the group", group = "Game testing group"),
-        card("g2", "Kim", 21, "Says she isn't in the group and asks you to add her", group = "Game testing group"),
-    ))
+    // Found and fixing week 10, A8 (g02 5): the shared day's chats to reply to (ShotMessages), as the groups and Look
+    // shots draw them, Lee's 14:40 lunch leading, not an evening of its own ("Priya · 19:08 · The school show …").
+    private val chats = ShotMessages.toReply
 
     private val taps = mutableListOf<String>()
 

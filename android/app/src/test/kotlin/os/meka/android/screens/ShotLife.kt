@@ -39,7 +39,7 @@ object ShotLife {
     const val PARTNER = "Priya"
 
     /** Grown-ups who message or email him in the shots; none shares a first name with a child. */
-    val ADULTS: List<String> = listOf("Jo", "Kim", "Lee", "Robin", "Casey", "Morgan", "Riley", "Chris Taylor")
+    val ADULTS: List<String> = listOf("Jo", "Kim", "Lee", "Robin", "Casey", "Morgan", "Riley", "Chris Taylor", "Jordan")
 
     /** [who] as a shot's sender, failing the test if it is one of the children (A22: one name, one person). */
     fun sender(who: String): String {
