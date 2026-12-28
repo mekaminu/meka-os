@@ -627,6 +627,9 @@ internal const val LIFE_WELCOME_TAG = "life-welcome"
 /** The box round a Life tile's icon, so the quality gate's shots can check it sits on the name's first line. */
 internal const val TILE_ICON_TAG = "life-tile-icon"
 
+/** A Life tile's name (week 10, A7 slice 4), for the screen tests that check it takes one line. */
+internal const val TILE_NAME_TAG = "life-tile-name"
+
 /**
  * A Life tile (Fold review 2026-10-12, item 7): its icon, its name and its live line ("Black bin out tonight", lit in
  * the accent when it's about today). Half the width; the name travels into the pane it opens. The line cross-fades as
@@ -676,18 +679,7 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
                 ) { LifeIcon(it, glyph, size = os.meka.core.domain.LifeTileRules.ICON_GLYPH.dp) }
             }
             val inset = if (item.tile != null) os.meka.core.domain.LifeTileRules.nameInset(lineDp.value).dp else 0.dp
-            if (os.meka.core.domain.LifeTileRules.oneWordName(item.label)) {
-                // Week 9, A12 slice 12: a one-word name never breaks ("Appoint / ments" beside its icon on the cover's
-                // two columns); it stays on one line, stepping down a little only where the tile is that narrow.
-                androidx.compose.foundation.text.BasicText(
-                    item.label, style = MekaType.itemMeta.copy(color = Meka.colors.textPrimary), maxLines = 1, softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                        minFontSize = os.meka.core.domain.LifeTileRules.ONE_WORD_MIN_SP.sp, maxFontSize = MekaType.itemMeta.fontSize, stepSize = 0.5.sp, // type: ok (the name's own size, stepping down only to fit one word whole)
-                    ),
-                    modifier = move.padding(top = inset),
-                )
-            } else Text(item.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary, maxLines = os.meka.core.domain.LifeTileRules.NAME_LINES,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = move.padding(top = inset))
+            LifeTileName(item.label, move.padding(top = inset))
         }
         AnimatedContent(
             targetState = line.text,
@@ -702,6 +694,31 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
                 modifier = Modifier.testTag(TILE_LINE_TAG))
         }
     }
+}
+
+/**
+ * A Life tile's name. Week 9, A12 slice 12: a one-word name never breaks ("Appoint / ments" beside its icon on the cover's
+ * two columns); it stays on one line, stepping down a little only where the tile is that narrow. Found and fixing week
+ * 10, A7 slice 4 (g19 12): a name of several words takes the same one line first ("Goals and habits" read "Goals and /
+ * habits" on the cover and made its row of tiles taller than the rest), and only a name that still doesn't fit at
+ * [os.meka.core.domain.LifeTileRules.ONE_WORD_MIN_SP] goes to two lines at its own size.
+ */
+@Composable
+private fun LifeTileName(label: String, modifier: Modifier) {
+    val oneWord = os.meka.core.domain.LifeTileRules.oneWordName(label)
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    var twoLines by remember(label, width) { mutableStateOf(false) }
+    if (oneWord || !twoLines) {
+        androidx.compose.foundation.text.BasicText(
+            label, style = MekaType.itemMeta.copy(color = Meka.colors.textPrimary), maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                minFontSize = os.meka.core.domain.LifeTileRules.ONE_WORD_MIN_SP.sp, maxFontSize = MekaType.itemMeta.fontSize, stepSize = 0.5.sp, // type: ok (the name's own size, stepping down only to stay on one line)
+            ),
+            onTextLayout = { if (!oneWord && it.didOverflowWidth) twoLines = true },
+            modifier = modifier.testTag(TILE_NAME_TAG),
+        )
+    } else Text(label, style = MekaType.itemMeta, color = Meka.colors.textPrimary, maxLines = os.meka.core.domain.LifeTileRules.NAME_LINES,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = modifier.testTag(TILE_NAME_TAG))
 }
 
 /**

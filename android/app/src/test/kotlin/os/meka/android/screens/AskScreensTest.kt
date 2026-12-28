@@ -181,6 +181,9 @@ class AskScreensTest {
                 check(total == 2 && done == 1) { "$name: the shots' habits should be 1 of 2 today, as on Today; got $done of $total" }
                 ScreenShots.assertShows(compose, name, "1 of 2 habits done today")
                 ScreenShots.assertIconOnFirstLine(compose, name, os.meka.android.ask.TILE_ICON_TAG, "Goals and habits")
+                // Found and fixing week 10, A7 slice 4 (g19 12): "Goals and / habits" made its row of tiles taller than the
+                // rest on the cover; a name of a few words takes one line, stepping down a little where the tile is narrow.
+                ScreenShots.assertLaidOneLine(compose, name, "Goals and habits")
                 // A32: the Countdowns tile leaves the trip to the Trips tile beside it (both said "Seville in 7 days").
                 val lines = core.lifeLines.value
                 val countdown = lines.of(os.meka.core.domain.LifeTile.COUNTDOWNS)?.text.orEmpty()
