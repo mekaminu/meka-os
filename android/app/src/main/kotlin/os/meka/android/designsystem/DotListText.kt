@@ -88,13 +88,17 @@ fun DotListLine(
  * [LoneWordGlue.kept] until its width is known.
  */
 @Composable
-fun EasedText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+fun EasedText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, clauses: Boolean = false) {
     BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
         val width = constraints.maxWidth
-        val laid = remember(text, width, style) {
+        val laid = remember(text, width, style, clauses) {
+            val count = { s: String -> measurer.measure(s, style, constraints = Constraints(maxWidth = width)).lineCount }
             if (width == Constraints.Infinity) LoneWordGlue.kept(text)
-            else LoneWordGlue.eased(text) { measurer.measure(it, style, constraints = Constraints(maxWidth = width)).lineCount }
+            // Found and fixing week 10, A7 slice 12 (g03 8): a choice row's title breaks before its clause
+            // ("Mark an email read / when I open it"), never just after its lead word.
+            else if (clauses) LoneWordGlue.clauseEased(text, count)
+            else LoneWordGlue.eased(text, count)
         }
         Text(laid, style = style, color = color)
     }

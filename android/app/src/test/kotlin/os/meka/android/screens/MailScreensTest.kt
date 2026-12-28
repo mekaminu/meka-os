@@ -269,6 +269,8 @@ class MailScreensTest {
             if (compose.onAllNodes(hasContentDescription(row.spoken)).fetchSemanticsNodes().isEmpty())
                 fail("$name: no \"${row.title}\" row reading \"${row.value}\"")
         }
+        // Week 10 A7 slice 12 (g03 8): the row's title breaks before its clause, never "Mark an email read when / I open it".
+        ScreenShots.assertWholeOnALine(compose, name, listOf("Mark an email read", "when I open it"))
     }
 
     private fun mail(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, below: Boolean = true): MekaCore {

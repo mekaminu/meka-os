@@ -735,4 +735,29 @@ class LoneWordGlueTest {
         assertTrue(LoneWordGlue.saidRanges("Pay the bill by tomorrow").isEmpty())
         assertTrue(LoneWordGlue.saidRanges("Added: a very long thing that no cover line could ever hold whole").isEmpty())
     }
+
+    @Test
+    fun aWrappingTitleBreaksBeforeItsClause() {
+        // A7 slice 12 (g03 8): "Mark an email read when / I open it" reads "Mark an email read / when I open it".
+        fun lines(width: Int) = { s: String ->
+            var n = 1
+            var at = 0
+            for (w in s.split(' ')) {
+                val len = w.length
+                at = if (at == 0) len else if (at + 1 + len <= width) at + 1 + len else { n++; len }
+                while (at > width) { n++; at -= width }
+            }
+            n
+        }
+        val title = MailAutopilotPanelRules.READER_READ_TITLE
+        assertEquals("Mark${nb}an${nb}email${nb}read when${nb}I${nb}open${nb}it", LoneWordGlue.clauseEased(title, lines(26)))
+        // Fits one line: laid as eased, no clause hold.
+        assertEquals(LoneWordGlue.eased(title, lines(40)), LoneWordGlue.clauseEased(title, lines(40)))
+        // Too narrow for each side to fit a line: as eased.
+        assertEquals(LoneWordGlue.eased(title, lines(14)), LoneWordGlue.clauseEased(title, lines(14)))
+        // No clause lead, or too few words on a side: as eased.
+        assertEquals(LoneWordGlue.eased("Weekends and bank holidays", lines(16)), LoneWordGlue.clauseEased("Weekends and bank holidays", lines(16)))
+        assertEquals(null, LoneWordGlue.clauseAt("Remind me when due"))
+        assertEquals(19, LoneWordGlue.clauseAt("Mark an email read when I open it"))
+    }
 }

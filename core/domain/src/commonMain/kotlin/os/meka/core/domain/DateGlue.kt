@@ -278,6 +278,31 @@ object LoneWordGlue {
     fun eased(line: String, lineCount: (String) -> Int): String = evened(easedHolds(line, lineCount), lineCount)
 
     /**
+     * Found and fixing week 10, A7 slice 12 (g03 8): Mail's switch row read "Mark an email read when / I open it", its
+     * clause cut after its first word. A title that must wrap and holds a clause led by one of [CLAUSE_LEADS] ("when I
+     * open it"), with two words or more either side, breaks just before that word when each side then fits a line of its
+     * own: "Mark an email read / when I open it". A title that fits, has no such clause, or whose sides don't each fit a
+     * line reads as [eased] lays it. Only the clause's first lead counts. Non-AI, pure; only for words drawn on screen.
+     */
+    fun clauseEased(line: String, lineCount: (String) -> Int): String {
+        val plain = DateGlue.plain(line).trimEnd()
+        val at = clauseAt(plain) ?: return eased(line, lineCount)
+        if (lineCount(kept(plain)) < 2) return eased(line, lineCount)
+        val split = plain.substring(0, at).trimEnd().replace(' ', NBSP) + " " + plain.substring(at).replace(' ', NBSP)
+        return if (lineCount(split) == 2) split else eased(line, lineCount)
+    }
+
+    /** Small words that lead a clause a title may break before ([clauseEased]). */
+    val CLAUSE_LEADS = setOf("when", "while", "until", "if", "before", "after", "once")
+
+    /** Where [plain]'s first clause lead starts, with two words or more before and after it; null when it has none. */
+    fun clauseAt(plain: String): Int? {
+        val ws = plain.split(' ')
+        val k = (2..ws.size - 3).firstOrNull { ws[it].lowercase() in CLAUSE_LEADS } ?: return null
+        return ws.take(k).sumOf { it.length + 1 }
+    }
+
+    /**
      * Found and fixing week 9, A5 (g07 8): at a width where the title takes three lines held or not, the Agenda still read
      * "Quarterly planning with / the design / and engineering leads", "the design" short between two full lines. A
      * middle line shorter than half the line above it takes that line's last word down with it ("Quarterly planning /

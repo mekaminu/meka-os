@@ -425,7 +425,11 @@ class FamilyRecoveryScreensTest {
                 if (v.line != "Made Sat 10 Oct on the Fold · gets you back in if you lose both devices") fail("$name: a key made on the Fold reads \"${v.line}\"")
                 if (v.warning == null) fail("$name: a key exists, but no warning that a new one replaces it")
             }
-            fill == Fill.MANY -> if (v.line != "Used Mon 19 Oct to connect the Mac · it no longer works, so make a new one") fail("$name: a used key reads \"${v.line}\"")
+            fill == Fill.MANY -> {
+                if (v.line != "Used Mon 19 Oct to connect the Mac · it no longer works, so make a new one") fail("$name: a used key reads \"${v.line}\"")
+                // Week 10 A7 slice 12 (g20 11): wraps at its dot, never "…to connect / the Mac".
+                ScreenShots.assertWholeOnALine(compose, name, listOf("Used Mon 19 Oct to connect the Mac"))
+            }
         }
         return core
     }

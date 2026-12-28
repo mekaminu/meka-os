@@ -2,6 +2,7 @@
 
 package os.meka.android.ask
 
+import os.meka.android.designsystem.DotListLine
 import os.meka.android.designsystem.lightCardEdge
 import android.app.Activity
 import android.content.Context
@@ -205,7 +206,9 @@ private fun StatusSection(view: RecoveryKeyView?, saved: Boolean, busy: Boolean,
             if (RecoveryKeyPageRules.lineWarns(view, saved)) recoveryWarning() else Meka.colors.textPrimary, MekaMotion.appear(reduced), label = "recovery-line-ink",
         ).value
         Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "recovery-line") { l ->
-            Text(LoneWordGlue.kept(l), style = MekaType.body, color = color)
+            // Found and fixing week 10, A7 slice 12 (g20 11): the status wraps at its dot, each part whole, so the cover
+            // reads "Used Mon 19 Oct to connect the Mac / It no longer works, so make a new one", never "…connect / the Mac".
+            DotListLine(l, style = MekaType.body, color = color)
         }
         ProblemLine(view.pageProblem)
         // Greyed while Make can't work (not connected, or the server hasn't answered); the replace warning shows with
