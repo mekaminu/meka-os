@@ -162,6 +162,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/day-list/fold-light.png](docs/screens/fold/day-list/fold-light.png)
 - [fold/dinners/cover-dark-add-refused.png](docs/screens/fold/dinners/cover-dark-add-refused.png)
 - [fold/dinners/cover-dark-day-sheet.png](docs/screens/fold/dinners/cover-dark-day-sheet.png)
+- [fold/dinners/cover-dark-dinners-by-hand-planned.png](docs/screens/fold/dinners/cover-dark-dinners-by-hand-planned.png)
 - [fold/dinners/cover-dark-dinners-by-hand.png](docs/screens/fold/dinners/cover-dark-dinners-by-hand.png)
 - [fold/dinners/cover-dark-empty.png](docs/screens/fold/dinners/cover-dark-empty.png)
 - [fold/dinners/cover-dark-favourite-sheet.png](docs/screens/fold/dinners/cover-dark-favourite-sheet.png)
