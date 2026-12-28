@@ -595,6 +595,16 @@ object ScreenShots {
         assertPhrasesWhole(compose, name, "a part of its line") { t -> if (DotBreak.plain(t) in wanted) LoneWordGlue.partRanges(t) else emptyList() }
     }
 
+    /**
+     * Week 10 A7 (g11 4): each of [texts] (matched whole) that [ClauseGlue] holds wraps only at a comma, never inside a
+     * clause (the bedside cover's "…, home / about 16:50").
+     */
+    fun assertClausesWhole(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
+        val wanted = texts.map { DateGlue.plain(it) }.toSet()
+        if (wanted.isEmpty()) return
+        assertPhrasesWhole(compose, name, "a clause of its line") { t -> if (DateGlue.plain(t) in wanted) os.meka.core.domain.ClauseGlue.ranges(t) else emptyList() }
+    }
+
     private fun assertPhrasesWhole(compose: ComposeContentTestRule, name: String, what: String, ranges: (String) -> List<IntRange>) {
         val split = mutableListOf<String>()
         fun walk(n: SemanticsNode) {

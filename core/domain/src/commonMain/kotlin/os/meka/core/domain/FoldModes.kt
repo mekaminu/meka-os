@@ -277,6 +277,14 @@ object FoldModeRules {
         return if (anything) NOTHING_NEXT else NOTHING_TODAY
     }
 
+    /**
+     * Found and fixing week 10, A7 (g11 4): a bedside section line laid for the screen. The work day's phrase wraps only
+     * at its commas, each clause whole ([ClauseGlue]), so the charging screen saver's cover reads "Work 07:30–16:00,
+     * leave 06:40, / home about 16:50", never "…, home / about 16:50"; every other line as [LoneWordGlue.kept].
+     */
+    fun bedsideLineKept(line: String): String =
+        if (CommuteRules.isDayPhrase(line)) ClauseGlue.kept(line) else LoneWordGlue.kept(line)
+
     const val NO_ALARM = "No alarm set"
     const val NOTHING_NEXT = "Nothing else planned today"
     const val NOTHING_TODAY = "Nothing planned today"

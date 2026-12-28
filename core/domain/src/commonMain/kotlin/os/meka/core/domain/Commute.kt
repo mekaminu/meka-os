@@ -337,6 +337,12 @@ object CommuteRules {
         return parts.joinToString(", ")
     }
 
+    /** Whether [line] is [dayPhrase]'s work-day phrase ("Work 09:00–17:30, leave 07:40, home about 18:50"). */
+    fun isDayPhrase(line: String): Boolean {
+        val plain = DateGlue.plain(line)
+        return plain.startsWith("Work ") && (", leave " in plain || ", home about " in plain)
+    }
+
     /**
      * Slice 4, the planner's note when the commute is kept clear: "◐ Your commute is kept clear (07:40–09:00 and
      * 17:30–18:50). Nothing is planned in it."; null when no band is still ahead of [nowMs].

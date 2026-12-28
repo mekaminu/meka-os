@@ -251,6 +251,8 @@ class BedsideScreensTest {
         // 16:50"; a line that wraps breaks at a dot, never mid-part and never on a dot.
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
         lines.filter { " · " in it }.forEach { line -> assertWrapsAtDots(name, line) }
+        // Week 10 A7 (g11 4): the work day's phrase wraps only at a comma ("…, home / about 16:50" on the cover).
+        ScreenShots.assertClausesWhole(compose, name, lines.filter { os.meka.core.domain.CommuteRules.isDayPhrase(it) })
     }
 
     /** Week 8 A1 (g6 5): the evening clock names the wake alarm Shut down set from its suggestion, not the phone's 06:30. */
@@ -448,6 +450,8 @@ class BedsideScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("bedside", name))
         val v = core.bedsideDream(if (scene.alarm) at(6, 30, day = 22) else null)
         readAll(name, v.lines + v.alarmLine + v.heading + listOfNotNull(v.alarmWhy))
+        // Week 10 A7 (g11 4): the quiet cover carries tomorrow's work phrase, so its comma wrap is checked above.
+        if (scene == Scene.QUIET && v.lines.none { os.meka.core.domain.CommuteRules.isDayPhrase(it) }) fail("$name: no work day phrase in ${v.lines}")
         assertAlarmWhy(name, v.alarmWhy, wake = scene.section == BedsideSection.EVENING)
         ScreenShots.assertShows(compose, name, v.dateLabel)
         ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.alarmLine))

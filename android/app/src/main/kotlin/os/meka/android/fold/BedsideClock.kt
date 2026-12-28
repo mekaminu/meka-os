@@ -446,7 +446,7 @@ private fun DayHalf(
                     // about 16:50" wrapped mid-part; a line that wraps breaks at a dot and drops it.
                     lines.forEachIndexed { i, line ->
                         DotListText(line, style = if (i == 0) MekaType.body else MekaType.itemMeta, color = if (i == 0) text else Meka.colors.textTertiary,
-                            glue = LoneWordGlue::kept)
+                            glue = FoldModeRules::bedsideLineKept)
                     }
                 }
             }
@@ -670,7 +670,7 @@ private fun BedsideDreamContent(core: MekaCore, onDim: (Boolean) -> Unit) {
                         lines.forEachIndexed { i, line ->
                             DotListText(
                                 line, style = if (i == 0) MekaType.body else MekaType.itemMeta,
-                                color = if (i == 0) primary else Meka.colors.textTertiary, glue = LoneWordGlue::kept, textAlign = TextAlign.Center,
+                                color = if (i == 0) primary else Meka.colors.textTertiary, glue = FoldModeRules::bedsideLineKept, textAlign = TextAlign.Center,
                             )
                         }
                     }

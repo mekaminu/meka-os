@@ -240,4 +240,20 @@ class FoldModesTest {
         // Larger than Today's (196 dp) wherever the half allows it.
         assertTrue((FoldModeRules.bedsideRingDp(350f, 840f) ?: 0f) > 196f)
     }
+
+    /** Week 10 A7 (g11 4): the work day's phrase wraps only at its commas; other bedside lines as before. */
+    @Test
+    fun bedsideWorkPhraseWrapsOnlyAtCommas() {
+        val nb = LifeTileRules.GLUE[0]
+        val line = "Work 07:30–16:00, leave 06:40, home about 16:50"
+        assertTrue(CommuteRules.isDayPhrase(line))
+        val kept = FoldModeRules.bedsideLineKept(line)
+        assertEquals("Work${nb}07:30–16:00, leave${nb}06:40, home${nb}about${nb}16:50", kept)
+        assertEquals(line, DateGlue.plain(kept))
+        // Not a work phrase: laid as before.
+        val glance = "First thing 07:00 Gym before work · 1 event · 2 tasks"
+        assertTrue(!CommuteRules.isDayPhrase(glance))
+        assertEquals(LoneWordGlue.kept(glance), FoldModeRules.bedsideLineKept(glance))
+        assertTrue(!CommuteRules.isDayPhrase("Work 09:00–17:30"))
+    }
 }
