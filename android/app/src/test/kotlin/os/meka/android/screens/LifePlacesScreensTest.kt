@@ -519,6 +519,10 @@ class LifePlacesScreensTest {
      * Works by hand, Dinners (the page shape, slice 8): every button a 48 dp touch; an unplanned day's row opens its
      * sheet of favourites (48 dp chips) and one plans it; Shopping's sheet puts the week's ingredients on the list and
      * Undo takes them back; a favourite's sheet has Remove; + Add → A favourite dinner adds one (its hint on one line).
+     * Walk-through week 10, A8 (g24 10): the one by-hand shot carried two changes behind one "Added Leek soup" (a day
+     * planned with Pasta bake, 3 → 4 of 7 and 12 → 15 to buy, and Leek soup). Now one change a shot, as Emergency:
+     * `cover-dark-dinners-by-hand-planned` (the day planned), the day is unplanned again from Pasta bake's own sheet,
+     * then `cover-dark-dinners-by-hand` (Leek soup added, under its "Added Leek soup"), the week as it opened.
      */
     private fun dinnersByHand(core: MekaCore) {
         val name = "dinners-by-hand"
@@ -531,6 +535,10 @@ class LifePlacesScreensTest {
         }
         val day = core.mealsView.value.week.first { it.mealId == null }
         val fav = core.mealsView.value.favourites.last()
+        // Each shot differs from the page as it opened by the one change it is named for.
+        val openingWeek = core.mealsView.value.week.associate { it.day to it.mealId }
+        val openingFavs = core.mealsView.value.favourites.map { it.id }
+        fun weekChanged() = core.mealsView.value.week.filter { openingWeek[it.day] != it.mealId }.map { it.label }
         // Walk-through 2026-12-13 A12 (g12 3): the days with no dinner are one row; it opens the whole week to pick from.
         val grouped = MealsPageRules.weekRows(core.mealsView.value).firstOrNull { it.key == MealsPageRules.KEY_DAYS }
             ?: fail("$name: the days with no dinner aren't one row")
@@ -566,6 +574,21 @@ class LifePlacesScreensTest {
         until { core.listsView.value.shopping.toBuy.size == before }
         if (core.listsView.value.shopping.toBuy.size != before) fail("$name: Undo left ${core.listsView.value.shopping.toBuy.size - before} on shopping")
         closeSheet()
+        val planned = weekChanged()
+        if (planned != listOf(day.label)) fail("$name, the planned shot: the week changed on $planned, not ${day.label} alone")
+        if (core.mealsView.value.favourites.map { it.id } != openingFavs) fail("$name, the planned shot: the favourites changed too")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-dinners-by-hand-planned")
+        // The day goes back to no dinner, from the favourite's own sheet (its day chip again), so the next shot is
+        // Leek soup alone.
+        val favNow = core.mealsView.value.favourites.first { it.id == fav.id }
+        tap(p, name, favNow.title, ScreenShots.laidText(favNow.line) and !sheet)
+        val dayChip = hasText(day.label) and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected) and sheet
+        until { shows(dayChip) }
+        if (!shows(dayChip)) fail("$name: ${favNow.title}'s sheet has no ${day.label} to plan it for")
+        compose.onAllNodes(dayChip)[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { core.mealsView.value.week.first { it.day == day.day }.mealId == null }
+        if (core.mealsView.value.week.first { it.day == day.day }.mealId != null) fail("$name: ${day.label} kept ${favNow.title} after its chip was tapped again")
+        closeSheet()
         // A favourite's row (found by its ingredients: the week's rows say how many) opens its sheet with Remove.
         val gone = core.mealsView.value.favourites.first { it.title.startsWith("Pasta") }
         tap(p, name, gone.title, ScreenShots.laidText(gone.line) and !sheet)
@@ -598,8 +621,10 @@ class LifePlacesScreensTest {
             fail("$name: adding Leek soup should keep ${favsBefore.size} favourites and add one, but there are ${favsAfter.size}")
         }
         until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
+        val moved = weekChanged()
+        if (moved.isNotEmpty()) fail("$name, Leek soup's shot: the week changed on $moved too")
         // Walk-through 2026-11-15 A12 ("dinners by-hand = many"): the shot was Many's opening screen; now it shows the
-        // week after the hand, the unplanned day planned with a favourite and Leek soup added (Pasta's Remove undone).
+        // page after the hand, Leek soup added (Pasta's Remove undone) with the week as it opened (week 10 A8).
         ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-dinners-by-hand")
     }
 
