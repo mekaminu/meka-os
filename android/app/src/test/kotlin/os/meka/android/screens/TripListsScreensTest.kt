@@ -180,7 +180,8 @@ class TripListsScreensTest {
         compose.waitUntil(5_000L) {
             core.tripListsView.value.single().tab(TripList.PACK).groups.first().rows.first { it.id == ghic.id }.done
         }
-        assertEquals(1, core.tripListsView.value.single().tab(TripList.PACK).groups.first().rows.count { !it.done })
+        // Documents is the passports (ticked in the fixture) and the GHIC card, so nothing is left to tick in it.
+        assertEquals(0, core.tripListsView.value.single().tab(TripList.PACK).groups.first().rows.count { !it.done })
     }
 
     /** Editing slice 4a: a short To pack (Documents: Passports, Boarding passes; Clothes: T-shirts), so it all fits. */
