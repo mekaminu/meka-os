@@ -85,8 +85,10 @@ class TripListsScreensTest {
             ShotLife.VAULT_DOCUMENTS.forEach { check(!core.addDocument(it).refused) }
             check(!core.addTrip(ShotLife.NEXT_TRIP).refused)
             val id = core.tripsView.value.rows.single().id
+            // Week 10, A8 (g21 2): To pack's Documents are the Vault's three for the trip, as Trips lists them (his and
+            // Alex's passports, his one GHIC), never "Passports × 4", "GHIC cards × 4" and boarding passes beside them.
             listOf(
-                "passports × 4", "GHIC cards × 4", "boarding passes", "t-shirts × 5 for me", "kids outfits × 10",
+                "passports × 2", "GHIC card", "t-shirts × 5 for me", "kids outfits × 10",
                 "jumpers × 4", "toothbrushes and paste", "phone chargers × 3", "kids tablets × 2", "buy sun cream",
                 "buy EU plug adapters × 2", "before we leave: put the bins out",
             ).forEach { check(!core.addTripItem(id, it, TripList.PACK).refused) }
@@ -95,6 +97,7 @@ class TripListsScreensTest {
             core.tick()
             val docs = core.tripListsView.value.single().tab(TripList.PACK).groups.first { it.name == TripListRules.DOCUMENTS_GROUP }
             assertEquals("3 in the Vault for this trip · all last the trip", docs.note, "To pack's Documents doesn't say Trips' count")
+            assertEquals(setOf("Passports" to "× 2", "GHIC card" to ""), docs.rows.map { it.text to it.qty }.toSet(), "To pack's Documents aren't Trips' documents")
             id
         }
         return core to tripId
@@ -167,7 +170,7 @@ class TripListsScreensTest {
         val (core, tripId) = filled(ThemeChoice.DARK)
         putAwaySuggestions(core, tripId)
         show(core, tripId)
-        val ghic = core.tripListsView.value.single().tab(TripList.PACK).groups.first().rows.first { it.text == "GHIC cards" }
+        val ghic = core.tripListsView.value.single().tab(TripList.PACK).groups.first().rows.first { it.text == "GHIC card" }
         compose.onNodeWithTag("trip-item-${ghic.id}").performClick()
         compose.mainClock.advanceTimeBy(16L)
         compose.onNodeWithTag("trip-item-${ghic.id}")
@@ -295,11 +298,11 @@ class TripListsScreensTest {
         compose.onNodeWithTag("trip-bar-Packed-false", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("trip-start-from").performClick()
         compose.mainClock.autoAdvance = true
-        compose.waitUntil(5_000L) { core.tripListsView.value.single { it.tripId == rome }.packed.total == 9 }
+        compose.waitUntil(5_000L) { core.tripListsView.value.single { it.tripId == rome }.packed.total == 8 }
         // Copied unticked (Seville's passports were ticked), and the offer has gone.
         assertEquals(null, core.tripListsView.value.single { it.tripId == rome }.startFrom)
         assertEquals(0, core.tripListsView.value.single { it.tripId == rome }.packed.done)
-        assertEquals("1 of 9", core.tripListsView.value.single { it.tripId == sevilleId }.packed.line)
+        assertEquals("1 of 8", core.tripListsView.value.single { it.tripId == sevilleId }.packed.line)
     }
 
     @Test
@@ -320,7 +323,7 @@ class TripListsScreensTest {
         ScreenShots.assertShows(compose, "cover-dark-start-template", "Start from your Seville template")
         compose.onNodeWithTag("trip-start-template").performClick()
         compose.mainClock.autoAdvance = true
-        compose.waitUntil(5_000L) { core.tripListsView.value.single { it.tripId == rome }.packed.total == 9 }
+        compose.waitUntil(5_000L) { core.tripListsView.value.single { it.tripId == rome }.packed.total == 8 }
         assertEquals(0, core.tripListsView.value.single { it.tripId == rome }.packed.done)
     }
 
