@@ -73,7 +73,7 @@ import kotlin.test.fail
 
 /**
  * The quality gate, slice 54 (build plan: "the rest of Ask's places' shots", Speak up and Autonomy next): Ask → Settings
- * → Speaking up (as it comes, muted, and changed: the reply moment on, up to 3 a day, muted) and Ask → More → What
+ * → Speaking up (as it comes, muted, and the same mute with the reply moment on and two lines said) and Ask → More → What
  * Navilife may do (nothing trusted, one kind trusted, and a full page: two kinds trusted, one "keep asking", renewals
  * from mail on), each on the Fold's cover and inner screens, Dark (and the full ones in Light). Saved under `speak-up/`
  * and `autonomy/` and read for nonsense, cut lines, broken words, split dates, times and numbers, the panes' lines
@@ -204,9 +204,11 @@ class SpeakUpAutonomyScreensTest {
             Fill.EMPTY -> Unit
             Fill.ONE -> core.speakUpAction(SpeakUpRules.MUTE_LABEL)
             Fill.MANY -> {
+                // Found and fixing, week 10, A8 (g15 12): the full page builds on One (the same mute) and Empty (the
+                // same Tomorrow and How often) and adds only the reply moment and two lines said; it used to turn
+                // Tomorrow off and How often to 3 a day too, so the siblings swapped settings. How often's change has
+                // its own by-hand shot (`cover-dark-by-hand-often`).
                 core.speakUpAction(SpeakMoment.REPLY.label)
-                core.speakUpAction(SpeakMoment.PRESSURE.label)
-                core.speakUpAction(SpeakUpRules.OFTEN_LABEL)
                 // Walk-through week 9, A6 (g14 13): the full page read "Said today: 0 of 3", as if Obi never spoke. Obi
                 // has said two things today (two invented train alerts, in his earbuds) before the mute.
                 SAID_TODAY.forEach { (key, title) ->
@@ -223,8 +225,8 @@ class SpeakUpAutonomyScreensTest {
         }
     }
 
-    /** The full page's lines said today: two of How often's up to 3. */
-    private val manySaid = "Said today: ${SAID_TODAY.size} of ${SpeakOften.LESS.perDay}"
+    /** The full page's lines said today: two of How often's up to 6, the same How often as Empty and One. */
+    private val manySaid = "Said today: ${SAID_TODAY.size} of ${SpeakOften.MORE.perDay}"
 
     private fun speak(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK): MekaCore {
         val core = setUp(theme) { fillSpeak(it, fill) }
@@ -296,7 +298,10 @@ class SpeakUpAutonomyScreensTest {
                 val reply = v.sections.first { it.label == SpeakMoment.REPLY.label }
                 if (reply.status != "On") fail("$name: the reply moment isn't on")
                 val often = v.sections.first { it.label == SpeakUpRules.OFTEN_LABEL }
-                if (often.status != SpeakOften.LESS.label) fail("$name: How often reads \"${often.status}\"")
+                if (often.status != SpeakOften.MORE.label) fail("$name: How often reads \"${often.status}\", not Empty's and One's")
+                val tomorrow = v.sections.first { it.label == SpeakMoment.PRESSURE.label }
+                if (tomorrow.status != "On") fail("$name: ${SpeakMoment.PRESSURE.label} reads \"${tomorrow.status}\", not Empty's and One's On")
+                if (mute.status != "Muted till 19:15") fail("$name: the mute reads \"${mute.status}\", not One's till 19:15")
                 if (!onScreen(manySaid)) fail("$name: \"$manySaid\" isn't on screen")
                 if (onScreen("Said today: 0 of")) fail("$name: the full page says nothing was said today")
             }
@@ -308,14 +313,14 @@ class SpeakUpAutonomyScreensTest {
     /**
      * Walk-through 2026-11-15 A12 ("speak-up empty = one = many = by-hand"): the cover shows Urgent and the first few
      * moments only, so One's mute and Many's reply moment, How often and mute sat below the shot. One swipes down to its
-     * mute's gold button ("Speak again now", under "Muted till 19:15"), Many to How often's "Said today: 2 of 3", each shot as `<name>-below`; when none of what
+     * mute's gold button ("Speak again now", under "Muted till 19:15"), Many to How often's "Said today: 2 of 6", each shot as `<name>-below`; when none of what
      * differs was on the opening screen, the top (a copy of Empty's) is dropped in Dark (Light has no Empty to copy).
      */
     private fun shootWhatDiffers(name: String, fill: Fill, theme: ThemeChoice) {
         val (last, differs) = when (fill) {
             Fill.EMPTY -> return
             Fill.ONE -> SpeakUpRules.UNMUTE_ACTION to listOf("Muted till 19:15", SpeakUpRules.UNMUTE_ACTION)
-            Fill.MANY -> manySaid to listOf(manySaid, "Muted till 19:15", SpeakMoment.REPLY.label, SpeakMoment.PRESSURE.label)
+            Fill.MANY -> manySaid to listOf(manySaid, "Muted till 19:15", SpeakMoment.REPLY.label)
         }
         val topIsCopy = theme == ThemeChoice.DARK && !ScreenShots.anyOnScreen(compose, differs)
         // The pane keeps each line's last words together (no-break spaces), so the swipe looks for the words as drawn;
