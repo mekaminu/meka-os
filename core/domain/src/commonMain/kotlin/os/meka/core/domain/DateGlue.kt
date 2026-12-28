@@ -471,6 +471,42 @@ object LoneWordGlue {
 
     private val PART_SEP = Regex(" · | ?\n")
 
+    /**
+     * Found and fixing week 10, A7 (g22 6): a line saying what a tap just did read "Added your promise to Jordan: Lend
+     * the / ladder" and "Added book Project Hail Mary by Andy / Weir · up next" on the cover. The thing named after its
+     * ": " (up to a " · ") goes down whole while it is no longer than [PART_MAX], and an author's or sender's name after
+     * "by" or "from" goes down whole with that word, so the line reads "Added your promise to Jordan: / Lend the ladder"
+     * and "Added book Project Hail Mary / by Andy Weir · up next". The rest is [kept] as before.
+     */
+    fun saidKept(line: String): String = kept(saidHeld(DateGlue.plain(line).trimEnd()))
+
+    /** The ranges in [line] (plain or [saidKept]) that [saidKept] holds whole, for a screen test that checks none wraps. */
+    fun saidRanges(line: String): List<IntRange> {
+        val p = DateGlue.plain(line).trimEnd()
+        return listOfNotNull(saidThing(p)) + NAMED.findAll(p).map { it.range }.toList()
+    }
+
+    /** "by Andy Weir", "from Alex": a capitalised name of up to three words led by "by" or "from". */
+    private val NAMED = Regex("\\b(?:by|from) \\p{Lu}[\\p{L}'’.-]*(?: \\p{Lu}[\\p{L}'’.-]*){0,2}")
+
+    /** The thing named after a line's first ": " up to its first " · ", when it is of two words or more and fits [PART_MAX]. */
+    private fun saidThing(p: String): IntRange? {
+        val colon = p.indexOf(": ")
+        if (colon <= 0) return null
+        val start = colon + 2
+        val end = p.indexOf(" · ", start).let { if (it < 0) p.length else it }
+        val what = p.substring(start, end)
+        return if (what.contains(' ') && what.length <= PART_MAX) start until end else null
+    }
+
+    private fun saidHeld(p: String): String {
+        val chars = p.toCharArray()
+        (listOfNotNull(saidThing(p)) + NAMED.findAll(p).map { it.range }).forEach { r ->
+            for (i in r) if (chars[i] == ' ') chars[i] = NBSP
+        }
+        return chars.concatToString()
+    }
+
     /** "0% ends", "10% higher": a percentage and the word after it never part ("10% · a drop" stays free). */
     private val PERCENT = Regex("(?<=\\d%) (?=[A-Za-z])")
 

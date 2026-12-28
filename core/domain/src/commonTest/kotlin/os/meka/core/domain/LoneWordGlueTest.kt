@@ -706,4 +706,33 @@ class LoneWordGlueTest {
             }
         }
     }
+
+    @Test
+    fun aSaidLineKeepsWhatItAddedAndWhoseItIsWhole() {
+        // Found and fixing week 10, A7 (g22 6): "…Lend the / ladder" and "…by Andy / Weir · up next" on the cover.
+        fun laid(s: String, width: Int): List<String> {
+            val out = mutableListOf<String>()
+            var cur = ""
+            for (w in s.split(' ')) {
+                cur = if (cur.isEmpty()) w else if (cur.length + 1 + w.length <= width) "$cur $w" else { out += cur; w }
+            }
+            return (out + cur).map { DateGlue.plain(it) }
+        }
+        val promise = PeoplePageRules.addedLine(PeoplePageRules.ADD_PROMISE, PeoplePageRules.Owed("Jordan", "Lend the ladder"))
+        assertEquals(listOf("Added your promise to Jordan:", "Lend the ladder"), laid(LoneWordGlue.saidKept(promise), 36))
+        val book = "Added book Project Hail Mary by Andy Weir · up next"
+        assertEquals(listOf("Added book Project Hail Mary", "by Andy Weir · up next"), laid(LoneWordGlue.saidKept(book), 40))
+        // Each held range is whole on every width the line wraps at.
+        for (line in listOf(promise, book, "Added to Waiting for: The drill back, from Alex", "Kept your promise to Casey: Return the drill")) {
+            val held = LoneWordGlue.saidKept(line)
+            assertEquals(line, DateGlue.plain(held))
+            val ranges = LoneWordGlue.saidRanges(line)
+            assertTrue(ranges.isNotEmpty(), line)
+            ranges.forEach { r -> assertFalse(held.substring(r.first, r.last + 1).contains(' '), "$line: ${line.substring(r.first, r.last + 1)}") }
+        }
+        // A one-word thing, a lower-case "by", or a thing too long to hold stays free.
+        assertTrue(LoneWordGlue.saidRanges("Added: Milk").isEmpty())
+        assertTrue(LoneWordGlue.saidRanges("Pay the bill by tomorrow").isEmpty())
+        assertTrue(LoneWordGlue.saidRanges("Added: a very long thing that no cover line could ever hold whole").isEmpty())
+    }
 }

@@ -432,6 +432,9 @@ class LifePlacesScreensTest {
         if (added.to != "Jordan") fail("$name: the promise went to \"${added.to}\", not Jordan")
         until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         ScreenShots.assertShows(compose, name, "Added your promise to Jordan: Lend the ladder")
+        // Found and fixing week 10, A7 (g22 6): the cover read "…Lend the / ladder".
+        ScreenShots.assertSaidWhole(compose, name, listOf("Added your promise to Jordan: Lend the ladder"))
+        ScreenShots.assertNoLoneWords(compose, name, listOf("Added your promise to Jordan: Lend the ladder"))
         // Walk-through 2026-11-22 A6: the added line has Undo, as Reading's does; week 7 A15: no summary line repeats the
         // tiles over it.
         ScreenShots.assertNotDrawn(compose, name, core.peopleView.value.summary, "the tiles' numbers said again under the header")

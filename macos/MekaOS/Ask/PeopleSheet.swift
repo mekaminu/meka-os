@@ -136,7 +136,7 @@ struct PeopleSheet: View {
             }
             if let said {
                 HStack(spacing: MekaSpace.xs) {
-                    Text(said).font(MekaType.caption).foregroundStyle(refused ? palette.accent : palette.textSecondary)
+                    Text(LoneWordGlue.shared.saidKept(line: said)).font(MekaType.caption).foregroundStyle(refused ? palette.accent : palette.textSecondary)
                     if let added = lastAdded, !refused {
                         Button("Undo") { undoAdded(added.kind, added.id) }
                             .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)

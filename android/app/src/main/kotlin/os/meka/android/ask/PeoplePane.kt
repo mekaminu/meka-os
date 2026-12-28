@@ -48,6 +48,7 @@ import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.android.today.SectionLabel
 import os.meka.core.domain.ListRules
+import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.PeoplePageRules
 import os.meka.core.domain.PersonOwed
 import os.meka.core.domain.PersonRow
@@ -119,7 +120,8 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "people-said-line") { l ->
                         l?.let {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(it, style = MekaType.caption, color = saidColor,
+                                // Found and fixing week 10, A7 (g22 6): what was added, and whose it is, go down whole.
+                                Text(LoneWordGlue.saidKept(it), style = MekaType.caption, color = saidColor,
                                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
                                 lastAdded?.let { (kind, id) ->
                                     UndoPill {

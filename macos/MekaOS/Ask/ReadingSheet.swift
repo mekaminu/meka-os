@@ -203,7 +203,7 @@ struct ReadingSheet: View {
                         .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                 }
                 if let said {
-                    Text(LoneWordGlue.shared.kept(line: said.line)).font(MekaType.caption)
+                    Text(LoneWordGlue.shared.saidKept(line: said.line)).font(MekaType.caption)
                         .foregroundStyle(said.refused ? palette.accent : palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

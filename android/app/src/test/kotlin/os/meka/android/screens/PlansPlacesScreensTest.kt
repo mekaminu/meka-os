@@ -860,6 +860,12 @@ class PlansPlacesScreensTest {
         type(p, name, ReadingRules.HINT, "Project Hail Mary by Andy Weir, 480 pages")
         until { v().upNext.any { it.title == "Project Hail Mary" } }
         if (v().upNext.none { it.title == "Project Hail Mary" }) fail("$name: Done on the field added nothing up next")
+        // Found and fixing week 10, A7 (g22 6): the cover read "…by Andy / Weir · up next".
+        val addedBook = "Added book Project Hail Mary by Andy Weir · up next"
+        until { ScreenShots.texts(compose).any { DateGlue.plain(it) == addedBook } }
+        ScreenShots.assertShows(compose, name, addedBook)
+        ScreenShots.assertSaidWhole(compose, name, listOf(addedBook))
+        ScreenShots.assertNoLoneWords(compose, name, listOf(addedBook))
         // The shot that follows differs from Many only by the book just added (g11 3).
         if (progressOf() != startProgress) fail("$name: the walk left \"${book.title}\" at ${progressOf()}")
         val upNext = v().upNext.map { it.id }

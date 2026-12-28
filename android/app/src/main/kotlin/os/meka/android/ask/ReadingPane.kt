@@ -266,7 +266,8 @@ private fun SaidLine(said: ReadingSaid?, color: Color, onUndo: (String) -> Unit)
     val haptics = rememberMekaHaptics()
     Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "reading-line") { s ->
         if (s != null) Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
-            Text(LoneWordGlue.kept(s.line), style = MekaType.caption, color = color, modifier = Modifier.weight(1f, fill = false))
+            // Found and fixing week 10, A7 (g22 6): an author's name goes down whole with its "by".
+            Text(LoneWordGlue.saidKept(s.line), style = MekaType.caption, color = color, modifier = Modifier.weight(1f, fill = false))
             // Only the line being shown offers Undo: the one fading out (a command earlier) can't be tapped or found,
             // so a quick Undo always takes back the latest command, never the one before it.
             s.undo?.takeIf { s == said }?.let { token ->

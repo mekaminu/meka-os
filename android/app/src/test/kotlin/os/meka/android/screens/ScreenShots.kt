@@ -605,6 +605,16 @@ object ScreenShots {
         assertPhrasesWhole(compose, name, "a clause of its line") { t -> if (DateGlue.plain(t) in wanted) os.meka.core.domain.ClauseGlue.ranges(t) else emptyList() }
     }
 
+    /**
+     * Week 10 A7 (g22 6): each of [texts] (matched whole), a line saying what a tap did, wraps only outside what it added
+     * and whose it is (LoneWordGlue.saidKept: never "…Lend the / ladder" or "…by Andy / Weir").
+     */
+    fun assertSaidWhole(compose: ComposeContentTestRule, name: String, texts: Collection<String>) {
+        val wanted = texts.map { DateGlue.plain(it) }.toSet()
+        if (wanted.isEmpty()) return
+        assertPhrasesWhole(compose, name, "what its line added") { t -> if (DateGlue.plain(t) in wanted) LoneWordGlue.saidRanges(t) else emptyList() }
+    }
+
     private fun assertPhrasesWhole(compose: ComposeContentTestRule, name: String, what: String, ranges: (String) -> List<IntRange>) {
         val split = mutableListOf<String>()
         fun walk(n: SemanticsNode) {
