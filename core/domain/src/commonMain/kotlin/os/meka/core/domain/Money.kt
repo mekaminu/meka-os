@@ -340,13 +340,46 @@ object MoneyCategoryRules {
         return words.take(3).joinToString(" ").ifEmpty { text.trim().uppercase().take(24).ifEmpty { "PAYMENT" } }
     }
 
-    /** "TESCO STORES" → "Tesco Stores"; short all-caps words (TFL, BP, EE) stay as they are. */
-    fun merchantLabel(key: String): String = key.split(' ').joinToString(" ") { w ->
-        when {
-            w.length <= 3 && w.none { it.isDigit() } && w !in setOf("THE", "AND", "OF") -> w
-            else -> w.lowercase().replaceFirstChar { it.titlecase() }
-        }
+    /**
+     * "TESCO STORES" → "Tesco Stores"; short initialisms (TFL, BP, EE) stay as they are. Walk-through 2026-12-27 A8
+     * (g04 11, g05 8): a short ordinary word read as an initialism ("Oakfield Council TAX", "Transfer TO Savings"), the
+     * currency after a payment abroad stayed on its payee ("Mercado Central EUR") and the foreign fee read "NON Sterling
+     * Transaction"; now "Oakfield Council Tax", "Transfer to Savings", "Mercado Central" and "Non-sterling fee". The key
+     * itself is untouched (his rules are kept by it).
+     */
+    fun merchantLabel(key: String): String {
+        val all = key.split(' ').filter { it.isNotEmpty() }
+        if (all.size >= 2 && all[0] == "NON" && all[1] == "STERLING") return NON_STERLING
+        val words = all.filterIndexed { i, w -> !(w in CURRENCIES && (i > 0 || all.size > 1)) }.ifEmpty { all }
+        return words.mapIndexed { i, w ->
+            when {
+                i > 0 && w in CONNECTORS -> w.lowercase()
+                w.length <= 3 && w.none { it.isDigit() } && w !in WORDS -> w
+                else -> w.lowercase().replaceFirstChar { it.titlecase() }
+            }
+        }.joinToString(" ")
     }
+
+    /** The bank's foreign transaction fee line, by its payee label. */
+    const val NON_STERLING = "Non-sterling fee"
+
+    /** Words joining a payee's name, lower after its first word ("Transfer to Savings"). */
+    private val CONNECTORS = setOf("TO", "OF", "AND", "THE", "FOR", "AT", "ON", "IN", "BY", "OR")
+
+    /** Short ordinary words that read as words, not initialisms ("Council Tax", not "Council TAX"). */
+    private val WORDS = CONNECTORS + setOf(
+        "TAX", "FEE", "NON", "PAY", "CAR", "BAR", "PUB", "NEW", "OLD", "ONE", "TWO", "BIG", "TOP", "DAY", "WAY", "ART",
+        "BAY", "BOX", "CUP", "EAT", "FUN", "GYM", "HUB", "INN", "KIT", "MAN", "OAK", "PET", "SUN", "TEA", "TOY", "VAN",
+        "ZOO", "SOL", "BUS", "CAB", "HOT", "RED", "SEA", "SKY", "DOG", "CAT", "JOY", "MY", "GO", "UP", "NOW", "ALL",
+        "BED", "BUY", "FIT", "ICE", "LAB", "MIX", "OIL", "POT", "ROW", "SHOP", "WAR", "WEB", "WOK", "YOU", "KEY",
+        "SON", "SONS", "CO", "LA", "LE", "EL", "DE", "DEL", "DU", "DA", "DI",
+    )
+
+    /** Currency codes a bank adds after a payment abroad ("MERCADO CENTRAL 23.10 EUR"), dropped from the label. */
+    private val CURRENCIES = setOf(
+        "EUR", "USD", "GBP", "CHF", "JPY", "AUD", "CAD", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "TRY", "AED", "NZD",
+        "HKD", "SGD", "THB", "MXN", "ZAR", "INR", "CNY", "ISK", "HRK", "RON", "BGN", "MAD",
+    )
 
     /** Words → category, in order: the first that matches wins (so "UBER EATS" is a takeaway before "UBER" is transport). */
     private val RULES: List<Pair<MoneyCategory, Regex>> = listOf(
@@ -667,6 +700,10 @@ object MoneyRules {
         checkWords: MoneyCheckWordsState = MoneyCheckWordsState(),
     ): MoneyView {
         val names = accounts.associate { it.id to it.name }
+        // Walk-through 2026-12-27 A8 (g05 8): payment rows, alerts, refunds, payday and Paying abroad said the account's
+        // imported name ("Platinum Card") beside Accounts' and Bills' short one ("Platinum card"); every line shows the
+        // name Accounts gives it now (his nickname, else the short name). [names] still decides which accounts count.
+        val shownNames = accounts.associate { it.id to (it.nick ?: MoneyAccountNames.shortName(it.name)) }
         val bank = nowMs?.let { MoneyBank.view(bankSync, accounts, bankRemoved, bankAskedAtMs, it, cal) }
         // Bank sync: a statement account that is one of his bank accounts counts once (its matched lines and balance).
         val merged = MoneyBank.merge(accounts, txns.filter { it.account in names })
@@ -691,7 +728,7 @@ object MoneyRules {
                 "${ts.size} transaction${if (ts.size == 1) "" else "s"} · ${dayMonth(ts.minOf { it.day })} – ${dayMonth(ts.maxOf { it.day })}"
             val bankLine = if (a.source == MoneyBank.SOURCE) "From your bank" + (if (a.bankStatus == MoneyBank.RECONNECT) " · reconnect in Lunch Flow" else "") + " · " else ""
             val when_ = a.importedAtMs?.let { " · ${if (a.source == MoneyBank.SOURCE) "updated" else "imported"} ${CivilDate.shortLabel(cal.epochDayOf(it))}" } ?: ""
-            val same = merged.sameAs[a.id]?.let { b -> " · the same account as ${names[b]} from your bank, so lines in both count once" } ?: ""
+            val same = merged.sameAs[a.id]?.let { b -> " · the same account as ${shownNames[b]} from your bank, so lines in both count once" } ?: ""
             MoneyAccountRow(a.id, a.name, bankLine + span + when_ + same, txns = ts.size, bank = a.source == MoneyBank.SOURCE,
                 reconnect = a.bankStatus == MoneyBank.RECONNECT, updated = a.importedAtMs?.let { CivilDate.shortLabel(cal.epochDayOf(it)) }, nick = a.nick,
                 through = ts.maxOfOrNull { it.day }?.let { CivilDate.shortLabel(it) },
@@ -796,7 +833,7 @@ object MoneyRules {
             val r = receiptOf[t.id]
             return MoneyTxnRow(
                 id = t.id, day = CivilDate.shortLabel(t.day), merchant = merchant, amount = signed(t.pence), moneyIn = t.pence > 0,
-                category = shownCat, categoryLabel = shownLabel, account = names[t.account].orEmpty(), taught = key in rules,
+                category = shownCat, categoryLabel = shownLabel, account = shownNames[t.account].orEmpty(), taught = key in rules,
                 spoken = "${CivilDate.shortLabel(t.day)}, $merchant, ${if (t.pence < 0) "out" else "in"} ${fmt(kotlin.math.abs(t.pence))}, $shownLabel" +
                     (if (isBiz(t)) ", business" else "") + (if (isShared(t)) ", shared" else "") + (r?.let { MoneyReceipts.spoken(it) } ?: ""),
                 business = isBiz(t),
@@ -834,7 +871,7 @@ object MoneyRules {
         val watch = if (partial) mine.map { MoneyWatchLine(it.id, it.account, it.day, it.pence, keyOf(it), cat(it), it.text) } else emptyList()
         val cardBills = if (partial) MoneyCards.bills(cards.filter { it.id in names }, today) else emptyList()
         val paydayView = if (partial) MoneyPayday.view(
-            mine.map { MoneyPayLine(it.account, it.day, it.pence, keyOf(it), cat(it)) }, today, names,
+            mine.map { MoneyPayLine(it.account, it.day, it.pence, keyOf(it), cat(it)) }, today, shownNames,
             counted.mapNotNull { a -> a.balance?.let { a.id to it } }.toMap(),
             // Slice 7: a card's statement due before payday is still to go out (Paid takes it off).
             // Bills due, completeness: a radar bill that is a card's payment counts once, as the card's.
@@ -897,10 +934,10 @@ object MoneyRules {
             tips = if (partial) MoneyTips.tips(lines, today, hiddenTips, regular) else emptyList(),
             regular = MoneyTips.regularView(regular),
             hiddenTips = MoneyTips.hiddenLine(hiddenTips),
-            alerts = if (partial) MoneyWatch.alerts(watch, today, names, fineAlerts) else emptyList(),
+            alerts = if (partial) MoneyWatch.alerts(watch, today, shownNames, fineAlerts) else emptyList(),
             forecast = forecastView,
             save = if (partial) MoneySave.base(forecastView?.takeIf { it.notReady == null }?.leftPence, today) else null,
-            refunds = if (partial) MoneyRefunds.view(refundWaits, watch, today, cal, names) else null,
+            refunds = if (partial) MoneyRefunds.view(refundWaits, watch, today, cal, shownNames) else null,
             payday = paydayView,
             bills = billsView,
             cards = if (partial) MoneyCards.view(cards.filter { it.id in names }, counted, cardLines, today) else null,
@@ -913,7 +950,7 @@ object MoneyRules {
             business = business,
             shared = shared,
             challenges = if (partial) MoneyChallenges.view(challengeLines, challenges, today, own, source) else null,
-            travel = if (partial) MoneyTravel.view(mine.map { MoneyTravelLine(it.account, it.day, it.pence, it.text, cat(it)) }, names, today, abroadNow, trip, source) else null,
+            travel = if (partial) MoneyTravel.view(mine.map { MoneyTravelLine(it.account, it.day, it.pence, it.text, cat(it)) }, shownNames, today, abroadNow, trip, source) else null,
             year = if (partial) MoneyYear.view(yearLines, today, source) else null,
             review = MoneyMonthReview.forScreen(yearLines, shown, today, bizLines.filter { MoneyBusiness.counts(it, businessAccounts, businessMerchants, bizPay) }, source),
             categoryOrder = MoneyPaymentSheet.order(

@@ -150,7 +150,7 @@ class MoneyBankTest {
         assertTrue(v.summary.endsWith("3 in a statement and from your bank, counted once"))
         assertNotNull(v.bank)
         assertTrue(v.accounts.first { it.id == "l1" }.line.startsWith("From your bank · 3 transactions"))
-        assertTrue(v.accounts.first { it.id == "a-current" }.line.contains("the same account as Oakbank Current"))
+        assertTrue(v.accounts.first { it.id == "a-current" }.line.contains("the same account as ${MoneyAccountNames.shortName("Oakbank Current")}"))
         // Net worth counts the balance once.
         assertEquals("£1,500", v.worth!!.total)
     }

@@ -291,7 +291,9 @@ class MoneyPlanMoreScreensTest {
         assertTrue(showsText("Restaurante Sol · Sun 18 Oct") && showsText("Mercado Central · Tue 20 Oct"),
             "each fee row should name the payee abroad, not the payment's category")
         if (showsText("Other · ")) fail("a fee row shows the category \"Other\" where the payee goes")
-        assertTrue(showsText(CARD_NAME), "PAYING ABROAD's bar should be the Platinum card Accounts lists")
+        // Walk-through 2026-12-27 A8 (g05 8): by the short name Accounts gives it ("Platinum card"), not the imported one.
+        assertTrue(showsText(os.meka.core.domain.MoneyAccountNames.shortName(CARD_NAME)) && !showsText(CARD_NAME),
+            "PAYING ABROAD's bar should be the Platinum card Accounts lists")
         // A32: the fees' days are the card's own, ending on the 15th like the other Money shots.
         assertTrue(CARD.trimEnd().lines().last().startsWith(LAST_DAY) && showsText("Tue 20 Oct"),
             "the last fee should be on Tue 20 Oct, the day the other Money shots' statements end")
