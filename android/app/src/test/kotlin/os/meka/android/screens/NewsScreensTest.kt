@@ -201,7 +201,11 @@ class NewsScreensTest {
         secureRandom = Random(43), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
     )
 
-    private fun setUp(theme: ThemeChoice, fill: Fill, readOne: Boolean = false): MekaCore {
+    /**
+     * Week 10 A8 (g14 8): every full-set shot, by hand or not, opens on the same state, one story read, so the help,
+     * Topics and Follow shots say "6 new · 1 read · AI 2" as the many shots do, never "7 new · AI 3" over the same stories.
+     */
+    private fun setUp(theme: ThemeChoice, fill: Fill, readOne: Boolean = fill == Fill.MANY): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         fill(fill)
@@ -351,7 +355,7 @@ class NewsScreensTest {
     }
 
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {
-        val core = setUp(theme, fill, readOne = fill == Fill.MANY)
+        val core = setUp(theme, fill)
         if (fill != Fill.EMPTY) untilShows(name, core.newsPlace.value.items.first().title)
         check(core, name)
         val place = core.newsPlace.value
@@ -485,17 +489,24 @@ class NewsScreensTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         fun uk() = core.newsPlace.value.topics.first { it.id == "uk" }.chosen
 
-        tap(name, "Topics row", hasContentDescription(NewsChoiceRules.topicsRow(core.newsPlace.value.topics).spoken))
+        val rowBefore = NewsChoiceRules.topicsRow(core.newsPlace.value.topics)
+        tap(name, "Topics row", hasContentDescription(rowBefore.spoken))
         until { sheetOpen() }
         if (!sheetOpen()) fail("$name: the Topics row opened no sheet")
         if (uk()) fail("$name: UK chosen before the tick")
+        // The sheet itself (the shot was of the page behind it), taken as it opens, so it ticks what the Topics row
+        // behind it counts (week 10 A8, g14 9: the shot had UK ticked, "+3", under the row's "+2"). Week 8, A15: only
+        // Done is gold, every tick in ink.
+        val ticked = core.newsPlace.value.topics.count { it.chosen }
+        val named = rowBefore.value.substringBefore(" +").split(", ").size
+        val more = rowBefore.value.substringAfter(" +", "0").toIntOrNull() ?: 0
+        if (named + more != ticked) fail("$name: the Topics row reads \"${rowBefore.value}\" for $ticked ticked")
+        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("news", name))
+        ScreenShots.assertChoiceSheetGold(compose, name, several = true)
         tick("UK")
         until { uk() }
         if (!uk()) fail("$name: ticking UK didn't choose it")
         if (!sheetOpen()) fail("$name: a tick closed the Topics sheet (several may be picked)")
-        // The sheet itself (the shot was of the page behind it). Week 8, A15: only Done is gold, every tick in ink.
-        compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).captureRoboImage(ScreenShots.path("news", name))
-        ScreenShots.assertChoiceSheetGold(compose, name, several = true)
         // Week 9, A14 (g13 12): Done is pinned under the eight topics, in view without scrolling the sheet, and each
         // unticked topic is an open ring (the ticked ones filled), not a hairline dot that all but vanished.
         val done = compose.onAllNodes(hasText("Done") and hasClickAction() and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_BUTTON_ROW_TAG)))

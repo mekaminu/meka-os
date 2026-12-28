@@ -668,7 +668,6 @@ class WorkingOnScreensTest {
         if (!onScreen("Which morning next week suits you")) fail("$name: the answer sheet doesn't show Obi's question")
         compose.onNodeWithTag("answer-field", useUnmergedTree = true).performTextInput("tuesday morning")
         turns(500)
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", "cover-dark-answer-sheet"))
         tapTag("answer-go")
         fun boiler() = runBlocking { core.workingOnView() }.jobs.first { it.title == "Find someone to service the boiler" }
         until { boiler().status == ObiJobRules.ANSWER_STATUS && onScreen("Obi has your answer") }
@@ -700,6 +699,26 @@ class WorkingOnScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverErrands() { pane("cover-dark-errands", Fill.ERRANDS) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverErrandsLight() { pane("cover-light-errands", Fill.ERRANDS, ThemeChoice.LIGHT) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerErrands() { pane("inner-dark-errands", Fill.ERRANDS) }
+    /**
+     * Week 10 A8 (g14 3): the answer sheet is shot over the errands page as its siblings show it, the head reading
+     * "On 2 errands for you · 1 needs you", not over the by-hand run's stopped half-term errand ("· 1 stopped ·").
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun answerSheet() {
+        val name = "cover-dark-answer-sheet"
+        val core = pane(name, Fill.ERRANDS, shot = false)
+        val head = runBlocking { core.workingOnView() }.summary
+        if (head != "On 2 errands for you · 1 needs you") fail("$name: the head reads \"$head\" under the sheet, not as cover-dark-errands")
+        val answer = compose.onAllNodes(hasContentDescription("${ObiJobRules.ANSWER}: Find someone to service the boiler") and hasClickAction())
+        if (answer.fetchSemanticsNodes().isEmpty()) fail("$name: no Answer")
+        answer[0].performSemanticsAction(SemanticsActions.OnClick)
+        until { onScreen(ObiJobRules.ANSWER_TITLE) }
+        if (!onScreen("Which morning next week suits you")) fail("$name: the answer sheet doesn't show Obi's question")
+        compose.onNodeWithTag("answer-field", useUnmergedTree = true).performTextInput("tuesday morning")
+        turns(500)
+        if (runBlocking { core.workingOnView() }.summary != head) fail("$name: opening the sheet changed the head")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("working-on", name))
+    }
     @Test @Config(qualifiers = ScreenShots.COVER) fun errandsByHand() { errandsByHand(pane("cover-dark-errands-by-hand", Fill.ERRANDS, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverRedrafted() {
         pane("cover-dark-redrafted", Fill.REDRAFTED)
