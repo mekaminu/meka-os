@@ -95,7 +95,8 @@ internal fun MoneyGoalsEmptyCard(e: MoneyGoalsEmpty, modifier: Modifier = Modifi
                 ) {
                     Text(t.icon, style = MekaType.body, color = planChartInk(MoneyPlanRestGold.START_ICON_IS_GOLD),
                         modifier = Modifier.semantics { litGold = MoneyPlanRestGold.START_ICON_IS_GOLD })
-                    Text(t.name, style = MekaType.caption, color = Meka.colors.textPrimary, textAlign = TextAlign.Center)
+                    // Week 10 A7 (g06 5): "Add / a £ goal", never "Add a £ / goal".
+                    Text(t.shown, style = MekaType.caption, color = Meka.colors.textPrimary, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -364,11 +365,12 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Button) { onCap() }
-            .semantics(mergeDescendants = true) { contentDescription = "${t.capRow}, set" }
+            .semantics(mergeDescendants = true) { contentDescription = "${MoneyPlanMore.CAP_ROW_SPOKEN}, set" }
             .testTag("money-cap-row").minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Walk-through A28: "Cap a category for the / month" sat on the row's edge; it wraps whole with room above and below.
+        // Walk-through A28: "Cap a category for the / month" sat on the row's edge; week 10 A7 (g06 5): the row says it
+        // short ("Cap a category"), one line beside Set › on the cover.
         Text(moneyShown(t.capRow), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
         Text(t.capSet, style = MekaType.body, color = planChartInk(MoneyPlanChartGold.SET_IS_GOLD),
             modifier = Modifier.semantics { litGold = MoneyPlanChartGold.SET_IS_GOLD })

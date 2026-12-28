@@ -106,7 +106,9 @@ object DateNightPageRules {
         return when {
             next.booked -> PageTile(BOOKED, "the next one", false)
             view.nudge != null -> PageTile(TO_BOOK, "somewhere and cover", true)
-            else -> PageTile("Not yet", "to book · a week before", false)
+            // Found and fixing week 10, A7 (g24 3): "Not yet / to book · a / week before" left "a" at a line's end and
+            // said "book" twice over its tile; Obi asks a week before, which the card and the page's ⓘ already say.
+            else -> PageTile("Not yet", "booked", false)
         }
     }
 

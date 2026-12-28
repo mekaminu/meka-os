@@ -218,6 +218,8 @@ class MoneyPlanMoreScreensTest {
         assertTrue(showsText(MoneyPlanMore.GOALS_EMPTY_TITLE), "no £ goal should show the start card")
         assertTrue(shows("money-goal-start-add"), "Add a £ goal should always be a tile")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-goals-empty-cover"))
+        // Week 10 A7 (g06 5): the £ goes down with its word, "Add / a £ goal", never "Add a £ / goal".
+        ScreenShots.assertWholeOnALine(compose, "plan-goals-empty-cover", listOf("a £ goal"))
         // Walk-through 2026-12-06 A15: the empty card's ring and its start tiles' icons aren't gold beside Plan's lead.
         assertTrue(shows("money-goals-empty-mark"), "Goals' empty card should have its ring")
         assertChartsNotGold("plan-goals-empty-cover", atLeast = 2)
@@ -255,6 +257,9 @@ class MoneyPlanMoreScreensTest {
         assertPlanOneGold(core, "plan-challenges-tiles-cover")
         // Walk-through A28: "Pick a week's fun money" keeps "fun money" together, and the cap row wraps whole.
         ScreenShots.assertNoLoneWords(compose, "plan-challenges-tiles-cover", listOf(MoneyPlanMore.FUN_PICK, MoneyPlanMore.CAP_ROW))
+        // Week 10 A7 (g06 5): both say it short enough for one line on the cover, beside FUN MONEY and Set ›.
+        ScreenShots.assertLaidOneLine(compose, "plan-challenges-tiles-cover", MoneyPlanMore.FUN_PICK)
+        ScreenShots.assertLaidOneLine(compose, "plan-challenges-tiles-cover", MoneyPlanMore.CAP_ROW)
         // Walk-through A32: the week's dots are round 24 dp marks (they were ~17 dp ovals), seven of them inside the
         // tile, none a tap target (Start counting is the tile's one control).
         val d = compose.density.density

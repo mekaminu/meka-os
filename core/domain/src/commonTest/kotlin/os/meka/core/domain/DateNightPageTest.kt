@@ -27,6 +27,16 @@ class DateNightPageTest {
     }
 
     @Test
+    fun aNightNotYetBookedAndNotYetAskedAboutSaysSoInTwoShortWords() {
+        // Found and fixing week 10, A7 (g24 3): "Not yet / to book · a / week before" left "a" alone at a line's end.
+        // Tue 10 Nov: the 20th is more than a week off, so nothing has asked yet.
+        val p = DateNightPageRules.page(DateNightRules.view(setting(), d(11, 10), 9 * 60), d(11, 10))
+        assertEquals("Not yet", p.tiles[1].number)
+        assertEquals("booked", p.tiles[1].label)
+        assertFalse(p.tiles[1].lit)
+    }
+
+    @Test
     fun comingUpSaysToBookForTheNudgedNightSkippedForASkippedOneAndHowFarOffTheRest() {
         val rows = DateNightPageRules.page(view(), today).cards.first().rows
         assertEquals(4, rows.size)

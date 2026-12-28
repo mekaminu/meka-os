@@ -620,6 +620,9 @@ object LoneWordGlue {
      */
     private val FIGURE = Regex("^\\(?[£$€−-]?\\d[\\d,.]*%?$")
 
+    /** A currency sign on its own, held to the word after it like a figure (week 10 A7, g06 5: "Add a £ / goal"). */
+    private val CURRENCY = setOf("£", "$", "€")
+
     /**
      * "Module 2: Core", "Lesson 3: Pivot": a numbered part and the first word of its name, held whole (walk-through
      * 2026-11-15, A15, g4b 9: Study's next line read "Next: Pivot tables · Module 2: / Core skills").
@@ -652,7 +655,7 @@ object LoneWordGlue {
         while (i < tokens.size) {
             val t = tokens[i]
             val next = tokens.getOrNull(i + 1)
-            if (FIGURE.matches(t) && next != null && next.isNotEmpty() && next !in JOINERS && next.first() !in JOINERS.map { it[0] } &&
+            if ((FIGURE.matches(t) || t in CURRENCY) && next != null && next.isNotEmpty() && next !in JOINERS && next.first() !in JOINERS.map { it[0] } &&
                 !PERIOD.containsMatchIn(next.replace(NBSP, ' ')) &&
                 t.length + 1 + next.length <= PAIR_RUN_MAX
             ) {

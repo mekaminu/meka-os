@@ -105,6 +105,10 @@ class MoneyPlanMoreTest {
         val e = MoneyPlanMore.goalsEmpty(none, hasSave = true, hasClear = true)!!
         assertEquals(listOf("Save each month", "Clear my cards", "Add a £ goal"), e.tiles.map { it.name })
         assertEquals(listOf("Add a £ goal"), MoneyPlanMore.goalsEmpty(none, hasSave = false, hasClear = false)!!.tiles.map { it.name })
+        // Week 10 A7 (g06 5): drawn, the £ is held to its word and "a" to both, so the tile reads "Add / a £ goal".
+        val nb = LifeTileRules.GLUE[0]
+        assertEquals("Add a$nb£${nb}goal", e.tiles.last().shown)
+        assertEquals("Clear my${nb}cards", e.tiles[1].shown)
         val one = none.copy(rows = listOf(MoneyGoalRow("g", "Holiday", "£0 of £600", 0, null, emptyList(), "Holiday")))
         assertNull(MoneyPlanMore.goalsEmpty(one, true, true))
         assertNull(MoneyPlanMore.goalsEmpty(null, true, true))
@@ -149,6 +153,9 @@ class MoneyPlanMoreTest {
         assertEquals(0.25f, t.funMoney.share)
         assertEquals(listOf(false, true, false), t.funMoney.chips.map { it.chosen })
         assertEquals(MoneyPlanMore.CAP_ROW, t.capRow)
+        // Week 10 A7 (g06 5): short enough for one line on the cover; a screen reader still hears the month.
+        assertTrue(MoneyPlanMore.CAP_ROW.length <= 16 && MoneyPlanMore.FUN_PICK.length <= 16)
+        assertTrue("for the month" in MoneyPlanMore.CAP_ROW_SPOKEN)
         // Over the pot.
         val over = MoneyPlanMore.challengeTiles(MoneyChallenges.view(lines, MoneyChallengeSetting(funPence = 4_000), sat17)!!)
         assertEquals("£5 over", over.funMoney.value)

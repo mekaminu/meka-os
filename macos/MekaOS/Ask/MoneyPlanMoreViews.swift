@@ -34,7 +34,7 @@ struct MoneyGoalsEmptyView: View {
                         VStack(spacing: MekaSpace.xxs) {
                             Text(t.icon).font(MekaType.body)
                                 .foregroundStyle(MoneyPlanRestGold.shared.START_ICON_IS_GOLD ? palette.accent : palette.textPrimary)
-                            Text(t.name).font(MekaType.caption).foregroundStyle(palette.textPrimary).multilineTextAlignment(.center)
+                            Text(t.shown).font(MekaType.caption).foregroundStyle(palette.textPrimary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .padding(.horizontal, MekaSpace.xs)
@@ -200,7 +200,7 @@ struct MoneyChallengeTilesView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(MekaPressStyle())
-            .accessibilityLabel("\(t.capRow), set")
+            .accessibilityLabel("\(MoneyPlanMore.shared.CAP_ROW_SPOKEN), set")
         }
         .animation(MekaMotion.appear(reduced: reduced), value: t.funMoney.value)
         .animation(MekaMotion.appear(reduced: reduced), value: t.noSpend.on)

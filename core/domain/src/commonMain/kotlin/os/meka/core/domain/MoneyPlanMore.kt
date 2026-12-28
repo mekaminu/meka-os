@@ -17,7 +17,14 @@ import kotlin.math.roundToLong
  *
  * Rules only, figures from his own statements, not financial advice (said once at the tab's foot).
  */
-data class MoneyGoalStart(val key: String, val icon: String, val name: String, val spoken: String)
+data class MoneyGoalStart(val key: String, val icon: String, val name: String, val spoken: String) {
+    /**
+     * [name] as drawn in its narrow tile (found and fixing week 10, A7, g06 5: the cover read "Add a £ / goal", the sign
+     * split from its word): a lone £ goes down with its word and a small word with what it leads, so it reads
+     * "Add / a £ goal". Never the whole name held, which would break mid-word in a tile too narrow for it.
+     */
+    val shown: String get() = LoneWordGlue.leadsHeld(LoneWordGlue.figuresHeld(name))
+}
 
 /** The empty goals card: [title], [line] and the start [tiles]. */
 data class MoneyGoalsEmpty(val title: String, val line: String, val tiles: List<MoneyGoalStart>)
@@ -225,9 +232,19 @@ object MoneyPlanMore {
     const val STOP_COUNTING = "Stop counting"
     const val FUN = "FUN MONEY"
     const val FUN_NOT_SET = "Not set"
-    const val FUN_PICK = "Pick a week's fun money"
+    /**
+     * Fun money's line before a pot is set, over £40 / £60 / £80. Found and fixing week 10, A7 (g06 5): "Pick a week's
+     * fun money" took two lines in the cover's half-width tile under its own FUN MONEY label; short enough for one.
+     */
+    const val FUN_PICK = "Pick one a week"
     val FUN_CHIPS = listOf(40, 60, 80)
-    const val CAP_ROW = "Cap a category for the month"
+    /**
+     * The row under the challenges that opens the cap sheet. Found and fixing week 10, A7 (g06 5): "Cap a category for the
+     * month" wrapped beside Set › on the cover; the caps are a month's anyway (each bar says so), so the row says it short.
+     */
+    const val CAP_ROW = "Cap a category"
+    /** What a screen reader hears for [CAP_ROW]: the month said in full. */
+    const val CAP_ROW_SPOKEN = "Cap a category for the month"
     const val CAP_SET = "Set ›"
     const val ABROAD_HEAD = "PAYING ABROAD · LAST 12 MONTHS"
     const val FEES_LABEL = "FOREIGN FEES"
