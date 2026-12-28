@@ -88,7 +88,7 @@ class CalendarScreensTest {
 
     private fun titles(fill: Fill): List<String> = when (fill) {
         Fill.EMPTY -> emptyList()
-        Fill.ONE -> listOf("Swimming lesson")
+        Fill.ONE -> listOf("Swimming lesson", ShotLife.HAIRCUT.title)
         Fill.MANY -> listOf("Call with Priya", "Swimming lesson", longTitle)
     }
 
@@ -108,8 +108,12 @@ class CalendarScreensTest {
         fun weekEvent(e: ShotLife.WeekEvent) =
             if (e.allDay) event(e.id, e.title, utcMidnight(e.day), utcMidnight(e.day + 1), e.calendar, e.place, allDay = true)
             else event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar, e.place)
+        if (fill == Fill.ONE) {
+            // Week 10, A8 (g09 2): the same two events as Calendars' "one" shots, so both say "2 events".
+            ShotLife.CALENDAR_ONE.forEach(::weekEvent)
+            return
+        }
         weekEvent(ShotLife.SWIM)
-        if (fill != Fill.MANY) return
         // The shots' one week (ShotLife, walk-through A8): the planning meeting on Wednesday morning as the brief and the
         // bedside have it (it was on Thursday here), Thursday's parents' evening as the bedside has it.
         // Walk-through 2026-12-06, A1 (g4a 2): Wednesday as Today, the brief and the Day list have it, the book fair all
@@ -117,10 +121,9 @@ class CalendarScreensTest {
         // (g4a 6): the same nine as the Calendars shot's Google account ([ShotLife.CALENDAR_WEEK]).
         ShotLife.CALENDAR_WEEK.drop(1).forEach(::weekEvent)
         if (!hand) return
-        // Works by hand: four all-day things on Friday, so "+1 more" shows under the first three.
-        event("ev7", "Cake sale", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
-        event("ev8", "Mufti day", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
-        event("ev9", "Bin day", utcMidnight(23), utcMidnight(24), "Kids", allDay = true)
+        // Works by hand: four all-day things on Friday, so "+1 more" shows under the first three; the same as Calendars'
+        // by-hand shot (week 10, A8 g09 3).
+        ShotLife.HAND_FRIDAY.forEach(::weekEvent)
     }
 
     private fun shoot(
@@ -154,6 +157,9 @@ class CalendarScreensTest {
                 val ev = core.calendarView.value.sections.flatMap { it.rows }.firstOrNull { it.title == hidden }?.event
                     ?: fail("$name: no \"$hidden\" to hide")
                 core.hideEvent(ev.id)
+                // Week 10, A8 (g09 3): the Kids calendar as Calendars' by-hand shot renames it, so the key reads the same.
+                val kids = core.calendarsOnToday.value.firstOrNull { it.label == "Kids" } ?: fail("$name: no Kids calendar to rename")
+                core.renameCalendar(kids.key, ShotLife.KIDS_RENAMED)
                 core.tick()
             }
         }
@@ -208,6 +214,11 @@ class CalendarScreensTest {
             }
             Fill.ONE -> {
                 ScreenShots.assertShows(compose, name, "Swimming lesson")
+                // Week 10, A8 (g09 2): the count and key Calendars' "one" shots give for the same two events.
+                val said = "${ShotLife.CALENDAR_ONE.size} events in the next 30 days"
+                if (core.calendarView.value.summary != said) fail("$name: says \"${core.calendarView.value.summary}\", Calendars \"$said\"")
+                val key = core.calendarView.value.legend.map { it.label }
+                if (key != listOf("Kids", "Personal")) fail("$name: the key is $key, not Kids and Personal")
                 if (shows(hasText(os.meka.core.domain.CalendarNoneRules.CONNECT))) fail("$name: a connected calendar still offers Connect")
             }
             Fill.MANY -> {
@@ -303,6 +314,12 @@ class CalendarScreensTest {
      */
     private fun agendaByHand(core: MekaCore) {
         val name = "calendar-by-hand"
+        // Week 10, A8 (g09 3): the count Calendars' by-hand shot gives for the same events (the hidden one counted and
+        // said), and the key with Kids as Calendars renamed it.
+        val said = "${ShotLife.CALENDAR_WEEK.size + ShotLife.HAND_FRIDAY.size} events in the next 30 days · 1 hidden"
+        if (core.calendarView.value.summary != said) fail("$name: says \"${core.calendarView.value.summary}\", not \"$said\"")
+        val key = core.calendarView.value.legend.map { it.label }
+        if (ShotLife.KIDS_RENAMED !in key || "Kids" in key) fail("$name: the key is $key, not with Kids renamed ${ShotLife.KIDS_RENAMED}")
         assertTouchTargets(name)
 
         // "+1 more" under Friday's all-day rows.

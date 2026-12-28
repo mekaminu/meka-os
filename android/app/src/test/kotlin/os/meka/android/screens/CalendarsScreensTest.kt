@@ -111,7 +111,7 @@ class CalendarsScreensTest {
 
     private companion object { const val SETTLE_MS = 3_000L }
 
-    private enum class Fill { EMPTY, ONE, MANY }
+    private enum class Fill { EMPTY, ONE, MANY, HAND }
 
     private val personalEmail = "jordan@example.com"
     private val workEmail = "alex.work@example.com"
@@ -133,7 +133,7 @@ class CalendarsScreensTest {
 
     private fun accounts(fill: Fill): List<ConnectedAccount> = when (fill) {
         Fill.EMPTY -> emptyList()
-        Fill.ONE -> listOf(ConnectedAccount("google", personalEmail, "ok", now - 4 * minute))
+        Fill.ONE, Fill.HAND -> listOf(ConnectedAccount("google", personalEmail, "ok", now - 4 * minute))
         Fill.MANY -> listOf(
             ConnectedAccount("google", personalEmail, "ok", now - 4 * minute, canEdit = true),
             ConnectedAccount("microsoft", workEmail, "needs_reconnect", now - 2 * day),
@@ -156,17 +156,16 @@ class CalendarsScreensTest {
                 put(EventFields.CALENDAR, calendar.fv())
                 if (allDay) put(EventFields.ALL_DAY, true.fv())
             })
-        if (fill == Fill.ONE) {
-            event("ev1", "Swimming lesson", at(22, 18, 30), at(22, 19, 15), "Kids")
-            event("ev2", "Dentist", at(23, 9, 30), at(23, 10, 0), "Personal")
-            return
-        }
-        // Found and fixing week 8, A1 (g4a 6): the Google account holds the Calendar shot's nine events, so its line says
-        // what the Calendar's summary says, not "3 events in the next 30 days" from a week of its own.
-        ShotLife.CALENDAR_WEEK.forEach { e ->
+        fun weekEvent(e: ShotLife.WeekEvent) =
             if (e.allDay) event(e.id, e.title, utcMidnight(e.day), utcMidnight(e.day + 1), e.calendar, allDay = true)
             else event(e.id, e.title, at(e.day, e.startMin / 60, e.startMin % 60), at(e.day, e.endMin / 60, e.endMin % 60), e.calendar)
-        }
+        // Found and fixing week 10, A8 (g09 2, 3): the Calendar's own "one" and by-hand events, so the two pages say the
+        // same count (the Calendar said "1 event" beside "2 events" here, and "11 events" beside this by-hand's 2).
+        if (fill == Fill.ONE) { ShotLife.CALENDAR_ONE.forEach(::weekEvent); return }
+        if (fill == Fill.HAND) { (ShotLife.CALENDAR_WEEK + ShotLife.HAND_FRIDAY).forEach(::weekEvent); return }
+        // Found and fixing week 8, A1 (g4a 6): the Google account holds the Calendar shot's nine events, so its line says
+        // what the Calendar's summary says, not "3 events in the next 30 days" from a week of its own.
+        ShotLife.CALENDAR_WEEK.forEach(::weekEvent)
         event("ev3", "Team stand-up", at(26, 9, 30), at(26, 9, 45), "Calendar", provider = "microsoft", account = workEmail)
     }
 
@@ -293,8 +292,12 @@ class CalendarsScreensTest {
                     fail("$name: + Add beside the empty card's Connect a calendar")
                 }
             }
-            Fill.ONE -> {
+            Fill.ONE, Fill.HAND -> {
                 val a = list.singleOrNull() ?: fail("$name: ${list.size} accounts for one")
+                // Week 10, A8 (g09 2, 3): the Calendar's shots of the same events count the same.
+                val events = if (fill == Fill.ONE) ShotLife.CALENDAR_ONE.size else ShotLife.CALENDAR_WEEK.size + ShotLife.HAND_FRIDAY.size
+                val said = "$events events in the next 30 days, across its 2 calendars"
+                if (a.eventsLine != said) fail("$name: the Google account says \"${a.eventsLine}\", not \"$said\" as the Calendar counts them")
                 assertCanConnect(name)
                 ScreenShots.assertShows(compose, name, a.shownStatus)
                 ScreenShots.assertShows(compose, name, CalendarAccessAction.ALLOW_EDITING.label)
@@ -499,7 +502,8 @@ class CalendarsScreensTest {
      * takes it off Today and the row says Off; On puts it back; Rename opens its sheet and Save keeps a new name.
      */
     private fun byHand(core: MekaCore) {
-        val first = core.calendarsOnToday.value.firstOrNull { it.canRename } ?: fail("Calendars: nothing on Today (${core.calendarsOnToday.value})")
+        // Week 10, A8 (g09 3): the Kids calendar, as the Calendar's by-hand shot has it renamed.
+        val first = core.calendarsOnToday.value.firstOrNull { it.canRename && it.label == "Kids" } ?: fail("Calendars: no Kids on Today (${core.calendarsOnToday.value})")
         if (!first.onToday) fail("Calendars: ${first.label} starts off Today")
         if (compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).fetchSemanticsNodes().isNotEmpty()) {
             fail("Calendars: a switch is still open on the page")
@@ -555,7 +559,7 @@ class CalendarsScreensTest {
         if (compose.onAllNodes(save and androidx.compose.ui.test.isNotEnabled(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("Calendars: Rename's Save is lit before the name changed")
         }
-        nameField()[0].performSemanticsAction(SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString("School run")) }
+        nameField()[0].performSemanticsAction(SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString(ShotLife.KIDS_RENAMED)) }
         turns(300)
         val lit = compose.onAllNodes(save and androidx.compose.ui.test.isEnabled(), useUnmergedTree = true)
         if (lit.fetchSemanticsNodes().isEmpty()) fail("Calendars: Rename's Save stayed dark for a new name")
@@ -629,7 +633,7 @@ class CalendarsScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { calendars("inner-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnToday() { onTodayShot("cover-dark-many-on-today") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverManyOnTodayLight() { onTodayShot("cover-light-many-on-today", ThemeChoice.LIGHT) }
-    @Test @Config(qualifiers = ScreenShots.INNER) fun byHand() { byHand(calendars("inner-dark-by-hand", Fill.ONE)) }
+    @Test @Config(qualifiers = ScreenShots.INNER) fun byHand() { byHand(calendars("inner-dark-by-hand", Fill.HAND)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun infoByHand() { infoByHand("cover-dark-one-info") }
     @Test @Config(qualifiers = ScreenShots.COVER) fun connectByHand() { connectByHand(calendars("cover-dark-empty-connect", Fill.EMPTY, shot = false)) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun coverOneLight() { calendars("cover-light-one", Fill.ONE, ThemeChoice.LIGHT) }

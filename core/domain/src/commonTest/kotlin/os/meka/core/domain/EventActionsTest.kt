@@ -159,7 +159,8 @@ class EventActionsTest {
         assertNull(sat.emptyLine)
         assertEquals(listOf("ev3"), sat.hidden.map { it.id })
         assertEquals(0, v.weeks[0].days.first { it.epochDay == tue6 + 4 }.dots)
-        assertEquals("1 event in the next 30 days", v.summary)
+        // Found and fixing week 10, A8: hidden events are counted, as Calendars counts them, and said.
+        assertEquals("3 events in the next 30 days · 2 hidden", v.summary)
     }
 
     @Test

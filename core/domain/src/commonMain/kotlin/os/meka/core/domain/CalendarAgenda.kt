@@ -385,13 +385,19 @@ object CalendarAgenda {
         }.toList()
 
         val totalEvents = shown.filter { e -> dayData.any { e.overlaps(window(it.epochDay, calendar)) } }
+        // Found and fixing week 10, A8 (g09 3): the count is every event in the window, hidden ones too, as Calendars'
+        // account line counts them, with how many are hidden said after it ("12 events in the next 30 days · 1 hidden"),
+        // never "11 events" here beside "12 events" there for the same calendars.
+        val hiddenAhead = hiddenEvents.count { e -> dayData.any { e.overlaps(window(it.epochDay, calendar)) } }
+        val counted = totalEvents.size + hiddenAhead
         val summary = listOfNotNull(
-            when (totalEvents.size) {
+            when (counted) {
                 0 -> "Nothing in your calendars for the next $days days"
                 1 -> "1 event in the next $days days"
-                else -> "${totalEvents.size} events in the next $days days"
+                else -> "$counted events in the next $days days"
             },
             totalEvents.count { it.isFixture }.takeIf { it > 0 }?.let { plural(it, "fixture") },
+            hiddenAhead.takeIf { it > 0 }?.let { "$it hidden" },
         ).joinToString(" · ")
 
         val tones = CalendarTones.assign(events)

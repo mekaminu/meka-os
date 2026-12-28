@@ -207,6 +207,18 @@ class CalendarAgendaTest {
     }
 
     @Test
+    fun hiddenEventsAreCountedAndSaid() {
+        // Found and fixing week 10, A8 (g09 3): Calendars counts an account's hidden events, so the summary does too.
+        val wed = tue6 + 1
+        val events = listOf(ev("swim", at(wed, 18), at(wed, 19)), ev("parents", at(wed + 1, 18), at(wed + 1, 19)))
+        val v = CalendarAgenda.build(emptyList(), events, at(tue6, 10), cal, hidden = setOf("parents"))
+        assertEquals("2 events in the next 30 days · 1 hidden", v.summary)
+        assertEquals("2 events in the next 30 days", build(events = events).summary)
+        val allHidden = CalendarAgenda.build(emptyList(), events.take(1), at(tue6, 10), cal, hidden = setOf("swim"))
+        assertEquals("1 event in the next 30 days · 1 hidden", allHidden.summary)
+    }
+
+    @Test
     fun fixturesAreMarkedAndCounted() {
         val sat = tue6 + 4
         val v = build(events = listOf(ev("Barça v Sevilla", at(sat, 20), at(sat, 22), location = "Camp Nou", provider = "fixtures"), ev("dinner", at(sat, 18), at(sat, 19))))

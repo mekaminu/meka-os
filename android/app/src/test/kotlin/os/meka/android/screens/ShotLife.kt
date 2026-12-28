@@ -207,6 +207,29 @@ object ShotLife {
      */
     val CALENDAR_WEEK: List<WeekEvent> = WEEK + listOf(BOOK_FAIR, DINNER, INSET_DAY, FOOTBALL)
 
+    /** Saturday's one thing on the Personal calendar in the Calendar's and Calendars' "one" shots. */
+    val HAIRCUT = WeekEvent("ev-haircut", "Haircut", 24, 12 * 60, 12 * 60 + 30, "Personal")
+
+    /**
+     * The Calendar's and Calendars' "one" shots (found and fixing week 10, A8 g09 2: the Calendar said "1 event" with no
+     * key beside Calendars' "2 events in the next 30 days, across its 2 calendars" from a fixture of its own): the swim
+     * on Kids and the haircut on Personal, the same two in both.
+     */
+    val CALENDAR_ONE: List<WeekEvent> = listOf(SWIM, HAIRCUT)
+
+    /**
+     * The by-hand shots' extra Friday (week 10, A8 g09 3: the Calendar's by-hand had them, Calendars' by-hand didn't):
+     * three more all-day things beside the inset day, so "+1 more" shows under the first three.
+     */
+    val HAND_FRIDAY: List<WeekEvent> = listOf(
+        WeekEvent("ev7", "Cake sale", 23, 0, 24 * 60, "Kids", allDay = true),
+        WeekEvent("ev8", "Mufti day", 23, 0, 24 * 60, "Kids", allDay = true),
+        WeekEvent("ev9", "Bin day", 23, 0, 24 * 60, "Kids", allDay = true),
+    )
+
+    /** What the by-hand shots rename the Kids calendar to (Calendars' Rename, which the Calendar's key then reads). */
+    const val KIDS_RENAMED = "School run"
+
     /**
      * Wednesday as Today and the brief both show it (the walk-through 2026-11-22, A2: the brief had the planning
      * meeting, the dentist, the call and the swimming lesson while Today's Schedule had a "Training" at Oakfield Rec in
