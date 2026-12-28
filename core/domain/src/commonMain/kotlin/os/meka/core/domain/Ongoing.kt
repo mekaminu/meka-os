@@ -105,7 +105,7 @@ object OngoingRules {
             val text = if (reached) "Goal reached at $goalWhen · $started" else "Goal at $goalWhen · $started"
             items += OngoingItem(
                 kind = OngoingKind.FAST, key = "fast-${fast.id}",
-                title = if (fast.extended) "${fast.title} · ${FastingRules.dayOf(fast.startedAtMs, fast.goalAtMs, nowMs)}" else fast.title, text = text,
+                title = if (fast.extended) FastingRules.withDay(fast.title, fast.startedAtMs, fast.goalAtMs, nowMs) else fast.title, text = text,
                 publicTitle = "Fasting", clockBaseMs = fast.startedAtMs, countDown = false,
                 progressPercent = if (reached) 100 else pct, lit = reached, event = null, join = null,
                 short = FastingRules.duration(nowMs - fast.startedAtMs),

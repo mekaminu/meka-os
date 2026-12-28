@@ -331,10 +331,27 @@ object FastingRules {
         return if (totalH >= 48) "${totalH / 24} d ${(totalH % 24).toString().padStart(2, '0')} h" else duration(ms)
     }
 
-    /** "Day 3 of 5 · 62 h"; past the goal "Day 6 · 122 h · goal reached". */
+    /**
+     * "Day 3 of 5 · 62 h"; past the goal "Day 6 · 122 h · goal reached". A fast of a day or less has no days to count:
+     * "11 h", never "Day 1 of 1 · 11 h" (walk-through 2026-12-27 A8: the shots' 24 h fast).
+     */
     fun dayLine(startedAtMs: Long, goalAtMs: Long, nowMs: Long): String {
         val h = (nowMs - startedAtMs).coerceAtLeast(0) / HOUR_MS
-        return if (nowMs >= goalAtMs) "${dayOf(startedAtMs, goalAtMs, nowMs)} · $h h · goal reached" else "${dayOf(startedAtMs, goalAtMs, nowMs)} · $h h"
+        val head = withDay("$h h", startedAtMs, goalAtMs, nowMs, dayFirst = true)
+        return if (nowMs >= goalAtMs) "$head · goal reached" else head
+    }
+
+    /** True for a fast whose goal is a day or less after its start, so "Day 1 of 1" would say nothing. */
+    fun oneDay(startedAtMs: Long, goalAtMs: Long): Boolean = goalAtMs - startedAtMs <= 24 * HOUR_MS
+
+    /**
+     * [text] with the fast's day beside it, "24 h fast" alone for a fast of a day or less ([oneDay]), else "5-day fast ·
+     * Day 3 of 5" (or, [dayFirst], "Day 3 of 5 · 62 h").
+     */
+    fun withDay(text: String, startedAtMs: Long, goalAtMs: Long, nowMs: Long, dayFirst: Boolean = false): String {
+        if (oneDay(startedAtMs, goalAtMs) && nowMs < goalAtMs) return text
+        val day = dayOf(startedAtMs, goalAtMs, nowMs)
+        return if (dayFirst) "$day · $text" else "$text · $day"
     }
 
     /** "Day 3 of 5"; past the goal "Day 6". Changes only once a day ([nextDayAt]). */

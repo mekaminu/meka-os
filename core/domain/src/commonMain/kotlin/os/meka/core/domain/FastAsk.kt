@@ -117,8 +117,7 @@ object FastAskRules {
         val elapsed = nowMs - cur.startedAtMs
         val left = cur.goalAtMs - nowMs
         if (cur.extended) {
-            val day = FastingRules.dayOf(cur.startedAtMs, cur.goalAtMs, nowMs)
-            return if (left > 0) "Yes · ${cur.title} · $day · ${FastingRules.longDuration(elapsed)} in · ${stage(elapsed)} · ${FastingRules.longDuration(left)} to go, until ${cur.goalWhen}."
+            return if (left > 0) "Yes · ${FastingRules.withDay(cur.title, cur.startedAtMs, cur.goalAtMs, nowMs)} · ${FastingRules.longDuration(elapsed)} in · ${stage(elapsed)} · ${FastingRules.longDuration(left)} to go, until ${cur.goalWhen}."
             else "Yes · ${cur.title} · ${FastingRules.longDuration(elapsed)} in · ${stage(elapsed)} · goal reached ${cur.goalWhen}. Say “end my fast” when you eat."
         }
         return if (left > 0) "Yes · ${FastingRules.duration(elapsed)} in · ${stage(elapsed)} · ${FastingRules.duration(left)} to go to your ${cur.targetHours} h goal, at ${cur.goalWhen}."

@@ -218,6 +218,19 @@ class FastingTest {
 
     // ---- Fasting v2: extended fasts and history ----
 
+    /** Walk-through 2026-12-27 A8: a 24 h fast has no days to count, so never "Day 1 of 1". */
+    @Test
+    fun aDayLongFastCountsHoursNotDays() {
+        f.startExtended(24)
+        hours(11)
+        val cur = assertNotNull(f.view().current)
+        assertEquals("24 h fast", cur.title)
+        assertEquals("11 h", cur.dayLine)
+        assertEquals("24 h fast", FastingRules.withDay(cur.title, cur.startedAtMs, cur.goalAtMs, world.clock.nowMs))
+        hours(14) // past the goal: the day is said again, as a longer fast's is
+        assertEquals("Day 2 · 25 h · goal reached", assertNotNull(f.view().current).dayLine)
+    }
+
     @Test
     fun aFiveDayFastCountsDaysAndHours() {
         f.startExtended(120)

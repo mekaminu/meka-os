@@ -110,8 +110,9 @@ class FastingScreensTest {
                 }
                 clock = now
             }
-            // A fast running 13½ hours: the shots' one fast, started at 03:45 today (ShotLife; the brief's too).
-            if (fill != Fill.EMPTY) core.startFast(ShotLife.fastMinutesAt(17 * 60 + 15))
+            // The shots' one fast, 21 h 15 into a 24 h fast from 20:00 yesterday, when the plan's eating window closed
+            // (ShotLife; the brief's and Today's too).
+            if (fill != Fill.EMPTY) ShotLife.startFast(core, 17 * 60 + 15)
             core.tick()
         }
         return core
@@ -151,8 +152,13 @@ class FastingScreensTest {
                 // The Started and Goal tiles keep one height (the first shots: the Goal tile's pencil wrapped alone).
                 val tiles = compose.onAllNodes(hasTestTag("fasting-edit-tile"), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.height }
                 if (tiles.size != 2 || kotlin.math.abs(tiles[0] - tiles[1]) > 1f) fail("$name: the Started and Goal tiles differ in height ($tiles)")
-                ScreenShots.assertShows(compose, name, "13:30")
-                ScreenShots.assertShows(compose, name, "2 h 30 to go")
+                ScreenShots.assertShows(compose, name, "21:15")
+                ScreenShots.assertShows(compose, name, "2 h 45 to go")
+                // Walk-through 2026-12-27 A8 (g10 4): the fast keeps to the plan on the page, from 20:00 to 20:00, never
+                // "Started 03:45" under "eating 12:00–20:00".
+                ScreenShots.assertShows(compose, name, "Tue 20:00")
+                ScreenShots.assertShows(compose, name, "Wed 20:00")
+                if (shown("03:45") || shown("19:45")) fail("$name: the fast is off the plan's 20:00")
                 ScreenShots.assertShows(compose, name, "End fast")
                 ScreenShots.assertShows(compose, name, "Started")
             }

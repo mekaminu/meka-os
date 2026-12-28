@@ -381,13 +381,22 @@ object ShotLife {
     }
 
     /**
-     * The fast every screen shows on Wed 21 Oct: started at 03:45 that morning (Fasting's shot at 17:15 is 13½ hours in,
-     * ends in 2:30 on 16:8; the brief at 07:40 is 3 h 55 m in). The brief had one started at 19:40 the evening before.
+     * The fast every screen shows on Wed 21 Oct: a 24 h fast (More options → Longer fast) started at 20:00 the evening
+     * before, when his 16:8 plan's eating window closes, so it ends at 20:00 Wednesday as the window does (walk-through
+     * 2026-12-27 A8, g10 4: it started at 03:45 on a plan whose page says "Next fast from 20:00 · eating 12:00–20:00").
+     * Fasting's and Today's shots at 17:15 are 21 h 15 in, 2 h 45 to go; the brief at 07:40 is 11 h 40 in.
      */
-    const val FAST_STARTED_MIN = 3 * 60 + 45
+    const val FAST_STARTED_MIN = 20 * 60
 
-    /** Minutes the shots' fast has run at [nowMin] minutes after midnight on Wed 21 Oct. */
-    fun fastMinutesAt(nowMin: Int): Int = nowMin - FAST_STARTED_MIN
+    /** The shots' fast's goal, in hours: from 20:00 Tuesday to 20:00 Wednesday. */
+    const val FAST_HOURS = 24
+
+    /** Minutes the shots' fast has run at [nowMin] minutes after midnight on Wed 21 Oct (it began the day before). */
+    fun fastMinutesAt(nowMin: Int): Int = nowMin + 24 * 60 - FAST_STARTED_MIN
+
+    /** Starts the shots' fast as it stands at [nowMin] minutes after midnight on Wed 21 Oct. */
+    suspend fun startFast(core: os.meka.core.facade.MekaCore, nowMin: Int): String =
+        core.startExtendedFast(FAST_HOURS, fastMinutesAt(nowMin))
 
     /** One habit as the Habits screen keeps it: its name, Do or Avoid, and its list. */
     data class Habit(val name: String, val avoid: Boolean, val list: String)

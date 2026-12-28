@@ -136,9 +136,12 @@ class GoalsScreensTest {
                 core.addGoal("Learn Spanish", null, GoalHorizon.QUARTER)
                 // One habit counts towards a goal, as before.
                 core.setHabitGoal(habits.getValue("Walk 20 minutes"), race)
-                // A 16-hour fast, started yesterday evening and ended now.
+                // A 16-hour fast on the 16:8 plan: from 20:00 yesterday, when the eating window closed, ended at 12:00 today
+                // when it opened (walk-through 2026-12-27 A8, g10 4: it ran 01:15 → 17:15, off the page's 20:00).
+                clock = now - (5 * 60 + 15) * 60_000L
                 core.startFast(16 * 60)
                 core.endFast()
+                clock = now
             }
             core.tick()
         }

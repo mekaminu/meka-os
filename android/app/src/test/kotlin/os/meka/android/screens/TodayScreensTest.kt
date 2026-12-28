@@ -263,15 +263,16 @@ class TodayScreensTest {
         }
         // The re-shot after that (2026-10-22): the greeting on one line beside the watch face, on both screens.
         ScreenShots.assertOneLine(compose, name, "Good afternoon")
-        // Found and fixing week 8, A1 (g5a 7): the brief's "many" morning has the shots' one fast (from 03:45) and Today's
+        // Found and fixing week 8, A1 (g5a 7): the brief's "many" morning has the shots' one fast (from 20:00 the evening
+        // before, a 24 h fast; walk-through 2026-12-27 A8, g10 4: no longer from 03:45 on a 20:00 plan) and Today's
         // "many" afternoon is the same Wednesday, so both fasting and many show the live card.
         if (fill.fasting) {
             // The live card reads like the design: the stage, when it ends, End; and the strip has no second fast tile.
-            ScreenShots.assertShows(compose, name, "Switching to fat")
+            ScreenShots.assertShows(compose, name, "Ketones rising")
             // The first shots (c3582a9): on the cover screen the stage wrapped "Switching to / fat"; it reads on one line.
-            ScreenShots.assertOneLine(compose, name, "Switching to fat")
-            ScreenShots.assertShows(compose, name, "2 h 30 to go · 19:45")
-            ScreenShots.assertOneLine(compose, name, "2 h 30 to go")
+            ScreenShots.assertOneLine(compose, name, "Ketones rising")
+            ScreenShots.assertShows(compose, name, "2 h 45 to go · Wed 20:00")
+            ScreenShots.assertOneLine(compose, name, "2 h 45 to go")
             ScreenShots.assertShows(compose, name, "FASTING")
             if (shownText("goal 16 h")) fail("$name: the strip still has a fast tile beside the card")
             // Walk-through week 4, A6: on the open Fold the capped header crushed the card to a ~30 dp strip under Up
@@ -497,10 +498,10 @@ class TodayScreensTest {
             when (fill) {
                 Fill.EMPTY -> Unit
                 Fill.ONE -> core.addOnBoardSized("Book the MOT", today, 30)
-                // Fasting rebuild slice 4: a 16:8 fast 13½ hours in (started 03:45), Today's live card.
+                // Fasting rebuild slice 4: the shots' one fast, 21 h 15 into its 24 h from 20:00 yesterday, Today's live card.
                 Fill.FASTING -> {
                     core.addOnBoardSized("Book the MOT", today, 30)
-                    core.startFast(810)
+                    ShotLife.startFast(core, 17 * 60 + 15)
                 }
                 Fill.MANY -> {
                     // Walk-through 2026-11-22 A2: the brief's six tasks (ShotLife), the school reply done by now.
@@ -510,9 +511,9 @@ class TodayScreensTest {
                     core.setHabitDone(core.addHabit("Stretch", 7, HabitTiming.MORNING, 10, null), true)
                     core.addHabit("Run", 3, HabitTiming.EVENING, 40, null)
                     done?.let { core.complete(it) }
-                    // Found and fixing week 8, A1 (g5a 7): the brief's "many" day runs the shots' one fast from 03:45; Today's
-                    // is the same Wednesday at 17:15, so it runs too (13½ hours in, ends 19:45, as the fasting state's).
-                    core.startFast(ShotLife.fastMinutesAt(17 * 60 + 15))
+                    // Found and fixing week 8, A1 (g5a 7): the brief's "many" day runs the shots' one fast from 20:00 the evening
+                    // before; Today's is the same Wednesday at 17:15, so it runs too (21 h 15 in, ends 20:00, as the fasting state's).
+                    ShotLife.startFast(core, 17 * 60 + 15)
                 }
                 // An office day, 09:00–17:30 Mon–Fri: Work's one dim line and the commute home. Walk-through 2026-12-01,
                 // A13 (g3a 4): this state set 50 min each way ("Home about 18:20", not even one of the commute's

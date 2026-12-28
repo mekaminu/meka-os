@@ -188,7 +188,7 @@ class BriefScreensTest {
                 ShotLife.addWednesdayTasks(core, today)
                 core.addWaiting("Quote for the new fence", "Casey", 0)
                 core.addHabit("Read 20 pages", 5, HabitTiming.EVENING, 20, null)
-                core.startFast(ShotLife.fastMinutesAt(7 * 60 + 40)) // the shots' one fast, from 03:45 (Fasting's too)
+                ShotLife.startFast(core, 7 * 60 + 40) // the shots' one fast, from 20:00 yesterday (Fasting's too)
             }
             // Found and fixing week 7, A1 (g5 7): the "one" brief is Today's "one" day: the swimming lesson and the MOT to book.
             if (fill == Fill.ONE) core.addOnBoardSized(ShotLife.ONE_TASK, core.weekBoard.value.todayEpochDay, 30)
