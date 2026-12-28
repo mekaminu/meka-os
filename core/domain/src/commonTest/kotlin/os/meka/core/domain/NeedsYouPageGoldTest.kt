@@ -20,6 +20,8 @@ class NeedsYouPageGoldTest {
         assertFalse(NeedsYouPageGold.PAGER_IS_GOLD)
         assertFalse(NeedsYouPageGold.INITIALS_ARE_GOLD)
         assertFalse(NeedsYouPageGold.UNDO_IS_GOLD)
+        // Week 10 A9 slice 3: an opened chat's Reply is never gold beside the lead.
+        assertFalse(NeedsYouPageGold.CHAT_REPLY_IS_GOLD)
     }
 
     @Test

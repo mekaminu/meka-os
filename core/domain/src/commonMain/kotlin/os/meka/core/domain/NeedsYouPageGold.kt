@@ -39,9 +39,17 @@ object NeedsYouPageGold {
     /** Undo on Needs you's bar: the strong ink. */
     const val UNDO_IS_GOLD = false
 
+    /**
+     * Week 10 A9 slice 3 (walk-through 2026-12-27, g02 8): an opened chat's Reply was filled gold beside the page's lead
+     * (Start, Go through or Clear all). A row's answers are never a lead, as on a mail row ([MailRowActionRules]): Reply
+     * is the strong ink in the strong weight on its pill, first of Reply · Done · Later · Task; the rest stay plain.
+     * The Mac's Undo on Needs you reads in the strong ink too ([UNDO_IS_GOLD]), as the Fold's already does.
+     */
+    const val CHAT_REPLY_IS_GOLD = false
+
     /** Whether anything that is never a lead is gold: never. */
     fun anyGoldBesideLead(): Boolean = CHIP_IS_GOLD || FOOT_IS_GOLD || RENEWAL_ADD_IS_GOLD ||
-        MAIL_GROUP_INK_IS_GOLD || PAGER_IS_GOLD || INITIALS_ARE_GOLD || UNDO_IS_GOLD
+        MAIL_GROUP_INK_IS_GOLD || PAGER_IS_GOLD || INITIALS_ARE_GOLD || UNDO_IS_GOLD || CHAT_REPLY_IS_GOLD
 
     /**
      * The one lead that is gold: the first open group, top to bottom, that has one. [decideLeads] when To decide is open

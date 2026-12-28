@@ -6214,6 +6214,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-06 A15: Needs you keeps one gold, the first open group's lead; chips, foot and Adds never.
         XCTAssertFalse(NeedsYouPageGold.shared.anyGoldBesideLead())
         XCTAssertFalse(NeedsYouPageGold.shared.MAIL_GROUP_INK_IS_GOLD || NeedsYouPageGold.shared.PAGER_IS_GOLD || NeedsYouPageGold.shared.INITIALS_ARE_GOLD)
+        // Week 10 A9 slice 3: an opened chat's Reply and the Mac's Undo on Needs you are never gold.
+        XCTAssertFalse(NeedsYouPageGold.shared.CHAT_REPLY_IS_GOLD || NeedsYouPageGold.shared.UNDO_IS_GOLD)
         // Lists keeps gold to + Add, and its sheets to their own lead (week 8 A15).
         XCTAssertTrue(ListsGold.shared.ADD_IS_GOLD)
         XCTAssertFalse(ListsGold.shared.anyGoldBesideLead())

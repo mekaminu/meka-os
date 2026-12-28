@@ -299,7 +299,7 @@ private val AvatarSize = 38.dp
 private val OpenIndent = AvatarSize + MekaSpace.xs
 
 /**
- * A chat's row opened (the approved look): its messages as plain lines indented under the name, then Reply (gold) ·
+ * A chat's row opened (the approved look): its messages as plain lines indented under the name, then Reply (strong ink) ·
  * Done · Later · Task. Reply shows the chat's own card under them ([reply]: its drafted reply, Send and the rest, all
  * still his tap) and turns to Hide reply; the card unfolds on the expand spring (a fade with reduced motion).
  */
@@ -326,7 +326,11 @@ internal fun NeedsYouOpenView(
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
         ) {
-            NeedsYouPill(if (replying) NeedsYouOpenRules.SHOW_LESS else NeedsYouOpenRules.REPLY, gold = true) { haptics.light(); replying = !replying }
+            // Week 10 A9 slice 3: Reply in the strong ink, never gold beside the page's lead (NeedsYouPageGold).
+            NeedsYouPill(
+                if (replying) NeedsYouOpenRules.SHOW_LESS else NeedsYouOpenRules.REPLY,
+                gold = os.meka.core.domain.NeedsYouPageGold.CHAT_REPLY_IS_GOLD, strong = true,
+            ) { haptics.light(); replying = !replying }
             NeedsYouPill(NeedsYouOpenRules.DONE) { haptics.light(); onDone() }
             NeedsYouPill(NeedsYouOpenRules.LATER) { haptics.light(); onLater() }
             NeedsYouPill(NeedsYouOpenRules.TASK) { haptics.light(); onTask() }
@@ -340,7 +344,7 @@ internal fun NeedsYouOpenView(
 }
 
 @Composable
-private fun NeedsYouPill(label: String, gold: Boolean = false, onClick: () -> Unit) {
+private fun NeedsYouPill(label: String, gold: Boolean = false, strong: Boolean = false, onClick: () -> Unit) {
     // Walk-through 2026-12-01 A21: the 34 dp pill inside a whole 48 dp tap that bleeds into the gaps round it, so the
     // open row keeps its height.
     Box(
@@ -349,10 +353,11 @@ private fun NeedsYouPill(label: String, gold: Boolean = false, onClick: () -> Un
             .wrapContentHeight(Alignment.CenterVertically)
             .heightIn(min = 34.dp).clip(RoundedCornerShape(MekaRadius.pill))
             .background(if (gold) Meka.colors.accent else Meka.colors.surfaceRaised)
-            .padding(horizontal = MekaSpace.m),
+            .padding(horizontal = MekaSpace.m)
+            .semantics { litGold = gold },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = if (gold) MekaType.captionStrong else MekaType.caption,
+        Text(label, style = if (gold || strong) MekaType.captionStrong else MekaType.caption,
             color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary, maxLines = 1)
     }
 }

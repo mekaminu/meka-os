@@ -121,6 +121,13 @@ class NeedsYouOpenScreensTest {
         listOf("Reply", "Done", "Later", "Task").forEach { if (!onScreen(it)) fail("$name: $it is missing") }
         // A11: Task was sliced flat at the card's edge on the cover screen; the four now wrap whole.
         ScreenShots.assertNotSliced(compose, name, listOf("Reply", "Done", "Later", "Task"))
+        // Week 10 A9 slice 3 (g02 8): the opened chat's Reply is in the strong ink; nothing on the open row is gold.
+        val lit = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        if (lit.isNotEmpty()) fail("$name: ${lit.size} gold things on the open chat row; Reply is the strong ink")
+        val marked = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        if (marked.size < 4) fail("$name: Reply · Done · Later · Task aren't all marked as in ink (${marked.size})")
         if (!onScreen("swipe right for Done")) fail("$name: the hint doesn't say swipe right for Done")
         // Walk-through 2026-11-22, A22 (g2-needs-01 13): the hint read "… swipe right for / Done"; laid at its dot now.
         val hint = listOf(NeedsYouOpenRules.HINT)

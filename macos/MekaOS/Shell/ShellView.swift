@@ -59,7 +59,11 @@ struct ShellView: View {
             }
             .clipped()
             // Calendar actions: "Hidden from your day · Undo" rises over whichever screen you did it on.
-            .overlay(alignment: .bottom) { EventUndoBar(palette: palette, backdrop: true, bottomInset: MekaSpace.xxl) }
+            // Week 10 A9 slice 3: on Needs you, Undo reads in the strong ink (its one gold is a group's lead).
+            .overlay(alignment: .bottom) {
+                EventUndoBar(palette: palette, backdrop: true, bottomInset: MekaSpace.xxl,
+                             gold: model.destination == .needsYou ? NeedsYouPageGold.shared.UNDO_IS_GOLD : true)
+            }
         }
         // The ⌘K command bar, over the whole window (sidebar included).
         .overlay {

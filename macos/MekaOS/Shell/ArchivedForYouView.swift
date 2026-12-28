@@ -536,7 +536,7 @@ struct ArchivedAllSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 520)
-            if model.eventUndo != nil { EventUndoBar(palette: palette) }
+            if model.eventUndo != nil { EventUndoBar(palette: palette, gold: NeedsYouPageGold.shared.UNDO_IS_GOLD) }
             HStack {
                 Spacer()
                 // Week 9 A15 (g02 3): Close is the strong ink on a raised pill, never a filled gold button (TidiedSelectGold).

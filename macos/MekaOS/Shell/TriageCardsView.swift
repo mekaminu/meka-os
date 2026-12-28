@@ -94,7 +94,7 @@ struct TriageCardsView: View {
 
 /// A chat as one row of MESSAGES (the approved look): a 32 pt circle with its initials, the name and time over its one
 /// line, the badge at the right ("1 request" / "2 to reply" lit, "3 new" quiet). A click opens it in place on the expand
-/// spring (a cross-fade with reduced motion): a plain chat's messages as lines under the name, then Reply (gold) · Done ·
+/// spring (a cross-fade with reduced motion): a plain chat's messages as lines under the name, then Reply (strong ink) · Done ·
 /// Later · Task; Reply unfolds the chat's own card (its draft and Copy reply / Send via your phone, still his click).
 /// A chat with requests opens to its full card. Done is also in the row's right-click menu and VoiceOver's actions (the
 /// Fold's swipe right).
@@ -184,7 +184,8 @@ struct NeedsYouChatRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(rules.spoken(chat: chat))
             HStack(spacing: MekaSpace.xxs) {
-                pill(replying ? rules.SHOW_LESS : rules.REPLY, gold: true) {
+                // Week 10 A9 slice 3: Reply in the strong ink, never gold beside Needs you's lead.
+                pill(replying ? rules.SHOW_LESS : rules.REPLY, gold: NeedsYouPageGold.shared.CHAT_REPLY_IS_GOLD, strong: true) {
                     MekaHaptics.light()
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { replying.toggle() }
                 }
@@ -209,10 +210,10 @@ struct NeedsYouChatRow: View {
         }
     }
 
-    private func pill(_ label: String, gold: Bool = false, action: @escaping () -> Void) -> some View {
+    private func pill(_ label: String, gold: Bool = false, strong: Bool = false, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(MekaPressStyle())
-            .font(MekaType.itemMeta)
+            .font(gold || strong ? MekaType.itemMeta.weight(.semibold) : MekaType.itemMeta)
             .foregroundStyle(gold ? palette.onAccent : palette.textPrimary)
             .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
             .background(gold ? palette.accent : palette.surfaceRaised, in: Capsule())
