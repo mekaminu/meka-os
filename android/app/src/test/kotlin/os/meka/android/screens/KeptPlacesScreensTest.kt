@@ -720,6 +720,11 @@ class KeptPlacesScreensTest {
      * with the words kept; a line added by mistake opens its sheet and Remove takes it off.
      * Week 6 A12: the hand no longer removes a line the card started with, so the shot after it only gains lines
      * (the school office keeps its place with its new number) instead of swapping the school office for the Dentist.
+     * Walk-through week 10, A8 (g23 1): the one by-hand shot carried four changes (the school office's number, the
+     * Dentist, Birth certificates and Breakdown cover; tiles 3/2/2 → 4/3/3). Now one change a shot, as Facts:
+     * `cover-dark-emergency-by-hand` (the new number), the number goes back, `cover-dark-emergency-by-hand-added`
+     * (the Dentist), Remove takes the Dentist off again, Birth certificates are added and removed (no shot), then
+     * `cover-dark-emergency-by-hand-account` (Breakdown cover, after a PIN is turned away).
      */
     private fun emergencyByHand(core: MekaCore) {
         val name = "emergency-by-hand"
@@ -733,18 +738,39 @@ class KeptPlacesScreensTest {
             if (shows(hasText("Close") and sheet)) tap(p, name, "the sheet's Close", hasText("Close") and sheet)
             until { !shows(sheet) }
         }
-        val startedWith = rows().map { it.id }.toSet()
+        val opening = rows().associate { it.id to (it.title to EmergencyPageRules.fieldValue(it)) }
+        val startedWith = opening.keys
+        // Each shot differs from the opening card by the one change it is named for.
+        fun assertOnly(what: String, title: String) {
+            val gone = startedWith - rows().map { it.id }.toSet()
+            if (gone.isNotEmpty()) fail("$name, $what: the hand took off ${gone.size} line(s) the card started with; the shot would read as a swap")
+            val diff = rows().filter { r -> opening[r.id] != (r.title to EmergencyPageRules.fieldValue(r)) }.map { it.title }
+            if (diff.size != 1 || !diff.single().startsWith(title)) fail("$name, $what: the shot carries $diff, not one change")
+        }
         val call = v().groups.first { it.section == EmergencySection.CALL.key }.rows.firstOrNull() ?: fail("$name: no one to call")
-        tap(p, name, call.title, hasText(call.title) and !sheet)
-        until { shows(hasContentDescription("Remove ${call.title}")) }
+        fun openRow(title: String) {
+            tap(p, name, title, hasText(title) and !sheet)
+            until { shows(hasContentDescription("Remove $title")) }
+        }
+        openRow(call.title)
         assertTouchTargets(name)
         // A new number for the same office, the kind of change he'd make (not a doctor's details on the school's line).
         change(p, name, EMERGENCY_CHANGE_FIELD_TAG, EmergencyPageRules.fieldValue(call), "${EmergencyPageRules.SAVE} ${call.title}", "01632 960457")
         until { rows().firstOrNull { it.id == call.id }?.detail == "01632 960457" }
         if (rows().firstOrNull { it.id == call.id }?.detail != "01632 960457") fail("$name: the sheet's field didn't change ${call.title}")
         closeSheet()
-        fun add(i: Int, line: String) {
-            val section = EmergencySection.entries[i]
+        assertOnly("the new number's shot", call.title)
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-emergency-by-hand")
+        // The number goes back, so the next shot is the Dentist alone.
+        val changed = rows().first { it.id == call.id }
+        openRow(changed.title)
+        change(p, name, EMERGENCY_CHANGE_FIELD_TAG, EmergencyPageRules.fieldValue(changed), "${EmergencyPageRules.SAVE} ${call.title}", EmergencyPageRules.fieldValue(call))
+        fun backAgain() = rows().firstOrNull { it.id == call.id }?.let { EmergencyPageRules.fieldValue(it) } == EmergencyPageRules.fieldValue(call)
+        until { backAgain() }
+        if (!backAgain()) fail("$name: ${call.title}'s number didn't go back to ${call.detail}")
+        closeSheet()
+        fun add(section: EmergencySection, line: String) {
+            val i = EmergencySection.entries.indexOf(section)
             val before = count(section)
             tap(p, name, "+ Add", hasContentDescription("Add"))
             until { shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
@@ -764,26 +790,27 @@ class KeptPlacesScreensTest {
             if (count(section) <= before) fail("$name: + Add → ${choice.label} added nothing")
             until { !shows(hasTestTag(LIFE_ADD_SHEET_TAG)) }
         }
-        for ((i, section) in EmergencySection.entries.withIndex()) {
-            // Lines he'd type, not test strings (walk-through 2026-11-22 A14: "Test Who to call / by hand" sat in the shot).
-            add(i, when (section) {
-                EmergencySection.CALL -> "Dentist: Bright Smile, 01632 960555"
-                // A11 (walk-through 2026-12-01): not "Wills" a second time; the card already has them in the loft.
-                EmergencySection.DOCUMENTS -> "Birth certificates: filing cabinet, green folder"
-                EmergencySection.ACCOUNTS -> "Breakdown cover: Roadside Plus"
-            })
+        fun remove(prefix: String) {
+            val row = rows().firstOrNull { it.title.startsWith(prefix) } ?: fail("$name: $prefix isn't on the card")
+            openRow(row.title)
+            tap(p, name, "Remove", hasContentDescription("Remove ${row.title}"))
+            until { rows().none { it.id == row.id } }
+            if (rows().any { it.id == row.id }) fail("$name: Remove left ${row.title}")
+            closeSheet()
         }
-        // Remove, on a line the hand added by mistake (the plumber belongs in Contacts, not the emergency card).
-        add(EmergencySection.entries.indexOf(EmergencySection.CALL), "Plumber: Pipe Pros, 01632 960777")
-        val plumber = rows().firstOrNull { it.title.startsWith("Plumber") } ?: fail("$name: the plumber isn't on the card")
-        tap(p, name, plumber.title, hasText(plumber.title) and !sheet)
-        until { shows(hasContentDescription("Remove ${plumber.title}")) }
-        tap(p, name, "Remove", hasContentDescription("Remove ${plumber.title}"))
-        until { rows().none { it.id == plumber.id } }
-        if (rows().any { it.id == plumber.id }) fail("$name: Remove left ${plumber.title}")
-        closeSheet()
-        val lost = startedWith - rows().map { it.id }.toSet()
-        if (lost.isNotEmpty()) fail("$name: the hand took off ${lost.size} line(s) the card started with; the shot would read as a swap")
+        // Lines he'd type, not test strings (walk-through 2026-11-22 A14: "Test Who to call / by hand" sat in the shot).
+        add(EmergencySection.CALL, "Dentist: Bright Smile, 01632 960555")
+        assertOnly("the Dentist's shot", "Dentist")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-emergency-by-hand-added")
+        // Remove, on the line just added, so the next shot doesn't carry it too.
+        remove("Dentist")
+        // A11 (walk-through 2026-12-01): not "Wills" a second time; the card already has them in the loft.
+        add(EmergencySection.DOCUMENTS, "Birth certificates: filing cabinet, green folder")
+        assertOnly("Birth certificates", "Birth certificates")
+        remove("Birth certificates")
+        add(EmergencySection.ACCOUNTS, "Breakdown cover: Roadside Plus")
+        assertOnly("Breakdown cover's shot", "Breakdown cover")
+        ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-emergency-by-hand-account")
         assertTouchTargets(name)
     }
 
@@ -903,8 +930,8 @@ class KeptPlacesScreensTest {
     }
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun emergencyByHand() {
+        // Walk-through A15 then week 10 A8: the hand takes its own three shots, one change each.
         emergencyByHand(shoot(Place.EMERGENCY, "cover-dark-emergency-by-hand", Fill.MANY))
-        ScreenShots.reshootAfterHand(compose, Place.EMERGENCY.area, "cover-dark-emergency-by-hand") // walk-through A15
     }
     /** Week 8, A15: words only Annual leave's ⓘ says ([LeavePageRules.INFO]); the page's foot that said them is gone. */
     private fun assertNoLeaveHelp(name: String) {
