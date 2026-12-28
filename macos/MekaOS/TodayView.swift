@@ -415,7 +415,10 @@ struct TodayView: View {
             if let line = today.clearLine {
                 // All clear: the brass ring breathes beside it (catalogue "Empty states"); Off: still.
                 HStack(spacing: MekaSpace.xs) {
-                    if today.isAllClear { BreathingRingView(palette: palette) }
+                    if today.isAllClear {
+                        // Week 10 A9 slice 6 (g11 4): the ring breathes in the strong ink; Up next's Done is Today's gold.
+                        BreathingRingView(palette: palette, tint: TodayGold.shared.CLEAR_RING_IS_GOLD ? palette.accent : palette.textPrimary)
+                    }
                     Text(line)
                         .font(today.isAllClear ? MekaType.upNextTitle : MekaType.body)
                         .foregroundStyle(palette.textSecondary)

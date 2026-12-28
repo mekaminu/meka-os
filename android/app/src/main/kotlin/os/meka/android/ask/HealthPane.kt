@@ -225,7 +225,8 @@ fun HealthPane(core: MekaCore, onClose: () -> Unit, openPane: (HealthFix) -> Uni
         when {
             v == null -> Meka.colors.textSecondary
             v.critical -> Meka.colors.critical
-            v.attention > 0 -> Meka.colors.accent
+            // Week 10 A9 slice 6 (g16 1): "2 things need a look" tells, it isn't a tap: amber, never gold.
+            os.meka.core.domain.HealthGold.summaryInk(v) == os.meka.core.domain.TodayInk.ATTENTION -> Meka.colors.calendar3
             else -> Meka.colors.textSecondary
         },
         MekaMotion.appear(reduced), label = "health-summary",
@@ -258,8 +259,11 @@ fun HealthPane(core: MekaCore, onClose: () -> Unit, openPane: (HealthFix) -> Uni
                     else -> openPlace(p)
                 }
             }
+            // Week 10 A9 slice 6 (g16 1): one gold fix, the first broken row's (else the first shown); the rest strong ink.
+            val shownFixes = v.rows.filter { it.fixHere(panes = true) && it.fixLabel != null }
             v.rows.forEachIndexed { i, row ->
-                HealthRowView(row, row.fixHere(panes = true), Modifier.appear(rememberAppearance(i + 1)), row.place?.let { p -> { go(p) } }) { fix(row) }
+                HealthRowView(row, row.fixHere(panes = true), Modifier.appear(rememberAppearance(i + 1)), row.place?.let { p -> { go(p) } },
+                    gold = os.meka.core.domain.HealthGold.fixIsGold(row, shownFixes)) { fix(row) }
             }
         } else {
             SkeletonRows(6, Modifier.padding(top = MekaSpace.xs))
@@ -303,7 +307,8 @@ private fun NotificationTraceLines(checkedAtMs: Long?, shown: Int = 12) {
 @Composable
 fun healthColor(state: HealthState): Color = when (state) {
     HealthState.OK -> Meka.colors.success
-    HealthState.WARN -> Meka.colors.accent
+    // Week 10 A9 slice 6 (g16 1): a row that needs a look is amber, like every line that wants a look; gold is the one fix.
+    HealthState.WARN -> Meka.colors.calendar3
     HealthState.BAD -> Meka.colors.critical
     HealthState.UNKNOWN -> Meka.colors.textTertiary
     // Off by his choice (the walk-through's A7): neither the working green nor a fault's colour.
@@ -319,7 +324,7 @@ private fun spokenState(state: HealthState) = when (state) {
 }
 
 @Composable
-private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, onOpen: (() -> Unit)?, onFix: () -> Unit) {
+private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, onOpen: (() -> Unit)?, gold: Boolean = false, onFix: () -> Unit) {
     val reduced = Meka.reducedMotion
     val dot by animateColorAsState(healthColor(row.state), MekaMotion.appear(reduced), label = "health-dot")
     Row(
@@ -344,7 +349,7 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
                 Box(Modifier.size(HEALTH_DOT).clip(CircleShape).background(dot).testTag("health-dot-${row.key}"))
                 Text(row.title, style = MekaType.body, color = Meka.colors.textPrimary,
                     modifier = Modifier.weight(1f).testTag("health-title-${row.key}"))
-                if (pillShown && label != null) HealthFixPill(label, onFix)
+                if (pillShown && label != null) HealthFixPill(label, gold, onFix)
             }
             Column(Modifier.padding(start = HEALTH_DOT + MekaSpace.xs)) {
                 Crossfade(row.line, animationSpec = MekaMotion.appear(reduced), label = "health-line") { l ->
@@ -367,24 +372,30 @@ private fun HealthRowView(row: HealthRow, showFix: Boolean, modifier: Modifier, 
     }
 }
 
+/** A Health row's fix pill's words (screen tests). */
+const val HEALTH_FIX_TAG = "health-fix"
+
 /** A Health row's status dot, on its title's line (walk-through 2026-12-20, A10). */
 private val HEALTH_DOT = 10.dp
 
 /** A Health row's Reconnect / Fix pill: drawn its own size, inside a whole 48 dp tall target (walk-through A32). */
 @Composable
-private fun HealthFixPill(label: String, onFix: () -> Unit) {
+private fun HealthFixPill(label: String, gold: Boolean, onFix: () -> Unit) {
     Box(
         Modifier.minTouchInPlace().clickable(role = Role.Button, onClick = onFix)
             .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
             .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
     ) {
-        Text(label, style = MekaType.itemMeta, color = Meka.colors.accent)
+        // Week 10 A9 slice 6: says whether it is gold to the screen tests (LitGoldKey).
+        Text(label, style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
+            modifier = Modifier.testTag(HEALTH_FIX_TAG).semantics { litGold = gold })
     }
 }
 
 /**
  * Today's health line (Reliability first, item 3): "Messages capture · MEKA can't see notifications…" or "MEKA health ·
- * 2 things need a look", under the sign-in line; the critical colour when something is broken, else the accent.
+ * 2 things need a look", under the sign-in line; the critical colour when something is broken, else amber (week 10 A9 slice 6; its fixes and Open Health
+ * the strong ink, [os.meka.core.domain.HealthGold]).
  * Tapping it unfolds what needs a look in place (expand spring, tick haptic) with each fix that can be done from here
  * and "Open Health", which goes to Ask → More → Health. Checked on open at most every quarter hour.
  */
@@ -402,7 +413,13 @@ fun HealthTodayLine(core: MekaCore, modifier: Modifier = Modifier) {
     val text = v.todayLine ?: return
     val reduced = Meka.reducedMotion
     var open by rememberSaveable { mutableStateOf(false) }
-    val color by animateColorAsState(if (v.critical) Meka.colors.critical else Meka.colors.accent, MekaMotion.appear(reduced), label = "health-today")
+    // Week 10 A9 slice 6: a line that wants a look is amber (Today's one gold is Up next's Done).
+    val color by animateColorAsState(when {
+        v.critical -> Meka.colors.critical
+        os.meka.core.domain.HealthGold.TODAY_LINE_IS_GOLD -> Meka.colors.accent
+        else -> Meka.colors.calendar3
+    }, MekaMotion.appear(reduced), label = "health-today")
+    val fixInk = if (os.meka.core.domain.HealthGold.TODAY_FIX_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
     Column(modifier.fillMaxWidth()) {
         Crossfade(text, Modifier.fillMaxWidth(), MekaMotion.appear(reduced), label = "health-today-text") { t ->
             Text(
@@ -422,11 +439,11 @@ fun HealthTodayLine(core: MekaCore, modifier: Modifier = Modifier) {
                         color = Meka.colors.textSecondary, glue = os.meka.core.domain.LoneWordGlue::kept)
                     val label = row.fixLabel
                     if (row.fixHere(panes = false) && label != null) {
-                        Text(label, style = MekaType.caption, color = Meka.colors.accent,
+                        Text(label, style = MekaType.caption, color = fixInk,
                             modifier = Modifier.clickable(role = Role.Button) { fix(row) }.minTouch())
                     }
                 }
-                Text("Open Health", style = MekaType.caption, color = Meka.colors.accent,
+                Text("Open Health", style = MekaType.caption, color = fixInk,
                     modifier = Modifier.clickable(role = Role.Button) {
                         haptics.light()
                         (context.applicationContext as? MekaApplication)?.let { app ->

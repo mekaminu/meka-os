@@ -6068,6 +6068,15 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(TodayGold.shared.SETUP_OPEN_IS_GOLD)
         XCTAssertFalse(TodayGold.shared.DONE_TICK_IS_GOLD)
         XCTAssertEqual(TodayGold.shared.goldCount(), 3)
+        // Week 10 A9 slice 6 (g11 4, g16 1): the clear ring is ink; Health keeps one gold fix, a broken row's first.
+        XCTAssertFalse(TodayGold.shared.CLEAR_RING_IS_GOLD)
+        let looks = HealthRow(key: "notifications", title: "Notifications", line: "Off", state: .warn, fix: .notificationsOn,
+                              fixLabel: "Turn on", provider: nil, account: nil, editing: false, detail: nil, place: nil)
+        let broken = HealthRow(key: "server", title: "Server", line: "Sync is failing", state: .bad, fix: .syncNow,
+                               fixLabel: "Sync now", provider: nil, account: nil, editing: false, detail: nil, place: nil)
+        XCTAssertEqual(HealthGold.shared.leadFixKey(shown: [looks, broken]), "server")
+        XCTAssertEqual(HealthGold.shared.goldCount(shown: [looks, broken]), 1)
+        XCTAssertFalse(HealthGold.shared.SUMMARY_IS_GOLD)
         // Week 9 A15 (g09 11): light Today's cards are one white; Dark keeps Up next and This evening raised.
         XCTAssertEqual(TodayCardFill.shared.allFills(dark: false), 1)
         XCTAssertEqual(TodayCardFill.shared.fill(card: .upNext, dark: false), CardFill.surface)

@@ -692,19 +692,23 @@ struct BreathingRingView: View {
     let palette: MekaPalette
     var size: CGFloat = 26
     var check: Bool = false
+    /// Another ink for the ring (Today's "You're clear." ring is the strong ink, week 10 A9 slice 6); nil: the brass.
+    var tint: Color? = nil
     @Environment(\.mekaReduceMotion) private var reduceMotion
     @State private var began = Date()
+
+    private var ink: Color { tint ?? palette.accent }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
             let b = MotionMath.breath(elapsed: context.date.timeIntervalSince(began), reduced: reduceMotion)
             let glow = MotionMath.breathGlow(b)
             ZStack {
-                Circle().fill(palette.accent.opacity(0.18 * glow))
-                Circle().strokeBorder(palette.accent.opacity(0.55 + 0.45 * glow), lineWidth: 1.5)
+                Circle().fill(ink.opacity(0.18 * glow))
+                Circle().strokeBorder(ink.opacity(0.55 + 0.45 * glow), lineWidth: 1.5)
                 if check {
                     CheckMark()
-                        .stroke(palette.accent.opacity(0.7 + 0.3 * glow),
+                        .stroke(ink.opacity(0.7 + 0.3 * glow),
                                 style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
                 }
             }

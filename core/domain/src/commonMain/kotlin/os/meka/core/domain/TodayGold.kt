@@ -22,6 +22,12 @@ package os.meka.core.domain
  * and the ticked rows). All four are now the strong ink (the link and Open Setup as words, the bar's fill and the
  * checks), so the lead stands alone.
  *
+ * Week 10, A9 slice 6 (g11 4, the rest): the "You're clear." ring breathes in the strong ink, and Today's health line
+ * ("Navilife health · 2 things need a look") is amber with its unfolded fixes in the strong ink ([HealthGold]). Two
+ * golds the reviewer counted stay, on purpose: the capture bar's mic is Obi's orb (his resting face, kept in week 9),
+ * and the now line's time, dot and hairline are the now mark Meka approved in the Today mockup
+ * (`docs/design/day-list/TodayNew.dc.html`, the gold "NOW" and "Now" row); neither is an action beside the lead.
+ *
  * Non-AI and pure; the Fold and the Mac both draw from here.
  */
 object TodayGold {
@@ -61,6 +67,9 @@ object TodayGold {
     /** A done task's check: the "2 done today" line's and each ticked row's (week 10 A9 slice 5). */
     const val DONE_TICK_IS_GOLD = false
 
+    /** The breathing ring beside "You're clear." (week 10 A9 slice 6). */
+    const val CLEAR_RING_IS_GOLD = false
+
     /** A habit chip's name while it's behind its pace: amber, a line that wants a look. */
     fun habitTitle(done: Boolean, behind: Boolean): TodayInk? = when {
         done -> TodayInk.LIVE
@@ -75,11 +84,12 @@ object TodayGold {
     /** Whether anything on Today's face that you tap is gold beside the lead: never. */
     fun anyGoldBesideLead(): Boolean = FASTING_RING_IS_GOLD || FASTING_LINE_IS_GOLD || FASTING_END_IS_GOLD ||
         BATTERY_LINE_IS_GOLD || BATTERY_ACTION_IS_GOLD || HABIT_TICK_IS_GOLD || EVENING_DONE_IS_GOLD ||
-        DAY_LIST_LINK_IS_GOLD || DONE_BAR_IS_GOLD || SETUP_OPEN_IS_GOLD || DONE_TICK_IS_GOLD
+        DAY_LIST_LINK_IS_GOLD || DONE_BAR_IS_GOLD || SETUP_OPEN_IS_GOLD || DONE_TICK_IS_GOLD || CLEAR_RING_IS_GOLD ||
+        HealthGold.TODAY_LINE_IS_GOLD || HealthGold.TODAY_FIX_IS_GOLD
 
     /** How many gold things Today's face shows with every card out: the lead, the clock and the orb. */
     fun goldCount(): Int = listOf(UP_NEXT_DONE_IS_GOLD, CLOCK_IS_NOW_MARK, ORB_IS_OBI).count { it } +
         listOf(FASTING_RING_IS_GOLD, FASTING_LINE_IS_GOLD, FASTING_END_IS_GOLD, BATTERY_LINE_IS_GOLD,
             BATTERY_ACTION_IS_GOLD, HABIT_TICK_IS_GOLD, EVENING_DONE_IS_GOLD, DAY_LIST_LINK_IS_GOLD, DONE_BAR_IS_GOLD,
-            SETUP_OPEN_IS_GOLD, DONE_TICK_IS_GOLD).count { it }
+            SETUP_OPEN_IS_GOLD, DONE_TICK_IS_GOLD, CLEAR_RING_IS_GOLD, HealthGold.TODAY_LINE_IS_GOLD, HealthGold.TODAY_FIX_IS_GOLD).count { it }
 }

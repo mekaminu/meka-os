@@ -19,7 +19,7 @@ struct HealthSheet: View {
             Text("Health").font(MekaType.upNextTitle).staggeredAppear(0)
             if let view = model.health {
                 Text(LoneWordGlue.shared.kept(line: HealthRules.shared.summaryShown(view: view, checking: model.checkingHealth))).font(MekaType.body)
-                    .foregroundStyle(view.critical ? palette.critical : view.attention > 0 ? palette.accent : palette.textSecondary)
+                    .foregroundStyle(view.critical ? palette.critical : (HealthGold.shared.summaryInk(view: view) ?? .live).color(palette))
                     .contentTransition(.opacity)
                     .animation(MekaMotion.themeBlend(reduced: reduceMotion), value: view.summary)
                     .staggeredAppear(0)
@@ -28,8 +28,10 @@ struct HealthSheet: View {
                     .contentTransition(.opacity)
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                        // Week 10 A9 slice 6 (g16 1): one gold fix, the first broken row's (else the first shown).
+                        let leadFix = HealthGold.shared.leadFixKey(shown: view.rows.filter { HealthSheet.fixHere($0) && $0.fixLabel != nil })
                         ForEach(Array(view.rows.enumerated()), id: \.element.key) { i, row in
-                            HealthRowView(row: row, palette: palette, onOpen: row.place.flatMap { opener($0) }) { fix(row) }
+                            HealthRowView(row: row, palette: palette, gold: row.key == leadFix, onOpen: row.place.flatMap { opener($0) }) { fix(row) }
                                 .staggeredAppear(i + 1)
                         }
                     }
@@ -108,6 +110,8 @@ struct HealthSheet: View {
 private struct HealthRowView: View {
     let row: HealthRow
     let palette: MekaPalette
+    /// Whether this row's fix is the page's one gold thing (`HealthGold`); the others are the strong ink.
+    var gold: Bool = false
     let onOpen: (() -> Void)?
     let onFix: () -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
@@ -115,7 +119,8 @@ private struct HealthRowView: View {
     private var dot: Color {
         switch row.state {
         case .ok: palette.success
-        case .warn: palette.accent
+        // Week 10 A9 slice 6: a row that needs a look is amber; gold is the one fix.
+        case .warn: palette.calendar3
         case .bad: palette.critical
         case .unknown: palette.textTertiary
         // Off by his choice (the walk-through's A7): neither the working green nor a fault's colour.
@@ -165,7 +170,7 @@ private struct HealthRowView: View {
                 Button(label, action: onFix)
                     .buttonStyle(MekaPressStyle())
                     .font(MekaType.itemMeta)
-                    .foregroundStyle(palette.accent)
+                    .foregroundStyle(gold ? palette.accent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                     .background(palette.surfaceRaised, in: Capsule())
             } else if onOpen != nil {

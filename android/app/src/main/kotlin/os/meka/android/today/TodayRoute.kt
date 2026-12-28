@@ -1332,7 +1332,9 @@ private fun TodayPane(
                 item(key = "clear") {
                     // All clear: the brass ring breathes beside it (catalogue "Empty states"); Off: still.
                     Row(Modifier.padding(bottom = MekaSpace.m).animateItem().appear(rememberAppearance(TodayOrderRules.stagger(TodaySlot.CLEAR), play)), verticalAlignment = Alignment.CenterVertically) {
-                        if (today.isAllClear) BreathingRing(Modifier.padding(end = MekaSpace.xs))
+                        if (today.isAllClear) BreathingRing(Modifier.padding(end = MekaSpace.xs).testTag(CLEAR_RING_TAG),
+                            // Week 10 A9 slice 6 (g11 4): the ring breathes in the strong ink; Up next's Done is Today's gold.
+                            tint = if (os.meka.core.domain.TodayGold.CLEAR_RING_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary)
                         Text(line, style = if (today.isAllClear) MekaType.upNextTitle else MekaType.body, color = Meka.colors.textSecondary)
                     }
                 }
@@ -2196,6 +2198,9 @@ internal fun QuickCapture(onAdd: (String) -> Unit, onTalk: (() -> Unit)? = null)
         }
     }
 }
+
+/** Today's "You're clear." breathing ring (UI tests). */
+const val CLEAR_RING_TAG = "today-clear-ring"
 
 /** The capture bar on Today (UI tests). */
 internal const val CAPTURE_BAR_TAG = "today-capture-bar"

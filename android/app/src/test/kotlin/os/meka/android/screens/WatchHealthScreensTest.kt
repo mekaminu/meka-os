@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performSemanticsAction
@@ -431,6 +432,11 @@ class WatchHealthScreensTest {
         v.rows.firstOrNull { it.key == "voice" }?.detail?.let { d ->
             if (d.contains("Face · off") == ShotLife.FACE_ON) fail("$name: Obi's voice row says \"$d\" while the Voice shots have Face ${if (ShotLife.FACE_ON) "on" else "off"}")
         }
+        // Week 10 A9 slice 6 (g16 1): one gold fix on Health, a broken row's first; every other fix is in ink.
+        val fixes = compose.onAllNodes(hasTestTag(os.meka.android.ask.HEALTH_FIX_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        val goldFixes = fixes.filter { it.config.getOrNull(os.meka.android.ask.LitGoldKey) == true }
+        if (fixes.isNotEmpty() && goldFixes.size != 1) fail("$name: ${goldFixes.size} gold fixes on Health among ${fixes.size}")
+        if (os.meka.core.domain.HealthGold.SUMMARY_IS_GOLD) fail("$name: Health's summary is gold")
         val server0 = v.rows.first { it.key == "server" }
         when (fill) {
             Fill.EMPTY -> if (server0.line != "This device isn't connected yet") fail("$name: not connected, the server row says \"${server0.line}\"")

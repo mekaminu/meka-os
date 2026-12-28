@@ -28,9 +28,10 @@ import androidx.compose.ui.unit.dp
  * "all done" rather than an empty circle that looks like an unticked task (Fold review 2026-10-08, item 7).
  */
 @Composable
-fun BreathingRing(modifier: Modifier = Modifier, size: Dp = 28.dp, check: Boolean = false) {
+fun BreathingRing(modifier: Modifier = Modifier, size: Dp = 28.dp, check: Boolean = false, tint: androidx.compose.ui.graphics.Color? = null) {
     val reduced = Meka.reducedMotion
-    val accent = Meka.colors.accent
+    // [tint]: another ink for the ring (Today's "You're clear." ring is the strong ink, week 10 A9 slice 6).
+    val accent = tint ?: Meka.colors.accent
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(reduced) {
         if (reduced) return@LaunchedEffect
