@@ -636,7 +636,7 @@ internal const val TILE_NAME_TAG = "life-tile-name"
  * it changes and its colour blends. Reduced motion: cross-fades only.
  */
 @Composable
-private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine, paneOpen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine, paneOpen: Boolean, modifier: Modifier, columns: Int = 3, onClick: () -> Unit) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
     val lineColor by animateColorAsState(
@@ -651,7 +651,9 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
             .semantics { contentDescription = "${item.label}, ${line.text}" }
             // Ask polish, slice 1: compact — the icon beside the name, about 30% shorter than before (104 dp).
             .heightIn(min = 72.dp)
-            .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+            // Found and fixing week 10, A7 slice 4 (g19 12): in two columns (the cover) a tile's sides are 12 dp, not 16, so
+            // a name of a few words ("Goals and habits") fits one line beside its icon and its row keeps one height.
+            .padding(horizontal = if (columns <= 2) MekaSpace.s else MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         val d = item.destination
@@ -1023,6 +1025,7 @@ private fun LazyListScope.tileRows(
                     LifeTileCard(
                         tile, ShellNav.tileLine(tile, tile.tile?.let { lines.of(it) }), pane == tile,
                         Modifier.weight(1f).fillMaxHeight().appear(rememberAppearance(step(r * columns + c))),
+                        columns = columns,
                     ) { open(tile) }
                 }
                 repeat(columns - row.size) { Box(Modifier.weight(1f)) }
