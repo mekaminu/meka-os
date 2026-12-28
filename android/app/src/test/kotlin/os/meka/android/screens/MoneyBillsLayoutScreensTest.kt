@@ -60,6 +60,7 @@ class MoneyBillsLayoutScreensTest {
     val compose = createComposeRule()
 
     private val now = 1_792_599_300_000L // Wed 21 Oct 2026, 17:15 in London
+    private var clock = now
 
     private companion object {
         const val SETTLE_MS = 3_000L
@@ -70,7 +71,7 @@ class MoneyBillsLayoutScreensTest {
         ThemeChoice.save(context, ThemeChoice.DARK)
         val core = MekaCore(
             householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = null,
-            secureRandom = Random(37), timeZone = { TimeZone.of("Europe/London") }, nowMs = { now },
+            secureRandom = Random(37), timeZone = { TimeZone.of("Europe/London") }, nowMs = { clock },
         )
         context.useCoreForScreens(core)
         runBlocking {
@@ -80,8 +81,14 @@ class MoneyBillsLayoutScreensTest {
             // everyday shops, the card's two payments, no card balances), so they sat on another month beside Plan's and
             // Accounts'. They open on the Money shots' month now: the same bills, cards owing the same, the same goals.
             MoneyShotMonth.fill(core)
-            listOf("Refund · Shoe Shop · £40", "Refund · Lamp Store · £18", "Refund · Kettle Co · £25", "Refund · Book Barn · £9")
-                .forEach { core.addWaiting(it, null, null) }
+            // Found and fixing week 10, A8 (g05 11): the refunds were all added at the shot's own minute, so every row read
+            // "Waiting · since today". Each now went on Waiting for on its own day, as returns do, all inside two weeks.
+            listOf("Refund · Shoe Shop · £40" to 9, "Refund · Lamp Store · £18" to 6, "Refund · Kettle Co · £25" to 3, "Refund · Book Barn · £9" to 1)
+                .forEach { (title, daysAgo) ->
+                    clock = now - daysAgo * 86_400_000L
+                    core.addWaiting(title, null, null)
+                }
+            clock = now
             core.tick()
         }
         compose.mainClock.autoAdvance = false
@@ -149,7 +156,11 @@ class MoneyBillsLayoutScreensTest {
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-bills-layout")
         ScreenShots.assertBillsGold(compose, "cover-dark-bills-layout", inInk = 4)
         // Three compact rows, then "1 more ›"; the chase and the note live in the sheet.
-        assertTrue(showsText("Waiting · since today"), "a refund row should say its state in a few words")
+        assertTrue(showsText("Waiting · 9 days"), "a refund row should say its state in a few words")
+        // Week 10, A8: each refund counts from its own day, never every row "since today".
+        val briefs2 = rf.rows.map { it.brief }
+        if (briefs2 != listOf("Waiting · 9 days", "Waiting · 6 days", "Waiting · 3 days", "Waiting · 1 day")) fail("the refunds read $briefs2")
+        if (showsText("since today")) fail("a refund still says since today")
         if (showsText(MoneyRefunds.NOTE)) fail("the chase note sits on the page")
         // Money review item 9: each state starts at the same left edge (under its name), not in a ragged middle column.
         val lefts = rf.rows.take(3).map { r ->
