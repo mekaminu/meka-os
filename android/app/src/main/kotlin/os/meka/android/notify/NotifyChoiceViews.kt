@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +39,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -66,6 +70,7 @@ import os.meka.core.domain.NotifyChoice
 import os.meka.core.domain.NotifyChoiceRow
 import os.meka.core.domain.NotifyChoiceSheet
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.ChoiceRowFit
 
 /** The tags the screen tests find Notifications' choice rows and sheet by. */
 const val NOTIFY_CHOICE_ROW_TAG = "notify-choice-row"
@@ -89,7 +94,13 @@ internal fun NotifyChoiceRowView(
      */
     flat: Boolean = false,
     /** Room under [under]'s last line inside the card (week 9, A10: the Alerts card ends on a pill with its own tap room). */
-    underBottom: Dp = MekaSpace.xxs, onOpen: () -> Unit,
+    underBottom: Dp = MekaSpace.xxs,
+    /**
+     * Found and fixing week 10, A7 (g10 8): the title goes over what's chosen only when, beside it, the title would take
+     * more lines than it needs on its own ("When you / can study" beside "Train mornings +1" on the cover).
+     */
+    stackWhenTight: Boolean = false,
+    onOpen: () -> Unit,
 ) {
     // Walk-through 2026-11-22, A22 (g5a 12): in Light a page-level choice row (Autonomy's Pause everything, Notifications'
     // This phone and What goes where rows, and every other page's) was white on the off-white page with no edge; it now
@@ -102,12 +113,12 @@ internal fun NotifyChoiceRowView(
         .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
         .semantics(mergeDescendants = true) { contentDescription = row.spoken }
     if (under == null) {
-        NotifyChoiceRowWords(row, card.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG), enabled, stacked, flat)
+        NotifyChoiceRowWords(row, card.minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG), enabled, stacked, flat, stackWhenTight)
     } else {
         // Found and fixing week 8, A13: what a choice means sits inside its card, not loose on the page under it. The
         // lines are their own TalkBack stop, so the row still reads as its title and what's chosen.
         Column(card.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(NOTIFY_CHOICE_ROW_TAG)) {
-            NotifyChoiceRowWords(row, Modifier.fillMaxWidth().heightIn(min = UNDER_ROW_MIN), enabled, stacked, flat)
+            NotifyChoiceRowWords(row, Modifier.fillMaxWidth().heightIn(min = UNDER_ROW_MIN), enabled, stacked, flat, stackWhenTight)
             Column(
                 Modifier.fillMaxWidth().padding(bottom = underBottom).semantics(mergeDescendants = true) {}.testTag(NOTIFY_CHOICE_UNDER_TAG),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
@@ -145,8 +156,29 @@ private val UNDER_ROW_MIN = 32.dp
 
 /** A choice row's words: the title, what's chosen, and ›. */
 @Composable
-private fun NotifyChoiceRowWords(row: NotifyChoiceRow, modifier: Modifier, enabled: Boolean, stacked: Boolean, flat: Boolean = false) {
+private fun NotifyChoiceRowWords(
+    row: NotifyChoiceRow, modifier: Modifier, enabled: Boolean, stacked: Boolean, flat: Boolean = false, stackWhenTight: Boolean = false,
+) {
     val titleStyle = if (flat) MekaType.itemMeta else MekaType.body
+    if (stackWhenTight && !stacked) {
+        BoxWithConstraints(modifier) {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val width = constraints.maxWidth
+            val tight = remember(row.title, row.value, width, titleStyle, enabled) {
+                if (width == Constraints.Infinity) false else {
+                    val gap = with(density) { MekaSpace.xs.roundToPx() }
+                    val chevron = if (enabled) measurer.measure("›", MekaType.body).size.width + gap else 0
+                    val value = measurer.measure(row.value, MekaType.itemMeta, maxLines = 1).size.width + gap
+                    fun lines(w: Int) = measurer.measure(LoneWordGlue.kept(row.title), titleStyle,
+                        constraints = Constraints(maxWidth = w.coerceAtLeast(1))).lineCount
+                    ChoiceRowFit.stacks(beside = lines(width - chevron - value), alone = lines(width - chevron))
+                }
+            }
+            NotifyChoiceRowWords(row, Modifier.fillMaxWidth(), enabled, stacked = tight, flat = flat)
+        }
+        return
+    }
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,

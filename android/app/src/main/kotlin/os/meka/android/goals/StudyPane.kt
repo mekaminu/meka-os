@@ -101,6 +101,7 @@ import os.meka.android.ask.TripPill
 import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.DotListText
 import os.meka.android.designsystem.FoldChevron
+import os.meka.android.designsystem.EasedText
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
@@ -943,7 +944,8 @@ private fun NudgeRow(
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MekaType.body, color = Meka.colors.textPrimary)
+            // Found and fixing week 10, A7 (g10 8): laid for its width, so the cover never reads "Nudge me 10 minutes / before".
+            EasedText(label, style = MekaType.body, color = Meka.colors.textPrimary)
             Text(studyShown(sub), style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         // The word changes in the tap's own frame (a Crossfade composed the new word a frame late now and then: the
@@ -1034,9 +1036,9 @@ private fun PlanCard(
             Column(Modifier.testTag("study-plan-rows"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 // Week 9, A10 (g08 8): the rows are raised inside the card, so in Dark they read as rows, not as words
                 // indented 16 dp from YOUR PLAN and the line under them on the card's own ink.
-                NotifyChoiceRowView(StudyPlanChoiceRules.finishRow(input), Modifier.testTag("study-end"), raised = true) { onOpen(PlanSheet.FINISH) }
-                NotifyChoiceRowView(StudyPlanChoiceRules.sessionRow(input), Modifier.testTag("study-len"), raised = true) { onOpen(PlanSheet.SESSION) }
-                NotifyChoiceRowView(StudyPlanChoiceRules.slotsRow(input), Modifier.testTag("study-slot"), raised = true) { onOpen(PlanSheet.SLOTS) }
+                NotifyChoiceRowView(StudyPlanChoiceRules.finishRow(input), Modifier.testTag("study-end"), raised = true, stackWhenTight = true) { onOpen(PlanSheet.FINISH) }
+                NotifyChoiceRowView(StudyPlanChoiceRules.sessionRow(input), Modifier.testTag("study-len"), raised = true, stackWhenTight = true) { onOpen(PlanSheet.SESSION) }
+                NotifyChoiceRowView(StudyPlanChoiceRules.slotsRow(input), Modifier.testTag("study-slot"), raised = true, stackWhenTight = true) { onOpen(PlanSheet.SLOTS) }
             }
             // Week 9, A10 (g08 8): with no finish date there is no "n sessions a week", and the empty line took a place in
             // the card's 16 dp rhythm, so "Pick a finish date to start" sat under a 32 dp band; now it takes none until shown.

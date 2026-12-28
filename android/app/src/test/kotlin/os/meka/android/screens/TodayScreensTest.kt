@@ -910,6 +910,8 @@ class TodayScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun theEmptyDaysTomorrowIsThursdayToo() {
         val core = show(Fill.EMPTY)
+        // Found and fixing week 10, A7 (g11 8): the now line never reads "Only the commute home left / today".
+        ScreenShots.assertNoLoneWords(compose, "empty", listOf(os.meka.core.domain.TimelineRules.ONLY_COMMUTE_LEFT))
         scrollUntilShown(EveningCardRules.PLAN_TOMORROW, 400f)
         ScreenShots.assertShows(compose, "empty", "first 07:00")
         if (shownText("nothing planned yet")) fail("empty: Plan tomorrow says Thursday has nothing planned")

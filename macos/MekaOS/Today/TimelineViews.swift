@@ -523,7 +523,8 @@ struct NowLine: View {
             Circle().fill(palette.accent).frame(width: 8, height: 8)
                 .opacity(reduceMotion ? 1 : (dim ? 0.45 : 1))
             if let free = row.detail {
-                Text(free).font(MekaType.caption).foregroundStyle(TodayInkRules.shared.nowWords.color(palette)).lineLimit(2).truncationMode(.tail).layoutPriority(1)
+                // Found and fixing week 10, A7 (g11 8): a wrapped line takes its last two words down together.
+                Text(LoneWordGlue.shared.kept(line: free)).font(MekaType.caption).foregroundStyle(TodayInkRules.shared.nowWords.color(palette)).lineLimit(2).truncationMode(.tail).layoutPriority(1)
                     .padding(.horizontal, MekaSpace.xs)
                     .id(free)
                     .transition(.opacity)

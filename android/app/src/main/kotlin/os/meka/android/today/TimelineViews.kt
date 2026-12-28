@@ -1,6 +1,7 @@
 package os.meka.android.today
 
 import os.meka.core.domain.CommuteRules
+import os.meka.core.domain.LoneWordGlue
 import os.meka.android.designsystem.DotListLine
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
@@ -394,8 +395,10 @@ internal fun NowLine(r: TimelineRow, modifier: Modifier = Modifier) {
             // The words come first and the hairline takes what is left (the quality gate's Today shots, 2026-10-22: sharing
             // the width by weight cut "5 anytime tasks" to half the row on the cover screen); a long line wraps to two.
             Crossfade(free, animationSpec = MekaMotion.appear(reduced), label = "now-free") { line ->
+                // Found and fixing week 10, A7 (g11 8): a line that wraps takes its last two words down together, so the
+                // cover never reads "Only the commute home left / today".
                 Text(
-                    line, style = MekaType.caption, color = TodayInkRules.nowWords.color(), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    LoneWordGlue.kept(line), style = MekaType.caption, color = TodayInkRules.nowWords.color(), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = MekaSpace.xs),
                 )
             }

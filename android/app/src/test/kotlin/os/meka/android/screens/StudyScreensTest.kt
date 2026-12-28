@@ -700,8 +700,15 @@ class StudyScreensTest {
             id
         }
         show(core, id)
+        // Found and fixing week 10, A7 (g10 8): with a time chosen, "When you can study" goes over what's chosen rather
+        // than read "When you / can study" beside it.
+        scrollTo(hasTestTag("study-slot"))
+        val slots = os.meka.core.domain.StudyPlanChoiceRules.slotsRow(core.studyView.value.course(id)!!.planInput)
+        ScreenShots.assertLaidOneLine(compose, "cover-dark-nudge", slots.title)
         scrollTo(hasTestTag("study-nudge"))
         ScreenShots.assertShows(compose, "cover-dark-nudge", "Nudge me 10 minutes before")
+        // A7 (g10 8): the nudge's title never leaves "before" alone on the cover.
+        ScreenShots.assertNoLoneWords(compose, "cover-dark-nudge", listOf(os.meka.core.domain.StudyNudgeRules.TOGGLE))
         compose.onNodeWithTag("study-nudge").performClick()
         nextFrame()
         // One frame after the tap: the row says Off and so does its pill's word (no Crossfade a frame behind).
