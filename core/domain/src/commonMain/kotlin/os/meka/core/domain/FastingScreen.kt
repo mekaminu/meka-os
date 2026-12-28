@@ -236,7 +236,8 @@ object FastingScreenRules {
         val (top, sub) = when {
             cur == null -> "Not fasting" to "Next fast from ${FastingRules.hm(v.plan.eatingEndMin)}"
             nowMs >= cur.goalAtMs -> "Goal reached" to "${length(nowMs - cur.goalAtMs)} past your goal"
-            cur.extended -> "Fasting" to "${FastingRules.longDuration(cur.goalAtMs - nowMs)} to go · ${cur.goalWhen}"
+            // A longer fast counts down by whole minutes rounded up, as the daily one does: 2 h 44 min 57 s left is
+            // "2 h 45 to go", never a minute short of the ring's time (walk-through 2026-12-27 A8, the shots' 24 h fast).
             else -> "Fasting" to "${left(cur.goalAtMs - nowMs)} to go · ${cur.goalWhen}"
         }
         return FastingScreen(

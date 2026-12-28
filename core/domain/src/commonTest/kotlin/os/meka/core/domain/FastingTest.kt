@@ -227,6 +227,9 @@ class FastingTest {
         assertEquals("24 h fast", cur.title)
         assertEquals("11 h", cur.dayLine)
         assertEquals("24 h fast", FastingRules.withDay(cur.title, cur.startedAtMs, cur.goalAtMs, world.clock.nowMs))
+        // Its ring's line counts down in whole minutes rounded up, as a daily fast's: 12 h 59 min 57 s is "13 h to go".
+        val left = FastingScreenRules.screen(f.view(), world.clock.nowMs + 3_000L).subLine
+        assertTrue(left.startsWith("13 h to go · "), left)
         hours(14) // past the goal: the day is said again, as a longer fast's is
         assertEquals("Day 2 · 25 h · goal reached", assertNotNull(f.view().current).dayLine)
     }
