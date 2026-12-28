@@ -42,4 +42,22 @@ class DayListGoldTest {
         assertTrue(DayListGold.landingRingIsGold(held = true))
         assertFalse(DayListGold.landingRingIsGold(held = false))
     }
+
+    @Test
+    fun theOpenBoardKeepsOneGoldPlusAndOneLandingRing() {
+        // Week 10 A9 slice 8 (g08 6): three across showed three gold +; now the lead column's alone.
+        assertTrue(DayListGold.addIsGold(0))
+        assertFalse(DayListGold.addIsGold(1))
+        assertFalse(DayListGold.addIsGold(2))
+        assertEquals(1, DayListGold.spreadAddCount(3))
+        assertEquals(1, DayListGold.spreadAddCount(2))
+        assertEquals(1, DayListGold.spreadAddCount(7))
+        // Held over a day across: its column's ring alone (not its pill too, nor the carried card's edge).
+        assertFalse(DayListGold.GHOST_EDGE_IS_GOLD)
+        assertFalse(DayListGold.pillRingIsGold(held = true, inView = true))
+        assertTrue(DayListGold.pillRingIsGold(held = true, inView = false))
+        assertFalse(DayListGold.pillRingIsGold(held = false, inView = false))
+        assertEquals(1, DayListGold.heldRings(inView = true))
+        assertEquals(1, DayListGold.heldRings(inView = false))
+    }
 }

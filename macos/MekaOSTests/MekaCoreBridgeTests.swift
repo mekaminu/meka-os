@@ -6091,6 +6091,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(DayListGold.shared.anyGoldBesideAdd(listening: false))
         XCTAssertEqual(DayListGold.shared.goldCount(listening: false), 1)
         XCTAssertTrue(DayListGold.shared.todayNumberIsBrass(inView: false))
+        // Week 10 A9 slice 8 (g08 6): the open Board's lead column's + alone is gold, and a held task shows one ring.
+        XCTAssertTrue(DayListGold.shared.addIsGold(column: 0))
+        XCTAssertFalse(DayListGold.shared.addIsGold(column: 1))
+        XCTAssertEqual(DayListGold.shared.spreadAddCount(columns: 5), 1)
+        XCTAssertFalse(DayListGold.shared.pillRingIsGold(held: true, inView: true))
+        XCTAssertEqual(DayListGold.shared.heldRings(inView: true), 1)
         // Week 9 A15 (g07 10): the Calendar's gold is its now mark alone; Show, the lines and the Work label are ink.
         XCTAssertTrue(CalendarGold.shared.NOW_MARK_IS_GOLD)
         XCTAssertFalse(CalendarGold.shared.anyGoldBesideNowMark())

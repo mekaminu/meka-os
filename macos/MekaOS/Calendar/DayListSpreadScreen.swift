@@ -44,8 +44,10 @@ struct DayListSpreadScreen: View {
                 }
                 .staggeredAppear(1)
                 HStack(alignment: .top, spacing: MekaSpace.xs) {
-                    ForEach(columns, id: \.epochDay) { c in
+                    ForEach(Array(columns.enumerated()), id: \.element.epochDay) { i, c in
+                        // Week 10 A9 slice 8 (g08 6): the lead column's + alone is gold.
                         SpreadColumn(column: c, palette: palette, ringed: target == c.epochDay,
+                                     addGold: DayListGold.shared.addIsGold(column: Int32(i)),
                                      onEdit: { editing = SpreadEditing(id: $0) },
                                      onAcross: { id in drop(id, on: c.epochDay) })
                             .dropDestination(for: String.self) { ids, _ in
@@ -168,7 +170,8 @@ struct DayListSpreadScreen: View {
         HStack(spacing: MekaSpace.xxs) {
             ForEach(rules.strip(week: week), id: \.epochDay) { p in
                 let on = lit.contains(p.epochDay)
-                let ring = target == p.epochDay
+                // Week 10 A9 slice 8 (g08 6): one landing ring: the pill's only when its day has no column across.
+                let ring = DayListGold.shared.pillRingIsGold(held: target == p.epochDay, inView: on)
                 Button {
                     MekaHaptics.tick()
                     chosen = p.epochDay
@@ -234,6 +237,8 @@ private struct SpreadColumn: View {
     let column: DayListColumn
     let palette: MekaPalette
     let ringed: Bool
+    /// The lead column's + is the open Board's one gold (week 10 A9 slice 8); the others the strong ink.
+    let addGold: Bool
     let onEdit: (String) -> Void
     let onAcross: (String) -> Bool
     @State private var draft = ""
@@ -355,9 +360,9 @@ private struct SpreadColumn: View {
                 }
                 .accessibilityLabel(column.placeholder)
             Button(action: add) {
-                Text("+").font(MekaType.itemTitle).foregroundStyle(palette.onAccent)
+                Text("+").font(MekaType.itemTitle).foregroundStyle(addGold ? palette.onAccent : palette.background)
                     .frame(width: 24, height: 24)
-                    .background(Circle().fill(palette.accent))
+                    .background(Circle().fill(addGold ? palette.accent : palette.textPrimary))
             }
             .buttonStyle(MekaPressStyle())
             .accessibilityLabel("Add to \(column.title)")

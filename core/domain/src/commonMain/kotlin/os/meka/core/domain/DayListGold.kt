@@ -18,6 +18,20 @@ package os.meka.core.domain
  * - the strip's day in view is filled in the strong ink with the page's colour for its letters, as a picked day is
  *   on Work mode.
  *
+ * Found and fixing, week 10, A9 slice 8 (walk-through 2026-12-27, g08 6): the open Board (the Fold's spread, the Mac's
+ * Board) drew a gold + in every column (three across, two on "two"), and while a task was carried across, the column's
+ * landing ring, the strip pill's ring for the same day and the carried card's edge all went gold together; on "two" the
+ * Undo bar's Undo was gold too. Now:
+ *
+ * - **the lead column's + alone is gold** (the first across, today when today is in view); every other column's + is
+ *   the strong ink disc with the page's colour in it, as a picked chip is ([addIsGold]);
+ * - while a task is held, **one landing ring**: the column's when the day is across, the strip pill's only when its
+ *   day has no column in view ([pillRingIsGold]); the carried card's edge is the strong ink ([GHOST_EDGE_IS_GOLD]);
+ * - the spread's Undo is the strong ink, as the folded list's ([UNDO_IS_GOLD]).
+ *
+ * The brass today's number on the strip when today isn't across ("W 21" on "two" and on folded Friday) stays: it is the
+ * now mark, not an action, so the folded board's gold is its + and that mark.
+ *
  * Non-AI and pure; the Fold and the Mac both draw from here.
  */
 object DayListGold {
@@ -45,6 +59,25 @@ object DayListGold {
 
     /** Drag's landing ring on a pill or column: brass, only while a task is held over it. */
     fun landingRingIsGold(held: Boolean): Boolean = held
+
+    /** The carried card's edge while a task is dragged across days (week 10 A9 slice 8): the strong ink. */
+    const val GHOST_EDGE_IS_GOLD = false
+
+    /** A column's + on the open Board: gold only in the lead column (the first across); the others the strong ink. */
+    fun addIsGold(column: Int): Boolean = ADD_IS_GOLD && column == 0
+
+    /**
+     * A strip pill's landing ring while a task is held over its day: gold only when the day has no column across, so
+     * a held task shows one ring (the column's when its day is in view).
+     */
+    fun pillRingIsGold(held: Boolean, inView: Boolean): Boolean = landingRingIsGold(held) && !inView
+
+    /** How many gold +s the open Board shows with [columns] days across: one. */
+    fun spreadAddCount(columns: Int): Int = (0 until columns).count { addIsGold(it) }
+
+    /** How many landing rings show while a task is held over a day ([inView]: the day has a column across): one. */
+    fun heldRings(inView: Boolean): Int = listOf(landingRingIsGold(held = true) && inView,
+        pillRingIsGold(held = true, inView = inView), GHOST_EDGE_IS_GOLD).count { it }
 
     /** Whether anything at rest on the Day list that you tap is gold beside +: never. */
     fun anyGoldBesideAdd(listening: Boolean = false): Boolean = CLOSE_IS_GOLD || TOTAL_IS_GOLD || BAR_IS_GOLD ||

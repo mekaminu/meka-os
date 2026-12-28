@@ -52,6 +52,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.today.DAY_LIST_TITLE_TAG
 import os.meka.android.today.DAY_LIST_EMPTY_SPACE_TAG
 import os.meka.android.today.DAY_LIST_ADD_BAR_TAG
+import os.meka.android.today.DAY_LIST_ADD_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import os.meka.core.domain.DayListBoardRules
@@ -172,6 +173,11 @@ class DayListSpreadScreensTest {
         assertTrue(!shows(DayListRules.PASTE), "$name: a column's chip says the whole \"${DayListRules.PASTE}\"")
     }
 
+    /** The add bars' + discs marked gold (week 10 A9 slice 8: the lead column's alone). */
+    private fun goldPluses() = compose.onAllNodes(
+        hasTestTag(DAY_LIST_ADD_TAG) and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true,
+    ).fetchSemanticsNodes().size
+
     private fun columns() = compose.onAllNodesWithTag(DAY_LIST_COLUMN_TAG).fetchSemanticsNodes().size
 
     /**
@@ -287,6 +293,8 @@ class DayListSpreadScreensTest {
         val title = compose.onAllNodes(hasText("Complete feedbacks"), useUnmergedTree = true).fetchSemanticsNodes().first()
         assertTrue(title.size.width / compose.density.density > 80f, "$name: a task's title is squeezed (${title.size.width / compose.density.density} dp)")
         assertTouchTargets(name)
+        // Week 10 A9 slice 8 (g08 6): three across drew three gold +; now the lead column's + is the one gold.
+        assertEquals(1, goldPluses(), "$name: not one gold + across the three columns")
         assertChipsWhole(name)
         assertTitlesWhole(name)
         assertNoCutRow(name)
@@ -393,6 +401,7 @@ class DayListSpreadScreensTest {
             assertTrue(gap in -1f..40f, "$name-two: a ${"%.0f".format(gap)} dp band between an empty day's space and its add bar")
             assertTrue(box.height / compose.density.density > 200f, "$name-two: the empty day's space didn't fill its column")
         }
+        assertEquals(1, goldPluses(), "$name-two: not one gold + across the two columns")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "$name-two"))
 
         // Each column adds to its own day: Enter in Sunday's bar lands on Sunday.

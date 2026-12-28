@@ -180,7 +180,9 @@ private fun DayPills(
                     },
                     MekaMotion.appear(reduced), label = "day-pill-ink",
                 )
-                val ring by animateFloatAsState(if (p.epochDay == target) 1f else 0f, MekaMotion.appear(reduced), label = "day-pill-ring")
+                // Week 10 A9 slice 8 (g08 6): one landing ring: the pill's only when its day has no column across.
+                val ringed = os.meka.core.domain.DayListGold.pillRingIsGold(held = p.epochDay == target, inView = lit)
+                val ring by animateFloatAsState(if (ringed) 1f else 0f, MekaMotion.appear(reduced), label = "day-pill-ring")
                 Column(
                     (if (pillWidth != null) Modifier.width(pillWidth) else Modifier.weight(1f)).height(DayListBoardRules.PILL_HEIGHT.dp)
                         .then(if (onBounds != null) Modifier.onGloballyPositioned { onBounds(p.epochDay, it.boundsInWindow()) } else Modifier)
@@ -304,7 +306,7 @@ fun DayListSpread(
             label = "day-list-spread-days",
         ) { cs ->
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                cs.forEach { c ->
+                cs.forEachIndexed { i, c ->
                     key(c.epochDay) {
                         val ring by animateFloatAsState(if (ghost?.target == c.epochDay) 1f else 0f, MekaMotion.appear(reduced), label = "day-column-ring")
                         Box(
@@ -314,7 +316,8 @@ fun DayListSpread(
                         ) {
                             DayListPane(
                                 core, onClose = {}, closeLabel = null, forDay = c.epochDay,
-                                inBoard = DayListInBoard(c.title, c.placeholder, DayListBoardRules.HINT, narrow = true),
+                                inBoard = DayListInBoard(c.title, c.placeholder, DayListBoardRules.HINT, narrow = true,
+                                    lead = os.meka.core.domain.DayListGold.addIsGold(i)),
                                 sidePadding = MekaSpace.xs,
                                 across = acrossFrom(c.epochDay),
                                 overlays = overlays,
@@ -340,7 +343,8 @@ fun DayListSpread(
                     .offset { IntOffset((g.at.x - origin.x).roundToInt() - 24.dp.roundToPx(), (g.at.y - origin.y).roundToInt() - 32.dp.roundToPx()) }
                     .widthIn(max = 220.dp).shadow(8.dp, RoundedCornerShape(MekaRadius.m)).clip(RoundedCornerShape(MekaRadius.m))
                     .background(Meka.colors.surfaceRaised)
-                    .border(1.dp, if (g.target != null) Meka.colors.accent else Meka.colors.hairline, RoundedCornerShape(MekaRadius.m))
+                    .border(1.dp, if (g.target == null) Meka.colors.hairline
+                        else if (os.meka.core.domain.DayListGold.GHOST_EDGE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary, RoundedCornerShape(MekaRadius.m))
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
                     .testTag(DAY_LIST_GHOST_TAG),
             )
@@ -355,7 +359,8 @@ fun DayListSpread(
             maxSheetWidth = SPREAD_SHEET_MAX_DP.dp,
         )
     }
-    EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = MekaSpace.xxl + MekaSpace.xxl + MekaSpace.l), backdrop = null)
+    EventUndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(bottom = MekaSpace.xxl + MekaSpace.xxl + MekaSpace.l), backdrop = null,
+        gold = os.meka.core.domain.DayListGold.UNDO_IS_GOLD)
     }
 }
 

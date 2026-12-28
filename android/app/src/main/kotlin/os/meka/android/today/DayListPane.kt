@@ -485,14 +485,16 @@ fun DayListPane(
                                 .semantics { contentDescription = inBoard?.placeholder ?: DayListRules.PLACEHOLDER },
                         )
                     }
+                    // Week 10 A9 slice 8 (g08 6): on the open Board only the lead column's + is gold; the others the strong ink.
+                    val addGold = os.meka.core.domain.DayListGold.ADD_IS_GOLD && inBoard?.lead != false
                     Text(
-                        "+", style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                        "+", style = MekaType.itemTitle, color = if (addGold) Meka.colors.onAccent else Meka.colors.background,
                         // Walk-through 2026-12-01 A21: a whole 48 dp wide tap (it was the 26 dp disc), bleeding over the
                         // field's free end; the disc is drawn where it was and the field keeps its width.
                         modifier = Modifier.minTouchWideInPlace().clip(RoundedCornerShape(MekaRadius.pill))
                             .clickable(role = Role.Button, onClickLabel = "Add") { add(draft); runCatching { focus.requestFocus() } }
-                            .semantics { litGold = os.meka.core.domain.DayListGold.ADD_IS_GOLD }.testTag(DAY_LIST_ADD_TAG)
-                            .minTouch().wrapContentWidth(Alignment.End).clip(CircleShape).background(Meka.colors.accent).padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
+                            .semantics { litGold = addGold }.testTag(DAY_LIST_ADD_TAG)
+                            .minTouch().wrapContentWidth(Alignment.End).clip(CircleShape).background(if (addGold) Meka.colors.accent else Meka.colors.textPrimary).padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs),
                     )
                 }
                 // In a narrow column the chips take their short names so all three sit whole on one line and every
@@ -609,6 +611,8 @@ data class DayListInBoard(
     val title: String, val placeholder: String, val hint: String,
     /** A column of the open Fold's spread: rows stack time · title · area, and the chips stay on one sliding line. */
     val narrow: Boolean = false,
+    /** The open Board's lead column (the first across): its + is the one gold (week 10 A9 slice 8, [os.meka.core.domain.DayListGold.addIsGold]). */
+    val lead: Boolean = true,
 )
 
 /** The bar (the strong ink, week 9 A15) that fills as the day's planned minutes are done, with "2 of 5 done · ends about 11:15" under it. */
