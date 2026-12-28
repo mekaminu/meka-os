@@ -153,7 +153,9 @@ class ReviewBalanceReflectScreensTest {
 
     /** [counted]: a title just counted by hand ("Choir" as Self), so the list under its line no longer offers it (A13). */
     private fun balance(fill: Fill, counted: Pair<String, BalanceArea>? = null): BalanceView = when (fill) {
-        Fill.EMPTY -> BalanceRules.view(ws, nowMs, cal, work, emptyList(), emptyList(), emptyMap())
+        // Week 10, A8 (g07 7): the empty week read Family against the default 8 h beside the others' 10 h; a target is
+        // his setting, not the week's, so every week reads [TARGETS].
+        Fill.EMPTY -> BalanceRules.view(ws, nowMs, cal, work, emptyList(), emptyList(), TARGETS)
         // Walk-through 2026-12-13 A8 (g3a 1): One's review habits are Balance's too, so both count the same ticks.
         // Walk-through 2026-12-20 A6 (g05 12): last week read Family against 8 h beside this week's 10 h; a target is
         // his setting, not the week's, so both weeks read [TARGETS].
@@ -405,6 +407,13 @@ class ReviewBalanceReflectScreensTest {
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         shoot("$name-balance")
         if (!onScreen(b.line)) fail("$name: the balance's line \"${b.line}\" isn't on screen")
+        // Week 10, A8 (g07 7): each area's target is the same on every week's shot (Family 10 h on empty, one and many).
+        Fill.entries.filter { it != fill }.forEach { other ->
+            b.rows.forEach { r ->
+                val o = balance(other).rows.firstOrNull { it.area == r.area } ?: return@forEach
+                if (o.targetMin != r.targetMin) fail("$name: ${r.label}'s target ${r.targetMin} min differs from the ${other.name.lowercase()} week's ${o.targetMin}")
+            }
+        }
         assertLines("$name-balance", fill)
         // Walk-through 2026-11-22 A18 (g4b 10): within his hours work's line is said once, and its bar isn't a met one's.
         val workRow = b.rows.first { it.area == BalanceArea.WORK }
