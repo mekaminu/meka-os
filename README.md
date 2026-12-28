@@ -587,6 +587,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/school/cover-dark-empty.png](docs/screens/fold/school/cover-dark-empty.png)
 - [fold/school/cover-dark-many.png](docs/screens/fold/school/cover-dark-many.png)
 - [fold/school/cover-dark-one.png](docs/screens/fold/school/cover-dark-one.png)
+- [fold/school/cover-dark-school-by-hand-weekly.png](docs/screens/fold/school/cover-dark-school-by-hand-weekly.png)
 - [fold/school/cover-dark-school-by-hand.png](docs/screens/fold/school/cover-dark-school-by-hand.png)
 - [fold/school/cover-light-many.png](docs/screens/fold/school/cover-light-many.png)
 - [fold/school/inner-dark-empty.png](docs/screens/fold/school/inner-dark-empty.png)
