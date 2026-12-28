@@ -170,6 +170,19 @@ object GiftsPageRules {
     /** A row's whole grey line, day and ideas, in two lines of caption on the closed Fold's cover. */
     const val ROW_CHARS = 84
 
+    /**
+     * Walk-through 2026-12-27 A8 (g23 2): an idea noted or Gift sorted changed the page ("3 gift ideas noted", the row's
+     * "+2 more", ✓ sorted) with nothing saying so, unlike an added birthday's "Added …". Each change in an occasion's
+     * sheet now leaves its own line under the title, as an add does: these are those lines.
+     */
+    fun ideaNoted(title: String, idea: String): String = "Noted for $title: ${short(idea)}"
+
+    /** The line after × takes an idea off an occasion. */
+    fun ideaRemoved(title: String, idea: String): String = "Took off $title: ${short(idea)}"
+
+    /** The line after Gift sorted ([sorted]) or Not sorted yet. */
+    fun sortedLine(title: String, sorted: Boolean): String = if (sorted) "Gift sorted for $title" else "Not sorted yet: $title"
+
     /** The occasion behind a row's key, or null when it's gone (removed while the sheet was opening). */
     fun occasion(view: GiftsView, rowKey: String): GiftRow? = occasionId(rowKey)?.let { id -> view.rows.firstOrNull { it.id == id } }
 }

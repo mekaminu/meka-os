@@ -525,6 +525,7 @@ class PlansPlacesScreensTest {
      * and added Jordan at once. Now one change a shot: `cover-dark-gifts-by-hand` (the bike helmet added beside his
      * ideas), the helmet is taken off again with ×, `cover-dark-gifts-by-hand-sorted` (Gift sorted alone), sorted goes
      * back, `cover-dark-gifts-by-hand-added` (Jordan's birthday alone). Each fails on any other change.
+     * Walk-through week 10, A8 (g23 2): the first two shots also say what changed under the title, as the third does.
      */
     private fun giftsByHand(core: MekaCore) {
         val name = "gifts-by-hand"
@@ -565,6 +566,8 @@ class PlansPlacesScreensTest {
         if (cur()?.ideas?.none { it.text == "A bike helmet" } != false) fail("$name: Done on the idea field added nothing")
         closeSheet()
         assertOnly("the idea's shot") { id, was, s -> id == row.id && was != null && s.sorted == was.sorted && s.ideas == was.ideas + "A bike helmet" }
+        // Walk-through 2026-12-27 A8 (g23 2): the shot says what changed, as the added one's "Added …" does.
+        reach(p, name, hasText(GiftsPageRules.ideaNoted(row.title, "A bike helmet")), "the idea's line under the title")
         ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-gifts-by-hand")
         // × takes the helmet off again (an idea added by mistake, never one he had), so the next shot is sorted alone.
         val helmet = cur()?.ideas?.firstOrNull { it.text == "A bike helmet" } ?: fail("$name: the helmet isn't on ${row.title}")
@@ -595,6 +598,7 @@ class PlansPlacesScreensTest {
         reach(p, name, hasText("Not sorted yet"), "Not sorted yet after Gift sorted")
         closeSheet()
         assertOnly("the sorted shot") { id, was, s -> id == row.id && was != null && s.sorted && s.ideas == was.ideas }
+        reach(p, name, hasText(GiftsPageRules.sortedLine(row.title, true)), "Gift sorted's line under the title")
         ScreenShots.reshootAfterHand(compose, p.area, "cover-dark-gifts-by-hand-sorted")
         // Not sorted yet takes it back, so the last shot is the added birthday alone.
         openRow(row.title, hasText("Not sorted yet") and occasionSheet)

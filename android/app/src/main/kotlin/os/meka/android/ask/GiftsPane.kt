@@ -69,7 +69,7 @@ const val GIFTS_ALL_SHEET_TAG = "gifts-all-sheet"
  *
  * Motion: the title travels in from Ask's tile (shared title); the header, tiles and cards appear in turn; cards move
  * with the list's item motion; the ⓘ's words unfold and the sheets rise on the expand spring (LifePageParts); the
- * added line cross-fades (a refused line lit in the accent); the order-by note's colour blends to the accent; an add
+ * added line cross-fades (a refused line lit in the accent; an idea noted or taken off and Gift sorted leave theirs too); the order-by note's colour blends to the accent; an add
  * and Gift sorted give a light haptic (a tick when refused), Remove and × a tick. Reduced motion: cross-fades.
  */
 @Composable
@@ -174,13 +174,31 @@ fun GiftsPane(core: MekaCore, onClose: () -> Unit) {
             val r = occasion ?: return@LifeSheet
             OccasionDetails(
                 row = r,
+                // Walk-through 2026-12-27 A8 (g23 2): each change here leaves its line under the title, as an add does.
                 onIdea = { text ->
                     scope.launch {
-                        if (runCatching { core.addGiftIdea(r.id, text) }.getOrDefault(false)) haptics.light() else haptics.tick()
+                        if (runCatching { core.addGiftIdea(r.id, text) }.getOrDefault(false)) {
+                            haptics.light(); said = GiftAdded(GiftsPageRules.ideaNoted(r.title, text), false)
+                        } else haptics.tick()
                     }
                 },
-                onRemoveIdea = { id -> haptics.tick(); scope.launch { runCatching { core.removeGiftIdea(id) } } },
-                onSorted = { sorted -> haptics.light(); scope.launch { runCatching { core.setGiftSorted(r.id, sorted) } } },
+                onRemoveIdea = { id ->
+                    haptics.tick()
+                    val text = r.ideas.firstOrNull { it.id == id }?.text
+                    scope.launch {
+                        if (runCatching { core.removeGiftIdea(id) }.getOrDefault(false) && text != null) {
+                            said = GiftAdded(GiftsPageRules.ideaRemoved(r.title, text), false)
+                        }
+                    }
+                },
+                onSorted = { sorted ->
+                    haptics.light()
+                    scope.launch {
+                        if (runCatching { core.setGiftSorted(r.id, sorted) }.getOrDefault(false)) {
+                            said = GiftAdded(GiftsPageRules.sortedLine(r.title, sorted), false)
+                        }
+                    }
+                },
                 onRemove = { haptics.tick(); occasionId = null; scope.launch { runCatching { core.removeOccasion(r.id) } } },
                 toDay = {
                     // Week board item (5) part 4: the gift as a task on a day of the Board, up to the day itself.

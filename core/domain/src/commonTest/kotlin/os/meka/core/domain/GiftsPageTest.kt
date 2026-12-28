@@ -150,6 +150,17 @@ class GiftsPageTest {
     }
 
     @Test
+    fun eachChangeInASheetSaysWhatChanged() {
+        // Walk-through 2026-12-27 A8 (g23 2): an idea noted or Gift sorted left no line saying so.
+        assertEquals("Noted for Alex's birthday: A bike helmet", GiftsPageRules.ideaNoted("Alex's birthday", " A bike helmet "))
+        assertEquals("Took off Alex's birthday: A bike helmet", GiftsPageRules.ideaRemoved("Alex's birthday", "A bike helmet"))
+        assertEquals("Gift sorted for Alex's birthday", GiftsPageRules.sortedLine("Alex's birthday", true))
+        assertEquals("Not sorted yet: Alex's birthday", GiftsPageRules.sortedLine("Alex's birthday", false))
+        val long = "A very long idea about a particular model of bike helmet with lights and a visor"
+        assertTrue(GiftsPageRules.ideaNoted("Alex's birthday", long).endsWith("…"))
+    }
+
+    @Test
     fun anAnniversaryChoiceAddsItsWordOnlyWhenMissing() {
         assertEquals("Alex and Sam 3 May anniversary", GiftsPageRules.entry("anniversary", " Alex and Sam 3 May "))
         assertEquals("Wedding 20 Aug 2015", GiftsPageRules.entry("anniversary", "Wedding 20 Aug 2015"))

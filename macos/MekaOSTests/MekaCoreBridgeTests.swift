@@ -2451,6 +2451,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(GiftsPageRules.shared.showsTiles(view: GiftsView.companion.EMPTY))
         XCTAssertEqual(GiftsPageRules.shared.page(view: GiftsView.companion.EMPTY, today: 20_741).tileCount, 0)
         XCTAssertEqual(GiftsPageRules.shared.ADD_FIRST, "Add a birthday")
+        // Walk-through 2026-12-27 A8 (g23 2): an idea noted and Gift sorted each leave a line saying so.
+        XCTAssertEqual(GiftsPageRules.shared.ideaNoted(title: "Alex's birthday", idea: "A bike helmet"), "Noted for Alex's birthday: A bike helmet")
+        XCTAssertEqual(GiftsPageRules.shared.sortedLine(title: "Alex's birthday", sorted: true), "Gift sorted for Alex's birthday")
         // Walk-through 2026-11-22 A15: a blank Kids page says it once, with no tiles or cards under its button.
         XCTAssertTrue(KidsPageRules.shared.blank(view: KidsView.companion.EMPTY))
         XCTAssertFalse(KidsPageRules.shared.showsTiles(view: KidsView.companion.EMPTY))

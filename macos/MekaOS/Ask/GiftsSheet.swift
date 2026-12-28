@@ -34,7 +34,7 @@ struct GiftsSheet: View {
             if let id = open, let row = rows.first(where: { $0.id == id }) {
                 Button("‹ \(rules.TITLE)") { withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil } }
                     .buttonStyle(.link).font(MekaType.caption)
-                GiftOccasionView(row: row, palette: palette) {
+                GiftOccasionView(row: row, palette: palette, onSaid: { said = CoreModel.GiftSaid(line: $0, refused: false) }) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
@@ -176,6 +176,8 @@ private struct GiftOccasionView: View {
     @Environment(CoreModel.self) private var model
     let row: GiftRow
     let palette: MekaPalette
+    /// Walk-through 2026-12-27 A8 (g23 2): each change here leaves its line under the page's title, as an add does.
+    let onSaid: (String) -> Void
     let onRemoved: () -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
     @State private var idea = ""
@@ -201,7 +203,10 @@ private struct GiftOccasionView: View {
                 HStack {
                     Text(i.text).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     Spacer()
-                    Button("Remove") { model.removeGiftIdea(i.id) }
+                    Button("Remove") {
+                        model.removeGiftIdea(i.id)
+                        onSaid(GiftsPageRules.shared.ideaRemoved(title: row.title, idea: i.text))
+                    }
                         .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
                         .accessibilityLabel("Remove the idea \(i.text)")
                 }
@@ -209,16 +214,21 @@ private struct GiftOccasionView: View {
             TextField(GiftRules.shared.IDEA_HINT, text: $idea)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
-                    let typed = idea
+                    let typed = idea.trimmingCharacters(in: .whitespacesAndNewlines)
                     idea = ""
+                    guard !typed.isEmpty else { return }
                     model.addGiftIdea(row.id, typed)
+                    onSaid(GiftsPageRules.shared.ideaNoted(title: row.title, idea: typed))
                 }
             // Week board item (5) part 4: the gift as a task on a day of the Board, up to the day itself.
             if let date = row.day?.int64Value, !row.sorted {
                 DateToDayView(kind: .gift, id: row.id, title: row.title, date: date, palette: palette)
             }
             HStack(spacing: MekaSpace.m) {
-                Button(row.sorted ? "Not sorted yet" : "Gift sorted") { model.setGiftSorted(row.id, !row.sorted) }
+                Button(row.sorted ? "Not sorted yet" : "Gift sorted") {
+                    model.setGiftSorted(row.id, !row.sorted)
+                    onSaid(GiftsPageRules.shared.sortedLine(title: row.title, sorted: !row.sorted))
+                }
                     .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
                 Button("Remove") { model.removeOccasion(row.id); onRemoved() }
                     .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
