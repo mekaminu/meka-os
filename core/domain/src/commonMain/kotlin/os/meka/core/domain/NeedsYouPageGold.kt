@@ -22,8 +22,26 @@ object NeedsYouPageGold {
     /** A renewal read from mail: its Add in the strong ink (Not needed and Wait stay quiet). */
     const val RENEWAL_ADD_IS_GOLD = false
 
+    /**
+     * Week 10 A9 slice 2 (walk-through 2026-12-27, g01 1, g02 8): beside Mail's gold Start the box drew four more gold
+     * things: its envelope tile and its "6" count (the other groups' counts are blue, red or grey), the current page's
+     * bar and the live ›, a chat's initials, and Undo on the bar. Mail's tile and count now read in the strong ink, the
+     * pager's bar and arrows in the strong ink, initials in the secondary ink, and Needs you's Undo in the strong ink.
+     */
+    const val MAIL_GROUP_INK_IS_GOLD = false
+
+    /** The pager under a long group: the current page's bar and a live ‹ › in the strong ink. */
+    const val PAGER_IS_GOLD = false
+
+    /** A chat's or sender's initials in their circle: the secondary ink. */
+    const val INITIALS_ARE_GOLD = false
+
+    /** Undo on Needs you's bar: the strong ink. */
+    const val UNDO_IS_GOLD = false
+
     /** Whether anything that is never a lead is gold: never. */
-    fun anyGoldBesideLead(): Boolean = CHIP_IS_GOLD || FOOT_IS_GOLD || RENEWAL_ADD_IS_GOLD
+    fun anyGoldBesideLead(): Boolean = CHIP_IS_GOLD || FOOT_IS_GOLD || RENEWAL_ADD_IS_GOLD ||
+        MAIL_GROUP_INK_IS_GOLD || PAGER_IS_GOLD || INITIALS_ARE_GOLD || UNDO_IS_GOLD
 
     /**
      * The one lead that is gold: the first open group, top to bottom, that has one. [decideLeads] when To decide is open

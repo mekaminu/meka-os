@@ -120,7 +120,8 @@ private fun groupInk(group: NeedsYouGroup): Color = when (group) {
     NeedsYouGroup.DECIDE -> Meka.colors.approval
     NeedsYouGroup.MESSAGES -> Meka.colors.calendar1
     NeedsYouGroup.FYI, NeedsYouGroup.CHATS -> Meka.colors.textSecondary
-    NeedsYouGroup.MAIL -> Meka.colors.accent
+    // Week 10 A9 slice 2: Mail's tile and count in the strong ink; the page's one gold is a lead (NeedsYouPageGold).
+    NeedsYouGroup.MAIL -> if (os.meka.core.domain.NeedsYouPageGold.MAIL_GROUP_INK_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
     NeedsYouGroup.SCAMS -> Meka.colors.critical
     NeedsYouGroup.RENEWALS -> Meka.colors.approval
     NeedsYouGroup.TIDIED -> Meka.colors.success
@@ -169,7 +170,10 @@ internal fun NeedsYouGroupHeadView(head: NeedsYouGroupHead, onToggle: () -> Unit
                     Text(
                         head.count, style = MekaType.captionStrong, color = ink, maxLines = 1,
                         modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
-                            .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.xs),
+                            .background(Meka.colors.surfaceRaised).padding(horizontal = MekaSpace.xs)
+                            .then(if (head.group == NeedsYouGroup.MAIL) Modifier.semantics {
+                                litGold = os.meka.core.domain.NeedsYouPageGold.MAIL_GROUP_INK_IS_GOLD
+                            } else Modifier),
                     )
                 }
             }
@@ -322,7 +326,7 @@ internal fun NeedsYouPager(
             if (page.showDots) repeat(page.pages) { i ->
                 val w by animateDpAsState(if (i == page.page) 14.dp else 5.dp, MekaMotion.expand(reduced), label = "ny-dot")
                 Box(Modifier.width(w).height(5.dp).clip(CircleShape)
-                    .background(if (i == page.page) Meka.colors.accent else Meka.colors.hairline))
+                    .background(if (i == page.page) pagerInk() else Meka.colors.hairline))
             }
         }
         Spacer(Modifier.width(MekaSpace.xs))
@@ -330,6 +334,11 @@ internal fun NeedsYouPager(
         PagerArrow("›", "Next page", page.hasNext, bleed) { haptics.tick(); onPage(page.page + 1) }
     }
 }
+
+/** Week 10 A9 slice 2: the pager's current bar and live arrows in the strong ink, never gold (NeedsYouPageGold). */
+@Composable
+private fun pagerInk(): Color =
+    if (os.meka.core.domain.NeedsYouPageGold.PAGER_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
 
 @Composable
 private fun PagerArrow(glyph: String, label: String, on: Boolean, bleed: Boolean = false, onClick: () -> Unit) {
@@ -341,7 +350,8 @@ private fun PagerArrow(glyph: String, label: String, on: Boolean, bleed: Boolean
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(32.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
-            Text(glyph, style = MekaType.metaStrong, color = if (on) Meka.colors.accent else Meka.colors.textTertiary)
+            Text(glyph, style = MekaType.metaStrong, color = if (on) pagerInk() else Meka.colors.textTertiary,
+                modifier = Modifier.semantics { litGold = on && os.meka.core.domain.NeedsYouPageGold.PAGER_IS_GOLD })
         }
     }
 }

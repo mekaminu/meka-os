@@ -6213,6 +6213,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(NeedsYouDecideGold.shared.goldCount(answers: 3), 1)
         // Walk-through 2026-12-06 A15: Needs you keeps one gold, the first open group's lead; chips, foot and Adds never.
         XCTAssertFalse(NeedsYouPageGold.shared.anyGoldBesideLead())
+        XCTAssertFalse(NeedsYouPageGold.shared.MAIL_GROUP_INK_IS_GOLD || NeedsYouPageGold.shared.PAGER_IS_GOLD || NeedsYouPageGold.shared.INITIALS_ARE_GOLD)
         // Lists keeps gold to + Add, and its sheets to their own lead (week 8 A15).
         XCTAssertTrue(ListsGold.shared.ADD_IS_GOLD)
         XCTAssertFalse(ListsGold.shared.anyGoldBesideLead())

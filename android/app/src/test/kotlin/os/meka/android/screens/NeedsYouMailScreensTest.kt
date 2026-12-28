@@ -196,6 +196,7 @@ class NeedsYouMailScreensTest {
         // beside "6 mail" and Mail to answer 6 on the open Fold).
         if (showing("Mail ${toAnswer + 1}")) fail("$name: the Mail chip counts the possible scam as mail to answer")
         assertEdges(name)
+        assertMailChromeInInk(name)
         if (name.startsWith("cover")) assertMailOneBox(name)
         assertWrapsWhole(name, core)
         assertRenewalsInRowType(name)
@@ -298,6 +299,25 @@ class NeedsYouMailScreensTest {
      * Walk-through A17's leftover (2026-11-17): Mail to answer is one box like To decide: the gap under its head is the
      * head's own colour, not the screen's, and its rounded foot closes the box as wide as the head.
      */
+    /**
+     * Found and fixing week 10, A9 slice 2 (g01 1, g02 8): beside Mail's lead, its count, the pager's arrows and any
+     * initials are marked as in ink, and nothing but a lead is gold.
+     */
+    private fun assertMailChromeInInk(name: String) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        val count = compose.onAllNodes(hasText("$toAnswerCount") and marked(false), useUnmergedTree = true).fetchSemanticsNodes()
+        if (count.isEmpty()) fail("$name: Mail's count \"$toAnswerCount\" isn't marked as in ink")
+        listOf("Previous page", "Next page").forEach { label ->
+            if (compose.onAllNodes(hasContentDescription(label) and marked(true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                fail("$name: the pager's $label is gold")
+            }
+        }
+        val gold = compose.onAllNodes(marked(true), useUnmergedTree = true).fetchSemanticsNodes()
+        if (gold.size > 1) fail("$name: ${gold.size} things marked gold, want the one lead at most")
+    }
+
+    private val toAnswerCount get() = ShotMailToAnswer.toAnswer
+
     private fun assertMailOneBox(name: String) {
         val list = compose.onAllNodes(hasTestTag(NEEDS_YOU_LIST_TAG)).onFirst()
         list.performScrollToKey("group-${NeedsYouGroup.MAIL.id}")

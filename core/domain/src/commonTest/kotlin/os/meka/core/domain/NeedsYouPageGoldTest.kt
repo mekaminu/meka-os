@@ -13,6 +13,15 @@ class NeedsYouPageGoldTest {
         assertFalse(NeedsYouPageGold.anyGoldBesideLead())
     }
 
+    /** Week 10 A9 slice 2 (g01 1, g02 8): Mail's tile and count, the pager, initials and Undo are never gold. */
+    @Test
+    fun mailsTileCountPagerInitialsAndUndoAreInk() {
+        assertFalse(NeedsYouPageGold.MAIL_GROUP_INK_IS_GOLD)
+        assertFalse(NeedsYouPageGold.PAGER_IS_GOLD)
+        assertFalse(NeedsYouPageGold.INITIALS_ARE_GOLD)
+        assertFalse(NeedsYouPageGold.UNDO_IS_GOLD)
+    }
+
     @Test
     fun theFirstOpenGroupWithALeadKeepsTheGold() {
         // The groups shot: To decide open with Go through, FYI opened under it: Clear all is outlined.

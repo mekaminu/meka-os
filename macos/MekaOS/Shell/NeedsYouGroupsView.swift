@@ -38,7 +38,8 @@ extension NeedsYouGroup {
         case .decide, .renewals: palette.approval
         case .messages: palette.calendar1
         case .fyi, .chats: palette.textSecondary
-        case .mail: palette.accent
+        // Week 10 A9 slice 2: Mail's tile and count in the strong ink; the page's one gold is a lead.
+        case .mail: NeedsYouPageGold.shared.MAIL_GROUP_INK_IS_GOLD ? palette.accent : palette.textPrimary
         case .scams: palette.critical
         default: palette.success
         }
@@ -199,7 +200,9 @@ struct NeedsYouPagerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: MekaSpace.xxs) {
                 ForEach(0..<(page.showDots ? Int(page.pages) : 0), id: \.self) { i in
-                    Capsule().fill(i == Int(page.page) ? palette.accent : palette.textTertiary.opacity(0.5))
+                    Capsule().fill(i == Int(page.page)
+                        ? (NeedsYouPageGold.shared.PAGER_IS_GOLD ? palette.accent : palette.textPrimary)
+                        : palette.textTertiary.opacity(0.5))
                         .frame(width: i == Int(page.page) ? 14 : 5, height: 5)
                 }
             }

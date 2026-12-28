@@ -169,7 +169,7 @@ fun NeedsYouRoute(core: MekaCore, openLists: () -> Unit = {}) {
             RequestChangePane(core, moves)
             ArchivedAllHost(core, moves)
             JunkReviewHost(core, moves)
-            EventUndoBar(undo, Modifier.align(Alignment.BottomCenter))
+            EventUndoBar(undo, Modifier.align(Alignment.BottomCenter), gold = os.meka.core.domain.NeedsYouPageGold.UNDO_IS_GOLD)
         }
       }
     }

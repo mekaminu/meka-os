@@ -120,7 +120,9 @@ struct NeedsYouChatRow: View {
                 }
             } label: {
                 HStack(alignment: .center, spacing: MekaSpace.xs) {
-                    Text(row.initials).font(MekaType.captionStrong).foregroundStyle(palette.accent).lineLimit(1)
+                    // Week 10 A9 slice 2: initials in the secondary ink; Needs you's one gold is a lead.
+                    Text(row.initials).font(MekaType.captionStrong)
+                        .foregroundStyle(NeedsYouPageGold.shared.INITIALS_ARE_GOLD ? palette.accent : palette.textSecondary).lineLimit(1)
                         .frame(width: Self.avatar, height: Self.avatar)
                         .background(palette.surfaceRaised, in: Circle())
                     VStack(alignment: .leading, spacing: 0) {

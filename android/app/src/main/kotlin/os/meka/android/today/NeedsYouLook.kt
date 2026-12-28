@@ -251,7 +251,10 @@ internal fun NeedsYouMessageRowView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(38.dp).clip(CircleShape).background(Meka.colors.surfaceRaised), contentAlignment = Alignment.Center) {
-                    Text(row.initials, style = MekaType.captionStrong, color = Meka.colors.accent, maxLines = 1)
+                    // Week 10 A9 slice 2: initials in the secondary ink; the page's one gold is a lead.
+                    Text(row.initials, style = MekaType.captionStrong, maxLines = 1,
+                        color = if (os.meka.core.domain.NeedsYouPageGold.INITIALS_ARE_GOLD) Meka.colors.accent else Meka.colors.textSecondary,
+                        modifier = Modifier.semantics { litGold = os.meka.core.domain.NeedsYouPageGold.INITIALS_ARE_GOLD })
                 }
                 Spacer(Modifier.width(MekaSpace.xs))
                 Column(Modifier.weight(1f)) {
