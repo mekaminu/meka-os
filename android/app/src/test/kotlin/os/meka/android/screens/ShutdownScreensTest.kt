@@ -248,6 +248,9 @@ class ShutdownScreensTest {
             p.train?.text, p.school?.text, w.line, OnThisDayRules.OFFER_LINE,
         ) + v.left.mapNotNull { it.line } + p.rows.mapNotNull { it.detail }
         ScreenShots.assertNoLoneWords(compose, name, lines)
+        // Found and fixing week 10, A7 (g12 4): the wake alarm's line wraps only between its parts, never "Suggested from
+        // Work at / 09:00 · …".
+        ScreenShots.assertPartsWhole(compose, name, listOf(w.line))
         // Walk-through 2026-12-01, A20: the rows' titles wrapped freely ("Ring the school about the / trip"); laid for their
         // width now, no title leaves a word alone or takes more lines than its plain words.
         val titles = v.left.map { it.task.title } + p.rows.map { it.title }

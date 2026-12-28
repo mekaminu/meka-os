@@ -52,8 +52,10 @@ struct WakeSection: View {
                         .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink)
                 }
             }
-            Text(LoneWordGlue.shared.kept(line: DurationGlue.shared.kept(line: wake.line)))
-                .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+            // Found and fixing week 10, A7 (g12 4), as the Fold: the line wraps between its parts, dropping the dot there,
+            // never "Suggested from Work at / 09:00".
+            DotListText(text: wake.line, style: .itemMeta, glue: { WakeLineGlue.shared.kept(line: $0) })
+                .foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
             if let use = wake.useSuggestionLabel {
                 Button(use) { model.useSuggestedWake() }

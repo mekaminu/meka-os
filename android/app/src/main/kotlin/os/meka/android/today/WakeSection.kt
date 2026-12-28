@@ -51,16 +51,20 @@ import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.minTouchSquare
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.AlarmRules
-import os.meka.core.domain.DurationGlue
 import os.meka.core.domain.ShutdownRules
 import os.meka.core.domain.TomorrowPreview
 import os.meka.core.domain.WakeBufferChoiceRules
 import os.meka.android.notify.NotifyChoiceRowView
 import os.meka.android.notify.NotifyChoiceSheetView
 import os.meka.core.domain.LoneWordGlue
+import os.meka.core.domain.WakeLineGlue
+import os.meka.android.designsystem.DotListText
 import os.meka.core.facade.MekaCore
 
 internal const val WAKE_BUFFER_ROW_TAG = "wake-buffer-row"
+
+/** The wake alarm's line, for the screen tests. */
+internal const val WAKE_LINE_TAG = "wake-line"
 
 /**
  * The smart wake alarm in the evening shutdown (Alarms, slice 1): MEKA's suggestion from tomorrow's first commitment
@@ -127,7 +131,14 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
             targetState = w.line,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "wake-line",
-        ) { line -> Text(LoneWordGlue.kept(DurationGlue.kept(line)), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs)) }
+        ) { line ->
+            // Found and fixing week 10, A7 (g12 4): the line wraps between its parts and drops the dot there, so the cover
+            // reads "Suggested from Work at 09:00 / 1 h 20 commute · 1 h to get ready", never "… Work at / 09:00 · …".
+            DotListText(
+                line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, glue = WakeLineGlue::kept,
+                modifier = Modifier.padding(top = MekaSpace.xxs), textModifier = Modifier.testTag(WAKE_LINE_TAG),
+            )
+        }
         AnimatedVisibility(w.useSuggestionLabel != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
             Text(
                 w.useSuggestionLabel ?: "", style = MekaType.itemMeta, color = wakeLinkInk(carded),
