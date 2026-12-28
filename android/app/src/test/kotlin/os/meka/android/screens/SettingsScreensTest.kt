@@ -524,6 +524,11 @@ class SettingsScreensTest {
         chooseInSheet(name, motion.label)
         until { MotionPrefs.state(context).value == motion }
         if (MotionPrefs.state(context).value != motion) fail("$name: ${motion.label} didn't take")
+        // Week 10 A8 (g20 3): the by-hand shot carries one change (Done tasks), so Motion goes back to what was lit.
+        openSheet(t, name, APPEARANCE_MOTION_ROW_TAG)
+        chooseInSheet(name, lit.label)
+        until { MotionRules.lit(MotionPrefs.state(context).value) == lit }
+        if (MotionRules.lit(MotionPrefs.state(context).value) != lit) fail("$name: ${lit.label} didn't take back")
         // Done tasks on Today: a choice other than the one chosen, kept in the core.
         val shown = core.doneTodayChoice.value.show
         val done = DoneShow.entries.first { it != shown }
@@ -541,12 +546,29 @@ class SettingsScreensTest {
         val lines = listOf(done.line, TickerChoice.state(context).value.line)
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotEndingALine(compose, name, lines)
-        // News ticker: Calm or Always moving, whichever isn't chosen.
-        val ticker = listOf(TickerMode.CALM, TickerMode.MOVING).first { it != TickerChoice.state(context).value }
+        // News ticker: Calm or Always moving, whichever isn't chosen, then back (one change a shot).
+        val tickerWas = TickerChoice.state(context).value
+        val ticker = listOf(TickerMode.CALM, TickerMode.MOVING).first { it != tickerWas }
         openSheet(t, name, APPEARANCE_TICKER_ROW_TAG)
         chooseInSheet(name, ticker.label)
         until { TickerChoice.state(context).value == ticker }
         if (TickerChoice.state(context).value != ticker) fail("$name: ${ticker.label} didn't take")
+        openSheet(t, name, APPEARANCE_TICKER_ROW_TAG)
+        chooseInSheet(name, tickerWas.label)
+        until { TickerChoice.state(context).value == tickerWas }
+        if (TickerChoice.state(context).value != tickerWas) fail("$name: ${tickerWas.label} didn't take back")
+        // Week 10 A8 (g20 3): the by-hand shot is Appearance as it opened with only Done tasks changed: Motion and the
+        // ticker are back, About this phone is still folded (it has its own shot below).
+        if (MotionRules.lit(MotionPrefs.state(context).value) != lit || TickerChoice.state(context).value != tickerWas ||
+            core.doneTodayChoice.value.show != done || shows(hasText(MotionCheckRules.PLAY_OPENING))
+        ) fail("$name: the by-hand shot would carry more than its one change (Done tasks ${done.label})")
+        reach(t, name, hasTestTag(APPEARANCE_DONE_ROW_TAG), "Done tasks row")
+        ScreenShots.reshootAfterHand(compose, "settings", "cover-dark-settings-by-hand")
+        // Done tasks goes back before About this phone is opened, so that shot changes only that.
+        openSheet(t, name, APPEARANCE_DONE_ROW_TAG)
+        chooseInSheet(name, shown.label)
+        until { core.doneTodayChoice.value.show == shown }
+        if (core.doneTodayChoice.value.show != shown) fail("$name: ${shown.label} didn't take back")
         assertTouchTargets(name)
         tap(t, name, "Topics ›", hasText("Topics ›"))
         until(300) { topics == 1 }
@@ -584,9 +606,8 @@ class SettingsScreensTest {
         tap(t, name, MotionCheckRules.PLAY_OPENING, hasText(MotionCheckRules.PLAY_OPENING))
         until(300) { opening == 1 }
         if (opening != 1) fail("$name: ${MotionCheckRules.PLAY_OPENING} played nothing")
-        // Walk-through 2026-11-15 A12 ("settings by-hand = connected"): the by-hand shot was the opening (connected)
-        // screen; it is taken again here, Appearance unfolded with the Motion, Done today and ticker chips just changed.
-        ScreenShots.reshootAfterHand(compose, "settings", "cover-dark-settings-by-hand")
+        // About this phone opened, nothing else changed: its own shot (week 10 A8, g20 3).
+        ScreenShots.reshootAfterHand(compose, "settings", "cover-dark-settings-by-hand-about")
         // A second tap folds it.
         tap(t, name, MoreItem.APPEARANCE.label, appearance)
         until { !shows(themeRow) }
