@@ -214,6 +214,9 @@ class LifePlacesScreensTest {
                 val page = core.errandsPage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
+                // Found and fixing week 10, A7 (g26 7): a place's line never leaves its last word alone ("Return the /
+                // parcel" on the cover).
+                ScreenShots.assertNoLoneWords(compose, name, page.cards.firstOrNull()?.rows.orEmpty().map { it.line }.filter { it.isNotEmpty() })
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.firstOrNull()?.rows?.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 // Found and fixing, week 5, A6: Waiting's pill counts the errands the first number does, not the places.

@@ -311,6 +311,9 @@ class PlansPlacesScreensTest {
                 val page = core.binsPage(v)
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
+                // Found and fixing week 10, A7 (g25 8): the Reminder row's line goes down as "the evening before", never
+                // "… the evening / before" with its last word alone.
+                ScreenShots.assertNoLoneWords(compose, name, listOf(os.meka.core.domain.BinsPageRules.remindRowDrawn()))
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.firstOrNull()?.rows?.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 if (fill == Fill.EMPTY) {

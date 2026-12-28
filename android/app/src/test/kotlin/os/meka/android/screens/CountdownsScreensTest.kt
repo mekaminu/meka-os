@@ -136,6 +136,14 @@ class CountdownsScreensTest {
         // Walk-through 2026-12-01 A21: every pill, row, link and glyph on screen takes a whole 48 dp tap.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
         noOpenBox(name)
+        // Found and fixing week 10, A7 (g26 7): "Grandma Rose's / birthday" made its card taller than the one beside it;
+        // two names side by side are given the same lines, so the pair stands level.
+        val names = compose.onAllNodes(hasTestTag(os.meka.android.ask.COUNTDOWN_CARD_NAME_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        names.groupBy { (it.boundsInRoot.top / 4f).toInt() }.values.filter { it.size == 2 }.forEach { pair ->
+            val (a, b) = pair
+            if (kotlin.math.abs(a.boundsInRoot.height - b.boundsInRoot.height) > 1f) fail(
+                "$name: the pair's names stand at different heights: ${pair.map { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() to it.boundsInRoot.height }}")
+        }
         if (compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: no + Add")
         // Walk-through 2026-12-01 A18: in the Life page shape: Close (not "‹ Ask"), an ⓘ by the title, its help hidden
         // behind it rather than a paragraph at the foot.

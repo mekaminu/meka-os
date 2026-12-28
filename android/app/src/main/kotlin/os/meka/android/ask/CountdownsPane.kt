@@ -74,6 +74,7 @@ import os.meka.android.designsystem.sharedTitleInPane
 import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.CountdownAdded
+import os.meka.core.domain.CountdownCardRules
 import os.meka.core.domain.CountdownAddRules
 import os.meka.core.domain.CountdownIcon
 import os.meka.core.domain.CountdownRow
@@ -154,9 +155,23 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
                 }
             }
             itemsIndexed(v.rows.chunked(2), key = { _, pair -> "countdowns-" + pair.joinToString("+") { it.key } }) { i, pair ->
-                Row(Modifier.fillMaxWidth().animateItem().appear(rememberAppearance(3 + i)), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    pair.forEach { r -> SmallCard(r, Modifier.weight(1f)) { haptics.light(); big = r.key } }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                // Found and fixing week 10, A7 (g26 7): the pair's names measured for a card's width, so a two-line name
+                // gives its neighbour's name two lines too and the pair stands level.
+                BoxWithConstraints(Modifier.fillMaxWidth().animateItem().appear(rememberAppearance(3 + i))) {
+                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val nameLines = remember(pair.map { it.name }, constraints.maxWidth) {
+                        if (constraints.maxWidth == androidx.compose.ui.unit.Constraints.Infinity) 1 else with(density) {
+                            val card = (constraints.maxWidth - MekaSpace.xs.roundToPx()) / 2 - (MekaSpace.m * 2).roundToPx()
+                            CountdownCardRules.nameLines(pair.map { r ->
+                                measurer.measure(r.name, MekaType.captionStrong, constraints = androidx.compose.ui.unit.Constraints(maxWidth = card.coerceAtLeast(1)), maxLines = 2).lineCount
+                            })
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+                        pair.forEach { r -> SmallCard(r, Modifier.weight(1f), nameLines) { haptics.light(); big = r.key } }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
             if (v.hiddenCount > 0) {
@@ -300,7 +315,7 @@ private fun HeroCard(row: CountdownRow, onToday: Boolean, modifier: Modifier, on
 }
 
 @Composable
-private fun SmallCard(row: CountdownRow, modifier: Modifier, onTap: () -> Unit) {
+private fun SmallCard(row: CountdownRow, modifier: Modifier, nameLines: Int = 1, onTap: () -> Unit) {
     val reduced = Meka.reducedMotion
     Column(
         modifier.clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
@@ -322,8 +337,24 @@ private fun SmallCard(row: CountdownRow, modifier: Modifier, onTap: () -> Unit) 
                 if (u.isNotEmpty()) Text(u, style = MekaType.micro, color = Meka.colors.textSecondary, modifier = Modifier.padding(bottom = MekaSpace.xxs))
             }
         }
-        Text(row.name, style = MekaType.captionStrong, color = Meka.colors.textPrimary, maxLines = 2)
+        CountdownCardName(row.name, nameLines)
     }
+}
+
+/** A small countdown card's name (found and fixing week 10, A7 slice 8), for the screen tests that check the pair's names. */
+internal const val COUNTDOWN_CARD_NAME_TAG = "countdown-card-name"
+
+/**
+ * A small countdown card's name, on [lines] lines at least. Found and fixing week 10, A7 (g26 7): on the cover's two
+ * columns "Grandma Rose's / birthday" took two lines and made its card taller than the one beside it, whose name took
+ * one. The pair's names are measured for the card's width ([CountdownCardRules.nameLines]); when one needs two lines,
+ * both cards give their name two, so the pair stands level. The name wraps where plain words would, at the phrase
+ * ("Grandma Rose's / birthday"): a person's name is never split from its "'s".
+ */
+@Composable
+private fun CountdownCardName(name: String, lines: Int) {
+    Text(name, style = MekaType.captionStrong, color = Meka.colors.textPrimary, maxLines = 2, minLines = lines.coerceIn(1, 2),
+        modifier = Modifier.testTag(COUNTDOWN_CARD_NAME_TAG))
 }
 
 /** The card's small outline icon, drawn like the Life tiles' (LifeIcon.kt). */

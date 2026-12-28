@@ -85,7 +85,10 @@ class BinsPageTest {
         assertEquals(listOf(BinsPageRules.KEY_REMIND, BinsPageRules.KEY_COUNCIL), settings.rows.map { it.key })
         assertEquals("19:00", settings.rowAt(0).whenText)
         // g7 7: the row's line says only when, never the time again ("… at 19:00 · …" was cut under it).
-        assertEquals("A heads-up at this time the evening before", settings.rowAt(0).line)
+        assertEquals("A heads-up at this time the evening before", DateGlue.plain(settings.rowAt(0).line))
+        // Week 10 A7 (g25 8): "the evening before" goes down whole, never "… the evening / before".
+        assertTrue(settings.rowAt(0).line.endsWith("the${LifeTileRules.GLUE[0]}evening${LifeTileRules.GLUE[0]}before"), settings.rowAt(0).line)
+        assertEquals(BinsPageRules.REMIND_ROW_LINE, BinsPageRules.remindRowLine())
         // A22 (g6 9): one time on the row, the one on its right; Today's 16:00 isn't a second time beside it.
         assertFalse(Regex("\\d{1,2}:\\d{2}").containsMatchIn(settings.rowAt(0).line), settings.rowAt(0).line)
         assertTrue(settings.rowAt(0).line.length <= 44, settings.rowAt(0).line)

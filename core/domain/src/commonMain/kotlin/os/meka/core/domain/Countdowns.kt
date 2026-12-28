@@ -673,3 +673,19 @@ class Countdowns(
 
     companion object { const val SETTING_ID = "countdowns" }
 }
+
+/**
+ * Countdowns' small cards stand two to a row. Found and fixing week 10, A7 (g26 7): "Grandma Rose's / birthday" took two
+ * lines on the cover and made its card taller than the one beside it. Non-AI, pure.
+ */
+object CountdownCardRules {
+    /** The most lines a small card's name takes. */
+    const val NAME_MAX_LINES = 2
+
+    /**
+     * The lines every name in a row of cards is given: the most any of them needs at the card's width ([lineCounts], each
+     * measured at up to [NAME_MAX_LINES]), so a two-line name gives its neighbour two too and the row stands level; one
+     * for an empty row.
+     */
+    fun nameLines(lineCounts: List<Int>): Int = (lineCounts.maxOrNull() ?: 1).coerceIn(1, NAME_MAX_LINES)
+}

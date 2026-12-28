@@ -155,7 +155,7 @@ object BinsPageRules {
         }
         val oneOffs = view.oneOffs.map { r -> PageRow(moveKey(r.id), r.name, r.line, "", false) }
         val settings = listOf(
-            PageRow(KEY_REMIND, REMINDER, remindRowLine(), LocalClock.formatMinute(view.remindMinute), false),
+            PageRow(KEY_REMIND, REMINDER, remindRowDrawn(), LocalClock.formatMinute(view.remindMinute), false),
             PageRow(KEY_COUNCIL, COUNCIL, view.councilLine ?: OWN_DAYS, if (view.councilLine != null) "In use" else "", false),
         )
         return LifePageView(
@@ -181,6 +181,15 @@ object BinsPageRules {
     fun remindRowLine(): String = REMIND_ROW_LINE
 
     const val REMIND_ROW_LINE = "A heads-up at this time the evening before"
+
+    /**
+     * [REMIND_ROW_LINE] as the row draws it (found and fixing week 10, A7, g25 8): the cover read "A heads-up at this time
+     * the evening / before", its last word alone with room to spare. "the evening before" is held as one phrase, so where
+     * the line wraps it reads "A heads-up at this time / the evening before". Read out or compared, it is [remindRowLine].
+     */
+    fun remindRowDrawn(): String = REMIND_ROW_LINE.replace(HELD_TAIL, HELD_TAIL.replace(' ', LifeTileRules.GLUE[0]))
+
+    private const val HELD_TAIL = "the evening before"
 
     /** The bin behind a row's key, or null when it's gone (removed while the sheet was opening). */
     fun bin(view: BinsView, key: String): BinRow? = binId(key)?.let { id -> view.rows.firstOrNull { it.id == id } }

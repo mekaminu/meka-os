@@ -30,12 +30,23 @@ class ErrandsPageTest {
     }
 
     @Test
+    fun aPlacesLineNeverLeavesItsLastWordAlone() {
+        // Found and fixing week 10, A7 (g26 7): the cover read "Return the / parcel". The line's last words are held, the
+        // determiner's lead word with them, and its words read plain.
+        val g = LifeTileRules.GLUE[0]
+        val parcel = ErrandGroup("Post office", "post office", listOf(ErrandRow("c", "return the parcel", null, false)))
+        val row = ErrandsPageRules.page(ErrandView(listOf(parcel), emptyList(), "1 errand at 1 place", 1)).cardAt(0).rowAt(0)
+        assertEquals("Return the parcel", DateGlue.plain(row.line))
+        assertTrue(row.line.endsWith("the${g}parcel"), row.line)
+    }
+
+    @Test
     fun aRowAPlaceWithWhatsThereAndHowMany() {
         val p = ErrandsPageRules.page(view)
         assertEquals(listOf("Waiting", "Done lately"), p.cards.map { it.title })
         val first = p.cardAt(0).rowAt(0)
         assertEquals("Tesco", first.name)
-        assertEquals("Milk, batteries", first.line)
+        assertEquals("Milk, batteries", DateGlue.plain(first.line))
         assertEquals("2 to do", first.whenText)
         assertEquals("1 to do", p.cardAt(0).rowAt(1).whenText)
         val done = p.cardAt(1).rowAt(0)

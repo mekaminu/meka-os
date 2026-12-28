@@ -446,4 +446,14 @@ class CountdownsPageShapeTest {
         assertTrue(i.split(". ").size <= 4, "a few short sentences, not a paragraph")
         assertEquals("Close", CountdownRules.CLOSE)
     }
+
+    @Test
+    fun aPairOfCardsGivesBothNamesTheLinesTheLongerNeeds() {
+        // Found and fixing week 10, A7 (g26 7): "Grandma Rose's / birthday" beside "Seville" stood taller than its neighbour.
+        assertEquals(2, CountdownCardRules.nameLines(listOf(2, 1)))
+        assertEquals(1, CountdownCardRules.nameLines(listOf(1, 1)))
+        assertEquals(1, CountdownCardRules.nameLines(listOf(1)))
+        assertEquals(1, CountdownCardRules.nameLines(emptyList()))
+        assertEquals(CountdownCardRules.NAME_MAX_LINES, CountdownCardRules.nameLines(listOf(3, 1)))
+    }
 }

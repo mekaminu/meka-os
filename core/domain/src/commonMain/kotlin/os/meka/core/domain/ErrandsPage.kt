@@ -108,8 +108,13 @@ object ErrandsPageRules {
     /** Whether the near-me switch is on (its button offers Turn off). */
     fun nearOn(near: ErrandNearSetting): Boolean = near.actionLabel != "Turn on"
 
+    /**
+     * A place's row. Found and fixing week 10, A7 (g26 7): its grey line keeps its last words together
+     * ([LoneWordGlue.kept], "the" going with them), so where it wraps on the cover "the parcel" goes down
+     * whole, never "Return the / parcel" with its last word alone; read out or compared, its words are plain ([DateGlue.plain]).
+     */
     private fun placeRow(g: ErrandGroup): PageRow =
-        PageRow(placeKey(g.key), g.place, ErrandRules.shown(g.line), toDo(g.rows.size), false)
+        PageRow(placeKey(g.key), g.place, LoneWordGlue.kept(ErrandRules.shown(g.line)), toDo(g.rows.size), false)
 
     private fun doneRow(r: ErrandRow): PageRow = PageRow(doneKey(r.id), r.shown, r.meta ?: "", "", false)
 
