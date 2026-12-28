@@ -217,6 +217,20 @@ class VoiceNotesTest {
         assertEquals(VoiceNoteRules.encode(two), VoiceNoteRules.encodeList(two))
         assertEquals(VoiceNoteRules.ordered(two), VoiceNoteRules.decode(VoiceNoteRules.encodeList(two)))
     }
+
+    /** Week 10, A9 (g17 1): one gold thing: Make cards on the first note that offers it; Close, Play, Kept and Undo in ink. */
+    @Test
+    fun theFirstNoteToReadIsThePagesOneGoldThing() {
+        val answered = VoiceNoteRules.row(note("a", cards = 2, kept = true), day, 16 * 60, null, today = day)
+        val fresh = VoiceNoteRules.row(note("b"), day - 1, 8 * 60, day + 29, today = day)
+        val another = VoiceNoteRules.row(note("c"), day - 2, 9 * 60, day + 28, today = day)
+        val rows = listOf(answered, fresh, another)
+        assertEquals("b", VoiceNoteGold.makeCardsGoldId(rows))
+        assertEquals(listOf(false, true, false), rows.map { VoiceNoteGold.makeCardsIsGold(it, rows) })
+        assertNull(VoiceNoteGold.makeCardsGoldId(listOf(answered)))
+        assertNull(VoiceNoteGold.makeCardsGoldId(emptyList()))
+        assertFalse(VoiceNoteGold.CLOSE_IS_GOLD || VoiceNoteGold.PLAY_IS_GOLD || VoiceNoteGold.KEPT_IS_GOLD || VoiceNoteGold.UNDO_IS_GOLD)
+    }
 }
 
 /** Walk-through 2026-12-01 A18: Voice notes in the Life page shape: a blank page's line and how in one card, the note behind the ⓘ. */

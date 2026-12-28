@@ -64,7 +64,8 @@ struct VoiceNotesSheet: View {
                             undo = nil
                             self.line = "Put back"
                         }
-                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                        // Week 10, A9 (g17 1): Undo in ink; the page's one gold is the first note's Make cards.
+                        .mekaSlimPill(VoiceNoteGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)
@@ -76,6 +77,7 @@ struct VoiceNotesSheet: View {
                             row: row, palette: palette,
                             expanded: open == row.id, playing: playing == row.id,
                             canPlay: store.hasRecording(row.id), making: making == row.id,
+                            makeCardsGold: VoiceNoteGold.shared.makeCardsIsGold(row: row, rows: rows),
                             onExpand: {
                                 MekaHaptics.tick()
                                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = open == row.id ? nil : row.id }
@@ -188,6 +190,8 @@ private struct VoiceNoteRowView: View {
     let playing: Bool
     let canPlay: Bool
     let making: Bool
+    /// Week 10, A9: whether this note's Make cards is the page's one gold thing ([VoiceNoteGold]).
+    let makeCardsGold: Bool
     let onExpand: () -> Void
     let onPlay: () -> Void
     let onMakeCards: () -> Void
@@ -230,23 +234,23 @@ private struct VoiceNoteRowView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }
-                    Text(LoneWordGlue.shared.kept(line: row.keepLine)).font(MekaType.caption).foregroundStyle(row.kept ? palette.accent : quietInk)
+                    Text(LoneWordGlue.shared.kept(line: row.keepLine)).font(MekaType.caption).foregroundStyle(row.kept && VoiceNoteGold.shared.KEPT_IS_GOLD ? palette.accent : quietInk)
                 }
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
             HStack(spacing: MekaSpace.m) {
                 if canPlay {
-                    action(playing ? rules.STOP_PLAYING : rules.PLAY, accent: true,
+                    action(playing ? rules.STOP_PLAYING : rules.PLAY, accent: VoiceNoteGold.shared.PLAY_IS_GOLD,
                            spoken: (playing ? "Stop " : "Play ") + row.title, perform: onPlay)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: playing)
                 }
                 if row.canMakeCards {
-                    action(making ? HandleThisRules.shared.READING_LINE : "✦ " + rules.MAKE_CARDS, accent: true,
+                    action(making ? HandleThisRules.shared.READING_LINE : "✦ " + rules.MAKE_CARDS, accent: makeCardsGold,
                            spoken: "Make cards from the note of " + row.title, perform: onMakeCards)
                         .disabled(making)
                 }
-                action(row.kept ? "Kept" : rules.KEEP, accent: row.kept,
+                action(row.kept ? "Kept" : rules.KEEP, accent: row.kept && VoiceNoteGold.shared.KEPT_IS_GOLD,
                        spoken: row.kept ? rules.UNKEEP : "Keep this note past 30 days", perform: onKeep)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: row.kept)
                 action(rules.DELETE, accent: false, spoken: "Delete the note of " + row.title, perform: onDelete)

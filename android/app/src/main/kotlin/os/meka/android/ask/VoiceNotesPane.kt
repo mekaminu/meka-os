@@ -61,6 +61,7 @@ import os.meka.android.shell.MoreItem
 import os.meka.android.shell.SharedMotion
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.VoiceNote
+import os.meka.core.domain.VoiceNoteGold
 import os.meka.core.domain.VoiceNoteRow
 import os.meka.core.domain.VoiceNoteRules
 import os.meka.core.facade.HandleOutcome
@@ -163,15 +164,16 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = Voi
     val list = notes.orEmpty()
     // The quality gate (2026-10-23): days and times by the core's clock and zone, as the Mac's sheet already reads them
     // (they were the phone's own default zone and clock).
-    val rows = remember(list) { core.voiceNoteRows(list, onMac = false).associateBy { it.id } }
+    val orderedRows = remember(list) { core.voiceNoteRows(list, onMac = false) }
+    val rows = remember(orderedRows) { orderedRows.associateBy { it.id } }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(MekaSpace.gutter),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "close") {
-            Text(closeLabel, style = MekaType.itemMeta, color = Meka.colors.accent,
-                modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch())
+            // Found and fixing week 10, A9 (g17 1): Close in the strong ink, as on every page, never gold.
+            PageClose(onClose, label = closeLabel)
         }
         // Walk-through 2026-12-01 A18: the Life page header, its ⓘ holding what happens to a recording (it sat open
         // at the foot); no + Add, a note being made from Capture or Talk.
@@ -201,7 +203,8 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = Voi
                         .semantics { liveRegion = LiveRegionMode.Polite })
                     val u = undo
                     if (u != null) {
-                        UndoPill {
+                        UndoPill(Modifier.semantics { litGold = VoiceNoteGold.UNDO_IS_GOLD },
+                            ink = if (VoiceNoteGold.UNDO_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) {
                             haptics.tick()
                             scope.launch { VoiceNoteStore.restore(context, u); undo = null; line = "Put back" }
                         }
@@ -217,6 +220,7 @@ fun VoiceNotesPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = Voi
                 playing = playing == n.id,
                 canPlay = VoiceNoteStore.hasRecording(context, n.id),
                 making = making == n.id,
+                makeCardsGold = VoiceNoteGold.makeCardsIsGold(row, orderedRows),
                 onExpand = { haptics.tick(); open = if (open == n.id) null else n.id },
                 onPlay = { play(n.id) },
                 onKeep = {
@@ -257,6 +261,7 @@ private fun NoteRow(
     playing: Boolean,
     canPlay: Boolean,
     making: Boolean,
+    makeCardsGold: Boolean,
     onExpand: () -> Unit,
     onPlay: () -> Unit,
     onKeep: () -> Unit,
@@ -305,7 +310,7 @@ private fun NoteRow(
                     Text(VoiceNoteRules.WORDS_LABEL, style = MekaType.caption, color = quietInk())
                     Text(w, style = MekaType.body, color = Meka.colors.textSecondary)
                 }
-                Text(LoneWordGlue.kept(row.keepLine), style = MekaType.caption, color = if (row.kept) Meka.colors.accent else quietInk())
+                Text(LoneWordGlue.kept(row.keepLine), style = MekaType.caption, color = if (row.kept && VoiceNoteGold.KEPT_IS_GOLD) Meka.colors.accent else quietInk())
             }
         }
         // Week 3's walk-through (A27): each button keeps its 8 dp of padding inside its touch area, so the row bleeds
@@ -314,27 +319,27 @@ private fun NoteRow(
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             if (canPlay) {
                 Crossfade(playing, animationSpec = MekaMotion.appear(reduced), label = "voice-note-play") { p ->
-                    Action(if (p) VoiceNoteRules.STOP_PLAYING else VoiceNoteRules.PLAY, accent = true, spoken = (if (p) "Stop " else "Play ") + row.title, onClick = onPlay)
+                    Action(if (p) VoiceNoteRules.STOP_PLAYING else VoiceNoteRules.PLAY, accent = VoiceNoteGold.PLAY_IS_GOLD, spoken = (if (p) "Stop " else "Play ") + row.title, onClick = onPlay)
                 }
             }
             if (row.canMakeCards) {
-                Action(if (making) "Reading it…" else "✦ " + VoiceNoteRules.MAKE_CARDS, accent = true, spoken = "Make cards from the note of " + row.title, onClick = onMakeCards)
+                Action(if (making) "Reading it…" else "✦ " + VoiceNoteRules.MAKE_CARDS, accent = makeCardsGold, spoken = "Make cards from the note of " + row.title, onClick = onMakeCards)
             }
-            Action(if (row.kept) "Kept" else VoiceNoteRules.KEEP, accent = row.kept,
+            Action(if (row.kept) "Kept" else VoiceNoteRules.KEEP, accent = row.kept && VoiceNoteGold.KEPT_IS_GOLD,
                 spoken = if (row.kept) VoiceNoteRules.UNKEEP else "Keep this note past 30 days", onClick = onKeep)
             Action(VoiceNoteRules.DELETE, accent = false, spoken = "Delete the note of " + row.title, onClick = onDelete)
         }
     }
 }
 
-/** One of a note's buttons: the accent for the lead ones, secondary ink (never the tertiary grey of a caption, which read
- * as switched off) for Keep and Delete (walk-through 2026-11-02, A14). */
+/** One of a note's buttons: the accent for the page's one gold Make cards ([VoiceNoteGold]), else secondary ink (never the
+ * tertiary grey of a caption, which read as switched off; walk-through 2026-11-02, A14). Marked for the one-gold check. */
 @Composable
 private fun Action(label: String, accent: Boolean, spoken: String, onClick: () -> Unit) {
     Text(
         label, style = MekaType.caption, color = if (accent) Meka.colors.accent else Meka.colors.textSecondary,
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken }
+            .semantics { contentDescription = spoken; litGold = accent }
             .minTouch().padding(horizontal = MekaSpace.xs),
     )
 }

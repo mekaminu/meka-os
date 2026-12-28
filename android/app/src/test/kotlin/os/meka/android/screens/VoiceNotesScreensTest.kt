@@ -210,6 +210,7 @@ class VoiceNotesScreensTest {
         ScreenShots.assertEachOneLine(compose, name, listOf("✦ " + VoiceNoteRules.MAKE_CARDS, VoiceNoteRules.KEEP, "Kept", VoiceNoteRules.DELETE))
         assertTouchTargets(name)
         assertActionsUnderWords(name)
+        assertOneGold(name, rows)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         // Each row's day and time by the core's clock and zone (17:15 in London on Wed 21 Oct), never the phone's.
         val titles = when (fill) {
@@ -262,6 +263,29 @@ class VoiceNotesScreensTest {
         if (onScreen("No voice notes yet ·")) fail("$name: the old one-line header is still on the page")
     }
 
+    /**
+     * Found and fixing week 10, A9 (g17 1): the page has one gold thing at most, Make cards on the first note that offers
+     * it; Close, Play, Keep/Kept, Delete and Undo are in ink.
+     */
+    private fun assertOneGold(name: String, rows: List<os.meka.core.domain.VoiceNoteRow>) {
+        fun marked(on: Boolean) = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, on)
+        val gold = compose.onAllNodes(marked(true), useUnmergedTree = true).fetchSemanticsNodes()
+        if (gold.size > 1) fail("$name: ${gold.size} gold things, want one at most")
+        val lead = rows.firstOrNull { it.canMakeCards }
+        gold.forEach { n ->
+            val said = n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
+            if (lead == null || said != "Make cards from the note of " + lead.title) fail("$name: \"$said\" is gold; only the first note's Make cards may be")
+        }
+        if (compose.onAllNodes(hasText(VoiceNoteRules.CLOSE) and marked(false), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+            fail("$name: Close isn't marked as in ink")
+        }
+        listOf("Play ", "Delete the note of ").forEach { w ->
+            if (compose.onAllNodes(hasContentDescription(w, substring = true) and marked(true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                fail("$name: a \"${w.trim()}\" button is gold")
+            }
+        }
+    }
+
     /** Works by hand: a row opens to say how long it's kept; Keep keeps it; Delete deletes it with Undo; Undo puts it back. */
     /** How many "Show all" / "Show less" cues are drawn. */
     private fun moreCues(label: String): Int = compose.onAllNodes(hasTestTag(VOICE_NOTE_MORE_TAG) and hasText(label), useUnmergedTree = true)
@@ -312,6 +336,9 @@ class VoiceNotesScreensTest {
         until { VoiceNoteStore.notes.value?.singleOrNull()?.kept == true && onScreen("Kept · Navilife won't delete it") }
         if (VoiceNoteStore.notes.value?.singleOrNull()?.kept != true) fail("$name: Keep didn't keep the note")
         if (!onScreen("Kept · Navilife won't delete it")) fail("$name: a kept note doesn't say so")
+        assertOneGold("$name-kept", core.voiceNoteRows(VoiceNoteStore.notes.value.orEmpty(), onMac = false))
+        if (compose.onAllNodes(hasText("Kept") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()) fail("$name: Kept isn't in ink")
 
         val delete = compose.onAllNodes(hasText(VoiceNoteRules.DELETE) and hasClickAction())
         if (delete.fetchSemanticsNodes().isEmpty()) fail("$name: no Delete")
@@ -323,6 +350,8 @@ class VoiceNotesScreensTest {
 
         val undo = compose.onAllNodes(hasText("Undo") and hasClickAction())
         if (undo.fetchSemanticsNodes().isEmpty()) fail("$name: no Undo once a note is deleted")
+        if (compose.onAllNodes(hasText("Undo") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false))
+                .fetchSemanticsNodes().isEmpty()) fail("$name: Undo isn't in ink")
         undo[0].performSemanticsAction(SemanticsActions.OnClick)
         until { VoiceNoteStore.notes.value.orEmpty().size == 1 && onScreen("Put back") }
         if (VoiceNoteStore.notes.value.orEmpty().size != 1) fail("$name: Undo didn't put the note back")

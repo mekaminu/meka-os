@@ -4002,6 +4002,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(VoiceNoteRules.shared.MAC_EMPTY_LINE, "No voice notes on this Mac yet.")
         XCTAssertTrue(VoiceNoteRules.shared.MAC_EMPTY_HOW.contains("take a voice note"))
         XCTAssertTrue(VoiceNoteRules.shared.MAC_NOTE.contains("this Mac"))
+        // Week 10, A9 (g17 1): no gold Close, Play, Kept or Undo; an empty sheet has no gold Make cards.
+        let gold = VoiceNoteGold.shared
+        XCTAssertFalse(gold.CLOSE_IS_GOLD || gold.PLAY_IS_GOLD || gold.KEPT_IS_GOLD || gold.UNDO_IS_GOLD)
+        XCTAssertNil(gold.makeCardsGoldId(rows: []))
     }
 
     func testCountdownsInfoReachesSwift() {
