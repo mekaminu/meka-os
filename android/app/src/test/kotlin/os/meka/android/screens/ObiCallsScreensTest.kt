@@ -52,7 +52,8 @@ import kotlin.test.fail
  * The quality gate for Work mode → Obi on calls (slice 4): the page on the Fold's cover and inner screens, Dark and
  * Light, read for nonsense, cut lines, broken words and whole touch targets. By hand: the Monthly cap row's sheet sets £30
  * and closes, Booking calls switches off, Where you work's switch turns on, Keep recordings' sheet sets Don't keep.
- * The ⓘ opens the help and folds it away; Live conversation off leaves nothing gold (week 8, A15).
+ * The ⓘ opens the help and folds it away; Live conversation off leaves nothing gold (week 8, A15). The by-hand shot is
+ * the cap's one change (week 10, A8).
  * Walk-through week 5, A17: no open chip row for the cap, what callers may know or the recordings. Invented data only
  * (rule 13).
  */
@@ -235,10 +236,24 @@ class ObiCallsScreensTest {
         ScreenShots.assertNoLoneWords(compose, "cover-dark-help", listOf(CallsSettingsRules.HELP))
         tap(LifePageRules.INFO_LABEL)
         waitFor("the ⓘ left the help open") { !helpShown() }
+        // Walk-through week 10, A8 (g15 last week, g14 14 the week before): the by-hand shot carried four changes behind
+        // no line (the cap £20 → £30, Booking calls off, Where you work on, Don't keep). Now the shot carries the one
+        // change it shows at its top, the cap; the other three are still worked by hand after it, unshot.
+        val opening = core.workMode.value
         tap("${CallsChoiceRules.CAP_TITLE}, £20. Opens the choices")
         waitFor("the Monthly cap row didn't open its sheet") { sheetOpen() }
         tap("£30, ${CallsChoiceRules.capLine(30)}")
         waitFor("£30 didn't set the cap and close the sheet") { core.workMode.value.callLiveCapGbp == 30 && !sheetOpen() }
+        turns()
+        waitFor("the Monthly cap row doesn't say £30") {
+            compose.onAllNodes(hasContentDescription("${CallsChoiceRules.CAP_TITLE}, £30. Opens the choices")).fetchSemanticsNodes().isNotEmpty()
+        }
+        capSaidOnce("obi-calls-by-hand", 30)
+        val capped = core.workMode.value
+        if (capped.callBooking != opening.callBooking || capped.callKnows != opening.callKnows ||
+            capped.recordingDays != opening.recordingDays || capped.callLive != opening.callLive
+        ) fail("obi-calls-by-hand: setting the cap to £30 changed more than the cap")
+        ScreenShots.reshootAfterHand(compose, "obi-calls", "cover-dark-by-hand")
         tap(CallsSettingsRules.BOOKING_TITLE)
         waitFor("Booking calls didn't switch off") { !core.workMode.value.callBooking }
         val work = LiveCallRules.Knows.WORK
@@ -249,16 +264,11 @@ class ObiCallsScreensTest {
         tap("Don't keep, ${CallsChoiceRules.keepLine(0)}")
         waitFor("Don't keep didn't save and close the sheet") { core.workMode.value.recordingDays == 0 && !sheetOpen() }
         turns()
-        waitFor("the Monthly cap row doesn't say £30") {
-            compose.onAllNodes(hasContentDescription("${CallsChoiceRules.CAP_TITLE}, £30. Opens the choices")).fetchSemanticsNodes().isNotEmpty()
-        }
-        capSaidOnce("obi-calls-by-hand", 30)
         // The page reads the core again on its own thread: wait until the row says Don't keep. (No performScrollTo: on
-        // this scrolling column with the clock paused its scroll never ends; the shot's top already differs, £30.)
+        // this scrolling column with the clock paused its scroll never ends.)
         val kept = "${CallsChoiceRules.KEEP_TITLE}, Don't keep. Opens the choices"
         waitFor("the Keep recordings row doesn't say Don't keep") { compose.onAllNodes(hasContentDescription(kept)).fetchSemanticsNodes().isNotEmpty() }
         turns()
-        ScreenShots.reshootAfterHand(compose, "obi-calls", "cover-dark-by-hand")
         // With Live conversation off, nothing on the page is gold.
         tap(LiveCallRules.TITLE)
         waitFor("Live conversation didn't switch off") { !core.workMode.value.callLive }
