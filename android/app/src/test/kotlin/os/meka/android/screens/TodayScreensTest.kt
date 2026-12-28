@@ -271,7 +271,7 @@ class TodayScreensTest {
             ScreenShots.assertShows(compose, name, "Ketones rising")
             // The first shots (c3582a9): on the cover screen the stage wrapped "Switching to / fat"; it reads on one line.
             ScreenShots.assertOneLine(compose, name, "Ketones rising")
-            ScreenShots.assertShows(compose, name, "2 h 45 to go · Wed 20:00")
+            ScreenShots.assertShows(compose, name, "2 h 45 to go · 20:00")
             ScreenShots.assertOneLine(compose, name, "2 h 45 to go")
             ScreenShots.assertShows(compose, name, "FASTING")
             if (shownText("goal 16 h")) fail("$name: the strip still has a fast tile beside the card")

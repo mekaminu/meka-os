@@ -565,7 +565,9 @@ class Fasting(
                 extended = f.extended,
                 title = if (f.extended) titleOf(f) else "Fasting · goal ${f.target} h",
                 dayLine = if (f.extended) FastingRules.dayLine(f.start, goal, now) else null,
-                goalWhen = if (f.extended) dayTime(goal) else FastingRules.hm(calendar.minuteOfDay(goal)),
+                // A longer fast ending today says only its time, as Today's card reads on a Wednesday "2 h 45 to go ·
+                // 20:00", never "· Wed 20:00" (walk-through 2026-12-27 A8: the shots' 24 h fast; it wrapped on the cover).
+                goalWhen = if (f.extended && calendar.epochDayOf(goal) != today) dayTime(goal) else FastingRules.hm(calendar.minuteOfDay(goal)),
                 doneLine = if (f.extended && reached) FastingRules.doneLine(f.start, goal) else null,
                 startedTile = dayTime(f.start),
                 goalTile = "${dayTime(goal)} · " + if (f.extended) FastingRules.daysLabel(((goal - f.start + HOUR - 1) / HOUR).toInt()) else "${f.target} h",
