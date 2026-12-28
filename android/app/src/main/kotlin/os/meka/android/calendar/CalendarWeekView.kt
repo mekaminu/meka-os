@@ -349,7 +349,9 @@ internal fun CalendarInfoButton(onClick: () -> Unit, modifier: Modifier = Modifi
 /** What the ⓘ opens: "Calendar" over the tab's few lines ([CalendarTabHelp]), in the Life pages' sheet. */
 @Composable
 internal fun CalendarInfoSheet(open: Boolean, onClose: () -> Unit) {
-    os.meka.android.ask.LifeSheet(open, CalendarTabHelp.TITLE, "calendar-info-sheet", onClose) {
+    // Week 10 A9 slice 7 (g09 5): its Close is the strong ink, never a second gold over the now mark.
+    os.meka.android.ask.LifeSheet(open, CalendarTabHelp.TITLE, "calendar-info-sheet", onClose,
+        closeIsGold = os.meka.core.domain.CalendarGold.INFO_CLOSE_IS_GOLD) {
         CalendarTabHelp.LINES.forEach { l ->
             Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.body, color = Meka.colors.textSecondary)
         }

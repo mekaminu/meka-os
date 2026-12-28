@@ -664,7 +664,14 @@ struct CalendarInfoButton: View {
                     Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button(MoneyTabs.shared.INFO_DONE) { open = false }.keyboardShortcut(.defaultAction)
+                // Week 10 A9 slice 7 (g09 5): Done in the strong ink, not a filled default button beside the now mark.
+                HStack {
+                    Spacer()
+                    Button(MoneyTabs.shared.INFO_DONE) { open = false }
+                        .keyboardShortcut(.defaultAction)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong)
+                        .foregroundStyle(CalendarGold.shared.INFO_CLOSE_IS_GOLD ? palette.accent : palette.textPrimary)
+                }
             }
             .padding(MekaSpace.m)
             .frame(width: 340)

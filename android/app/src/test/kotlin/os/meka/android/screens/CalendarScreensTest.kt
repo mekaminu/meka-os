@@ -478,6 +478,9 @@ class CalendarScreensTest {
         val lead = "Week is a time grid"
         until { shows(hasText(lead, substring = true)) }
         ScreenShots.assertShows(compose, name, lead)
+        // Week 10 A9 slice 7 (g09 5): the sheet's Close is the strong ink, never a second gold over the now mark.
+        val inkClose = hasText("Close") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false)
+        if (compose.onAllNodes(inkClose, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the ⓘ sheet's Close is gold")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("calendar", name))
     }
 

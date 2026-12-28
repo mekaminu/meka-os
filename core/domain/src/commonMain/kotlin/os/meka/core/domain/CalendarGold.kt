@@ -18,6 +18,12 @@ package os.meka.core.domain
  * - the Work label while at work is the strong ink (off work, its dim grey as before);
  * - today's busy dots are the secondary grey, as every other day's; the strip's load bars the secondary grey.
  *
+ * Found and fixing, week 10, A9 slice 7 (walk-through 2026-12-27, g09 5): the ⓘ's sheet ("Calendar" over the tab's
+ * lines) closed on a gold Close over the gold now mark, on Week and Agenda alike (the Mac's popover a filled default
+ * button). Its Close is now the strong ink, as every page's Close ([PageCloseRules.CLOSE_IS_GOLD]) and Calendars'
+ * sheet's ([CalendarsGold.CLOSE_IS_GOLD]). With nothing connected, the empty Calendar keeps two golds on purpose: the
+ * now mark (today's number) and its one thing to tap, Connect a calendar, as Today keeps its clock beside its lead.
+ *
  * Non-AI and pure; the Fold and the Mac both draw from here.
  */
 object CalendarGold {
@@ -37,6 +43,10 @@ object CalendarGold {
     const val TODAY_DOTS_ARE_GOLD = false
     /** The folded week strip's load bars. */
     const val LOAD_BARS_ARE_GOLD = false
+    /** The ⓘ sheet's Close (the Mac's popover Done): the strong ink (week 10 A9 slice 7). */
+    const val INFO_CLOSE_IS_GOLD = false
+    /** The empty Calendar's Connect a calendar: its one thing to tap, gold beside the now mark. */
+    const val EMPTY_CONNECT_IS_LEAD = true
 
     /** The ink the clash line is drawn in. */
     enum class ClashInk { CLASH, STRONG, GOLD }
@@ -48,10 +58,13 @@ object CalendarGold {
     /** Whether anything on the Calendar at rest, beside the now mark, is gold: never. */
     fun anyGoldBesideNowMark(): Boolean = SHOW_IS_GOLD || RUNNING_LINE_IS_GOLD || FIXTURE_LINE_IS_GOLD ||
         CLASH_LINE_IS_GOLD || WORK_LABEL_IS_GOLD || TODAY_DOTS_ARE_GOLD || LOAD_BARS_ARE_GOLD ||
-        CLASH_LINE_INK == ClashInk.GOLD
+        INFO_CLOSE_IS_GOLD || CLASH_LINE_INK == ClashInk.GOLD
 
     /** How many kinds of gold the Calendar shows at rest: the now mark alone. */
     fun goldKinds(held: Boolean = false): Int = listOf(NOW_MARK_IS_GOLD, SHOW_IS_GOLD, RUNNING_LINE_IS_GOLD,
         FIXTURE_LINE_IS_GOLD, CLASH_LINE_IS_GOLD, WORK_LABEL_IS_GOLD, TODAY_DOTS_ARE_GOLD, LOAD_BARS_ARE_GOLD,
-        moveHintIsGold(held)).count { it }
+        INFO_CLOSE_IS_GOLD, moveHintIsGold(held)).count { it }
+
+    /** How many gold things the Calendar shows with nothing connected: the now mark and Connect a calendar. */
+    fun emptyGoldCount(): Int = listOf(NOW_MARK_IS_GOLD, EMPTY_CONNECT_IS_LEAD, INFO_CLOSE_IS_GOLD).count { it }
 }

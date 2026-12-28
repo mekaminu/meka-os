@@ -6096,6 +6096,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(CalendarGold.shared.anyGoldBesideNowMark())
         XCTAssertFalse(CalendarGold.shared.SHOW_IS_GOLD)
         XCTAssertEqual(CalendarGold.shared.goldKinds(held: false), 1)
+        // Week 10 A9 slice 7 (g09 5): the ⓘ's Close is the strong ink; the empty page keeps the now mark and Connect.
+        XCTAssertFalse(CalendarGold.shared.INFO_CLOSE_IS_GOLD)
+        XCTAssertEqual(CalendarGold.shared.emptyGoldCount(), 2)
         // Week 9 A15 (g07 10): an event's detail keeps one gold, Join; without a call link none.
         XCTAssertTrue(EventDetailGold.shared.JOIN_IS_GOLD)
         XCTAssertFalse(EventDetailGold.shared.anyGoldBesideJoin())

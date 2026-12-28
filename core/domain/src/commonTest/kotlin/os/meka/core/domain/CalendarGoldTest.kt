@@ -40,4 +40,15 @@ class CalendarGoldTest {
         assertEquals(2, CalendarGold.goldKinds(held = true))
         assertEquals(DayListGold.landingRingIsGold(true), CalendarGold.moveHintIsGold(true))
     }
+
+    @Test
+    fun theInfoSheetClosesInTheStrongInkAndTheEmptyPageKeepsItsLead() {
+        // Week 10 A9 slice 7 (g09 5): the ⓘ sheet's Close was gold over the now mark.
+        assertFalse(CalendarGold.INFO_CLOSE_IS_GOLD)
+        assertEquals(PageCloseRules.CLOSE_IS_GOLD, CalendarGold.INFO_CLOSE_IS_GOLD)
+        assertEquals(CalendarsGold.CLOSE_IS_GOLD, CalendarGold.INFO_CLOSE_IS_GOLD)
+        assertTrue(CalendarGold.EMPTY_CONNECT_IS_LEAD)
+        assertEquals(2, CalendarGold.emptyGoldCount())
+        assertEquals(1, CalendarGold.goldKinds())
+    }
 }
