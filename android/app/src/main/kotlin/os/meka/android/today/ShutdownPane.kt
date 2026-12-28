@@ -214,7 +214,7 @@ fun ShutdownPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
         item(key = "tomorrow") {
             ShutCard(Modifier.animateItem().appear(rememberAppearance(2))) {
                 TomorrowHeader(v, Modifier)
-                v.tomorrow.rows.forEach { r -> key("r-" + r.id) { TomorrowLine(r, Modifier) } }
+                v.tomorrow.rows.forEach { r -> key("r-" + r.id) { TomorrowLine(r, Modifier, mark = ShutdownRules.workMark(v.tomorrow, r)) } }
             }
         }
 
@@ -393,11 +393,14 @@ internal val TOMORROW_TIME_WIDTH = 64.dp
 
 /** Week 10 A3 (g12 2): the small hollow ring marking one of tomorrow's rows as an open task, for the screen test. */
 const val TOMORROW_OPEN_RING_TAG = "tomorrow-open-ring"
+
+/** The tag the screen tests find a tomorrow row's "During work" mark by (week 10, A8). */
+const val TOMORROW_WORK_MARK_TAG = "tomorrow-work-mark"
 private val TOMORROW_RING = 10.dp
 private val TOMORROW_RING_TOP = 6.dp
 
 @Composable
-internal fun TomorrowLine(r: TomorrowRow, modifier: Modifier) {
+internal fun TomorrowLine(r: TomorrowRow, modifier: Modifier, mark: String? = null) {
     Row(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs), verticalAlignment = Alignment.Top) {
         // Quality gate slice 48: a time column just wide enough for "09:30", and titles in the regular body weight.
         Row(Modifier.width(TOMORROW_TIME_WIDTH), verticalAlignment = Alignment.Top) {
@@ -412,6 +415,8 @@ internal fun TomorrowLine(r: TomorrowRow, modifier: Modifier) {
         }
         Column(Modifier.weight(1f)) {
             EasedText(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            // Found and fixing week 10, A8 (g11 6): a task set inside tomorrow's work hours says so, in the clash colour.
+            mark?.let { Text(it, style = MekaType.caption, color = Meka.colors.calendar3, modifier = Modifier.testTag(TOMORROW_WORK_MARK_TAG)) }
             r.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         }
     }

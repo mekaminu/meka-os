@@ -133,7 +133,7 @@ struct ShutdownSheet: View {
             TomorrowFactsCard(facts: ShutdownRules.shared.shutdownFacts(p: v.tomorrow), palette: palette)
                 .padding(.bottom, MekaSpace.xs)
             ForEach(v.tomorrow.rows, id: \.id) { r in
-                TomorrowLine(row: r, palette: palette)
+                TomorrowLine(row: r, palette: palette, mark: ShutdownRules.shared.workMark(p: v.tomorrow, r: r))
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -274,6 +274,8 @@ private struct DoneLine: View {
 struct TomorrowLine: View {
     let row: TomorrowRow
     let palette: MekaPalette
+    /// Found and fixing week 10, A8 (g11 6): "During work" for a task set inside tomorrow's work hours (ShutdownRules.workMark).
+    var mark: String? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MekaSpace.m) {
@@ -294,6 +296,9 @@ struct TomorrowLine: View {
             .frame(width: 56, alignment: .leading)
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 EasedText(text: row.title).foregroundStyle(palette.textPrimary)
+                if let mark {
+                    Text(mark).font(MekaType.caption).foregroundStyle(palette.calendar3)
+                }
                 if let d = row.detail {
                     Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }

@@ -75,6 +75,8 @@ import kotlinx.coroutines.launch
 import os.meka.core.domain.TomorrowPageRules
 import os.meka.core.domain.TomorrowPeek
 import os.meka.android.designsystem.DotListText
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import os.meka.core.domain.TomorrowRow
 import os.meka.core.facade.MekaCore
 
@@ -194,7 +196,7 @@ fun TomorrowPane(core: MekaCore, onClose: () -> Unit, closeLabel: String = os.me
                 val id = ShutdownRules.taskIdOf(r)
                 // Found and fixing week 8, A13 (g5b 5): each event and task is a card, not loose on the page.
                 if (id == null) TomorrowLine(r, Modifier.animateItem().appear(rememberAppearance(2)).tomorrowRowCard().padding(vertical = MekaSpace.xs))
-                else TomorrowTaskRow(r, id, tick, onToday = { move(id, true) }, onDayAfter = { move(id, false) },
+                else TomorrowTaskRow(r, ShutdownRules.workMark(v.tomorrow, r), id, tick, onToday = { move(id, true) }, onDayAfter = { move(id, false) },
                     onEdit = { haptics.light(); editingId = id },
                     modifier = Modifier.animateItem().appear(rememberAppearance(2)).tomorrowRowCard())
             }
@@ -336,7 +338,7 @@ internal fun Modifier.swipePages(toTomorrow: Boolean, onPage: () -> Unit): Modif
 /** One of tomorrow's tasks: the tick ring, its time and title (tap to edit), and Move › opening Today · Day after. */
 @Composable
 private fun TomorrowTaskRow(
-    r: TomorrowRow, id: String, tick: (String) -> Unit, onToday: () -> Unit, onDayAfter: () -> Unit, onEdit: () -> Unit,
+    r: TomorrowRow, mark: String?, id: String, tick: (String) -> Unit, onToday: () -> Unit, onDayAfter: () -> Unit, onEdit: () -> Unit,
     modifier: Modifier,
 ) {
     // Walk-through 2026-12-01 A19: one "Move ›" on the row opening its sheet, not an open Today · Day after · Edit chip
@@ -352,8 +354,21 @@ private fun TomorrowTaskRow(
             // Task rows use the regular body weight (Fold review 2026-10-08).
             // Walk-through 2026-12-01, A20: a long title lets no word stand alone and never breaks early.
             EasedText(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
-            val meta = listOfNotNull(r.time, r.detail).joinToString(" · ")
-            if (meta.isNotEmpty()) Text(LoneWordGlue.kept(meta), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+            // Found and fixing week 10, A8 (g11 6): a task set inside tomorrow's work hours says so after its time, in the
+            // clash colour ("14:00 · During work"); Shut down's facts leave the first thing out once it is a row.
+            val meta = LoneWordGlue.kept(listOfNotNull(r.time, mark, r.detail).joinToString(" · "))
+            if (meta.isNotEmpty()) {
+                val clash = Meka.colors.calendar3
+                val at = mark?.let { meta.indexOf(it.substringBefore(' ')) } ?: -1
+                Text(
+                    buildAnnotatedString {
+                        append(meta)
+                        if (at >= 0) addStyle(SpanStyle(color = clash), at, minOf(meta.length, at + mark!!.length))
+                    },
+                    style = MekaType.itemMeta, color = Meka.colors.textSecondary,
+                    modifier = if (mark != null) Modifier.testTag(TOMORROW_WORK_MARK_TAG) else Modifier,
+                )
+            }
         }
         Spacer(Modifier.width(MekaSpace.xs))
         Row(

@@ -140,7 +140,7 @@ struct TomorrowSheet: View {
                         ForEach(rows, id: \.id) { r in
                             Group {
                                 if let id = ShutdownRules.shared.taskIdOf(r: r) {
-                                    TomorrowTaskRow(row: r, taskId: id, palette: palette, edit: { editingID = id })
+                                    TomorrowTaskRow(row: r, mark: ShutdownRules.shared.workMark(p: p, r: r), taskId: id, palette: palette, edit: { editingID = id })
                                 } else {
                                     TomorrowLine(row: r, palette: palette)
                                 }
@@ -167,6 +167,8 @@ struct TomorrowSheet: View {
 private struct TomorrowTaskRow: View {
     @Environment(CoreModel.self) private var model
     let row: TomorrowRow
+    /// Found and fixing week 10, A8 (g11 6): "During work" for a task set inside tomorrow's work hours.
+    let mark: String?
     let taskId: String
     let palette: MekaPalette
     let edit: () -> Void
@@ -182,9 +184,14 @@ private struct TomorrowTaskRow: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     // Walk-through 2026-12-01, A20: a long title never leaves a word alone or breaks early.
                     EasedText(text: row.title).foregroundStyle(palette.textPrimary)
-                    let meta = [row.time, row.detail].compactMap { $0 }.joined(separator: " · ")
-                    if !meta.isEmpty {
-                        Text(LoneWordGlue.shared.kept(line: meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    // Found and fixing week 10, A8 (g11 6): "14:00 · During work" with the mark in the clash colour.
+                    let lead = row.time.map { mark == nil ? $0 : "\($0) · " } ?? ""
+                    let tail = row.detail.map { (row.time != nil || mark != nil) ? " · \($0)" : $0 } ?? ""
+                    if !(lead.isEmpty && mark == nil && tail.isEmpty) {
+                        (Text(LoneWordGlue.shared.kept(line: lead)).foregroundColor(palette.textSecondary)
+                            + Text(mark ?? "").foregroundColor(palette.calendar3)
+                            + Text(LoneWordGlue.shared.kept(line: tail)).foregroundColor(palette.textSecondary))
+                            .font(MekaType.itemMeta)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

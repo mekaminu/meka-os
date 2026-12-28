@@ -648,4 +648,25 @@ class EveningShutdownTest {
         assertEquals("Starts at 14:00 · Book the MOT", ShutdownRules.facts(p.copy(workLine = "Annual leave · no work · back Mon 2 Nov")).first().text)
         assertEquals("Starts at 14:00 · Book the MOT", ShutdownRules.facts(p.copy(workLine = null)).single().text)
     }
+
+    @Test
+    fun aTaskInsideTomorrowsWorkHoursIsMarkedOnItsRow() {
+        // Found and fixing week 10, A8 (g11 6): Shut down and the sheet drop the "During work" fact for a listed row, so
+        // the row says it.
+        val mot = TomorrowRow("t-mot", "14:00", "Book the MOT", false, null)
+        val office = "Work 09:00–15:30 · leave 07:40 · home about 16:50"
+        val p = TomorrowPreview("Tomorrow · Thu 22 Oct", office, listOf(mot), 0, 1, "1 task", first = mot)
+        assertEquals(ShutdownRules.DURING_WORK, ShutdownRules.workMark(p, mot))
+        assertEquals("14:00 · During work", ShutdownRules.rowMeta(p, mot))
+        assertEquals("09:00 · During work · ↻ Weekly", ShutdownRules.rowMeta(p, mot.copy(time = "09:00", detail = "↻ Weekly")))
+        // Before work, at its end, after it, untimed, an event, or no work: no mark.
+        listOf("07:00", "08:59", "15:30", "19:00").forEach { assertNull(ShutdownRules.workMark(p, mot.copy(time = it)), it) }
+        assertNull(ShutdownRules.workMark(p, mot.copy(time = null)))
+        assertEquals("Due 17:00", ShutdownRules.rowMeta(p, mot.copy(time = null, detail = "Due 17:00")))
+        assertNull(ShutdownRules.workMark(p, TomorrowRow("e-1", "14:00", "Standup", true, null)))
+        assertNull(ShutdownRules.workMark(p.copy(workLine = null), mot))
+        assertNull(ShutdownRules.workMark(p.copy(workLine = "Annual leave · no work · back Mon 2 Nov"), mot))
+        // The fact Shut down leaves out is still said, on the row.
+        assertEquals(listOf(office), ShutdownRules.shutdownFacts(p).map { it.text })
+    }
 }

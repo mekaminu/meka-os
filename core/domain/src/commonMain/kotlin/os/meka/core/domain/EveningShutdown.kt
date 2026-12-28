@@ -413,6 +413,32 @@ object ShutdownRules {
         }
     }
 
+    /** A task row's mark when it falls inside tomorrow's work hours ([workMark]), in the clash colour. */
+    const val DURING_WORK = "During work"
+
+    /**
+     * Found and fixing week 10, A8 (g11 6): with the first thing listed as a row, [shutdownFacts] leaves out its "During
+     * work · 14:00 Book the MOT" fact, and the row itself said only "14:00", so a task set inside work hours (09:00–15:30)
+     * went unmarked on the Tomorrow sheet and Shut down. A timed task inside tomorrow's work hours now carries
+     * [DURING_WORK] after its time, in the clash colour, whether or not it is the first thing. Events keep the Calendar's
+     * and Today's own clash marks (a work meeting inside work hours is no clash). Null with no work line, no time, an
+     * all-day or "Until" time, or a time outside work.
+     */
+    fun workMark(p: TomorrowPreview, r: TomorrowRow): String? {
+        if (r.isEvent) return null
+        val time = r.time ?: return null
+        val line = p.workLine ?: return null
+        val work = WORK_HOURS.find(line) ?: return null
+        val at = ROW_TIME.find(time)?.let { minuteOf(it.groupValues[1], it.groupValues[2]) } ?: return null
+        val start = minuteOf(work.groupValues[1], work.groupValues[2])
+        val end = minuteOf(work.groupValues[3], work.groupValues[4])
+        return DURING_WORK.takeIf { end > start && at >= start && at < end }
+    }
+
+    /** A Tomorrow task row's meta line: its time, the [workMark], then its detail ("14:00 · During work · ↻ Weekly"). */
+    fun rowMeta(p: TomorrowPreview, r: TomorrowRow): String =
+        listOfNotNull(r.time, workMark(p, r), r.detail).joinToString(" · ")
+
     /** Shut down's counts when tomorrow has facts (work, a bill, school) but no events or tasks. */
     const val NO_EVENTS_OR_TASKS = "No events or tasks yet"
 

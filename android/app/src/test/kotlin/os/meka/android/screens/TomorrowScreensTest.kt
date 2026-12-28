@@ -95,9 +95,18 @@ class TomorrowScreensTest {
     private companion object { const val PEEK_TAG = "tomorrow-peek" }
 
     private val london = TimeZone.of("Europe/London")
-    private val now = 1_792_606_200_000L // Wed 21 Oct 2026, 19:10 in London
+    private val wednesday = 1_792_606_200_000L // Wed 21 Oct 2026, 19:10 in London
+    /**
+     * Found and fixing week 10, A8 (g11 6): the by-hand shots' empty tomorrow sat on the same Wed 21 Oct as Today's "Plan
+     * tomorrow · 1 event · 2 tasks", and added the MOT Wednesday's list had already ticked. They run on the next
+     * Monday evening instead (Mon 26 Oct, 19:10 GMT after the clocks go back), whose Tuesday ShotLife leaves empty, and add
+     * a call to the garage; the header says "Tue 27 Oct", so no sibling claims the same day.
+     */
+    private val monday = 1_793_041_800_000L
+    private var now = wednesday
 
     private fun setUp(theme: ThemeChoice, empty: Boolean = false): Pair<MekaCore, Pair<String, String>> {
+        now = if (empty) monday else wednesday
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val store = InMemoryReplicaStore()
@@ -442,22 +451,28 @@ class TomorrowScreensTest {
         until { sheetOpen() }
         assertTrue(sheetOpen(), "$name: + Add opened no sheet")
         assertTrue(addDark(), "$name: Add is lit with nothing typed")
-        compose.onAllNodes(field, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Book the MOT 14:00 30m")) }
+        compose.onAllNodes(field, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Call the garage 14:00 30m")) }
         until { !addDark() }
         assertTrue(!addDark(), "$name: Add stayed dark with a task typed")
         compose.onNodeWithTag(GOAL_ADD_SHEET_TAG, useUnmergedTree = true).captureRoboImage(ScreenShots.path("tomorrow", "$name-add"))
         compose.onAllNodes(add, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
         until { !sheetOpen() }
         assertTrue(!sheetOpen(), "$name: the sheet stayed open after Add")
-        until { shows("Added “Book the MOT”") && core.shutdownView.value.tomorrow.rows.isNotEmpty() && shows("14:00") }
+        until { shows("Added “Call the garage”") && core.shutdownView.value.tomorrow.rows.isNotEmpty() && shows("14:00") }
         val row = core.shutdownView.value.tomorrow.rows.single()
-        assertEquals("Book the MOT" to "14:00", row.title to row.time, "$name: the task added")
-        assertTrue(shows("Added “Book the MOT”"), "$name: nothing says what was added")
-        // Walk-through 2026-12-20 A2 (g10 1): on a work day the 14:00 MOT never reads as when the day starts.
-        val said = ShutdownRules.facts(core.shutdownView.value.tomorrow).map { it.text }
-        if (core.shutdownView.value.tomorrow.workLine?.startsWith("Work ") == true) {
-            assertTrue(said.none { it.startsWith("Starts at 14:00") }, "$name: the card says the day starts at the 14:00 MOT ($said)")
-        }
+        assertEquals("Call the garage" to "14:00", row.title to row.time, "$name: the task added")
+        assertTrue(shows("Added “Call the garage”"), "$name: nothing says what was added")
+        // Walk-through 2026-12-20 A2 (g10 1): on a work day the 14:00 task never reads as when the day starts.
+        val tomorrow = core.shutdownView.value.tomorrow
+        val said = ShutdownRules.facts(tomorrow).map { it.text }
+        assertTrue(tomorrow.workLine?.startsWith("Work ") == true, "$name: Tue 27 Oct isn't a work day (${tomorrow.workLine})")
+        assertTrue(said.none { it.startsWith("Starts at 14:00") }, "$name: the card says the day starts at the 14:00 call ($said)")
+        // Found and fixing week 10, A8 (g11 6): the 14:00 call sits inside work hours, and its row says so.
+        assertEquals(ShutdownRules.DURING_WORK, ShutdownRules.workMark(tomorrow, row), "$name: the 14:00 call isn't inside work hours")
+        until { shows("14:00 · ${ShutdownRules.DURING_WORK}") }
+        assertTrue(shows("14:00 · ${ShutdownRules.DURING_WORK}"), "$name: the row doesn't say the call is during work")
+        assertEquals(1, compose.onAllNodes(hasTestTag(os.meka.android.today.TOMORROW_WORK_MARK_TAG), useUnmergedTree = true)
+            .fetchSemanticsNodes().size, "$name: not one During work mark")
         assertAddedGold(name)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tomorrow", "$name-added"))
         compose.onAllNodes(hasText("Undo") and hasClickAction(), useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
