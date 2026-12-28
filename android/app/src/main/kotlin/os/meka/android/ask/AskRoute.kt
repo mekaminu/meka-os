@@ -651,9 +651,9 @@ private fun LifeTileCard(item: MoreItem, line: os.meka.core.domain.LifeTileLine,
             .semantics { contentDescription = "${item.label}, ${line.text}" }
             // Ask polish, slice 1: compact — the icon beside the name, about 30% shorter than before (104 dp).
             .heightIn(min = 72.dp)
-            // Found and fixing week 10, A7 slice 4 (g19 12): in two columns (the cover) a tile's sides are 12 dp, not 16, so
+            // Found and fixing week 10, A7 slice 4 (g19 12): in two columns (the cover) a tile's sides are 8 dp (its top and bottom), not 16, so
             // a name of a few words ("Goals and habits") fits one line beside its icon and its row keeps one height.
-            .padding(horizontal = if (columns <= 2) MekaSpace.s else MekaSpace.m, vertical = MekaSpace.xs),
+            .padding(horizontal = if (columns <= 2) MekaSpace.xs else MekaSpace.m, vertical = MekaSpace.xs),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         val d = item.destination
