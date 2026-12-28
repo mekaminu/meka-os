@@ -33,7 +33,7 @@ object CallsSettingsRules {
     const val RECORDINGS_NOTE = "Callers' voice messages, and live calls with both voices from Obi's first word (his booking calls too), are kept encrypted on Navilife's server, then deleted. Obi tells callers the call is recorded. A booking call's words and recording are kept 7 days."
     /** What the title's ⓘ opens (week 8, A15): the page's line and the recordings note, no longer open on the page. */
     const val HELP = "How Obi talks to callers and makes bookings. " + RECORDINGS_NOTE
-    const val FOOTER = "Obi always says he's an AI assistant when asked."
+    const val FOOTER = "Obi always says he's an AI when asked."
 
     /**
      * Found and fixing, week 9, A11 (g14 8: "loose last line"): [FOOTER] stood alone, centred, under the last card. It is

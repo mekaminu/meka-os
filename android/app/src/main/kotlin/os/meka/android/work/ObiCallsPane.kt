@@ -99,7 +99,7 @@ internal fun ObiCallsEntry(line: String, modifier: Modifier = Modifier, onOpen: 
 /**
  * Obi on calls, slice 4 (mockup `docs/design/calls/settings.dc.html`): THIS MONTH with spent, calls and booked against
  * the cap; WHEN SOMEONE CALLS YOU's three switches; WHAT CALLERS MAY KNOW; the fixed BOOKING CALLS limits; RECORDINGS;
- * "Obi always says he's an AI assistant when asked". Everything is synced with the Mac. Walk-through week 5, A17 (no open
+ * "Obi always says he's an AI when asked". Everything is synced with the Mac. Walk-through week 5, A17 (no open
  * chip rows): the cap and the recordings are each one card row ("Monthly cap" · "£20") opening Notifications' choice
  * sheet; what callers may know is a switch row per thing ([CallsChoiceRules]). Found and fixing, week 8, A15: Live
  * conversation's switch, while on, is the page's one gold thing ([ObiCallsGold]); the page's line and the recordings
@@ -254,19 +254,30 @@ private fun Card(modifier: Modifier, content: @Composable () -> Unit) {
 @Composable
 private fun KnowsRow(c: CallsChip, onToggle: () -> Unit) {
     val haptics = rememberMekaHaptics()
-    Row(
+    Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
             .clickable(role = Role.Switch) { haptics.tick(); onToggle() }
             .semantics { contentDescription = CallsChoiceRules.knowsSpoken(c); selected = c.on }
             .minTouch().padding(vertical = MekaSpace.xxs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(c.label, style = MekaType.body, color = Meka.colors.textPrimary)
-            Text(LoneWordGlue.kept(CallsChoiceRules.knowsLine(c.key)), style = MekaType.caption, color = Meka.colors.textTertiary)
+        SwitchHead(c.label) {
+            SlideSwitch(c.on, Modifier.semantics { litGold = ObiCallsGold.KNOWS_IS_GOLD }, lit = callsInk(ObiCallsGold.KNOWS_IS_GOLD))
         }
-        SlideSwitch(c.on, Modifier.semantics { litGold = ObiCallsGold.KNOWS_IS_GOLD }, lit = callsInk(ObiCallsGold.KNOWS_IS_GOLD))
+        Text(LoneWordGlue.kept(CallsChoiceRules.knowsLine(c.key)), style = MekaType.caption, color = Meka.colors.textTertiary)
+    }
+}
+
+/**
+ * Found and fixing week 10, A7 (g15 6): a switch row's name with its switch at the right, on one line. The lines under
+ * it take the row's whole width, so on the cover "Obi talks naturally instead of the script" is one line, not wrapped
+ * early beside the switch ("Obi talks naturally instead / of the script").
+ */
+@Composable
+private fun SwitchHead(title: String, switch: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
+        Text(title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+        switch()
     }
 }
 
@@ -274,25 +285,23 @@ private fun KnowsRow(c: CallsChip, onToggle: () -> Unit) {
 private fun ToggleRow(t: CallsToggle, onToggle: () -> Unit) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
-    Row(
+    Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).lightCardEdge(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
             .clickable(role = Role.Switch) { haptics.tick(); onToggle() }
             .semantics { contentDescription = t.title; selected = t.on }
             .minTouch().padding(MekaSpace.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
+        verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(t.title, style = MekaType.body, color = Meka.colors.textPrimary)
-            Text(LoneWordGlue.kept(t.sub), style = MekaType.caption, color = Meka.colors.textTertiary)
-            Crossfade(t.line, animationSpec = MekaMotion.appear(reduced), label = "obi-calls-switch-line") { l ->
-                if (l != null) Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
-            }
+        SwitchHead(t.title) {
+            // While it's off the switch is the hairline whatever its ink; the ink asked for is the one it has when on.
+            SlideSwitch(
+                t.on, Modifier.semantics { litGold = ObiCallsGold.switchIsGold(t.kind, t.on) },
+                lit = callsInk(ObiCallsGold.switchIsGold(t.kind, true)),
+            )
         }
-        // While it's off the switch is the hairline whatever its ink; the ink asked for is the one it has when on.
-        SlideSwitch(
-            t.on, Modifier.semantics { litGold = ObiCallsGold.switchIsGold(t.kind, t.on) },
-            lit = callsInk(ObiCallsGold.switchIsGold(t.kind, true)),
-        )
+        Text(LoneWordGlue.kept(t.sub), style = MekaType.caption, color = Meka.colors.textTertiary)
+        Crossfade(t.line, animationSpec = MekaMotion.appear(reduced), label = "obi-calls-switch-line") { l ->
+            if (l != null) Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
+        }
     }
 }

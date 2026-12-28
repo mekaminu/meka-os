@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Work mode → Obi on calls on the Mac (Obi on calls, slice 4; mockup `docs/design/calls/settings.dc.html`), like the
 /// Fold's ObiCallsPane: THIS MONTH (spent, calls, booked, a bar against the cap), WHEN SOMEONE CALLS YOU's three
-/// switches, WHAT CALLERS MAY KNOW, the fixed BOOKING CALLS limits, RECORDINGS and "Obi always says he's an AI assistant
-/// when asked". Walk-through week 5, A17 (no open chip rows): the monthly cap and keep recordings are each one card row
+/// switches, WHAT CALLERS MAY KNOW, the fixed BOOKING CALLS limits, RECORDINGS and "Obi always says he's an AI when
+/// asked". Walk-through week 5, A17 (no open chip rows): the monthly cap and keep recordings are each one card row
 /// with a menu built from the core's choice sheet (`CallsChoiceRules`); what callers may know is a switch per thing. The
 /// words are the core's; everything is synced with the Fold. Only Bools, Int32s and Strings cross to the core. Found and
 /// fixing, week 8, A15: Live conversation's switch, while on, is the page's one gold (`ObiCallsGold`); the page's line

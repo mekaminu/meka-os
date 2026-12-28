@@ -122,6 +122,11 @@ class ObiCallsScreensTest {
         val lines = listOf(CallsSettingsRules.CAP_NOTE, CallsSettingsRules.NEVER, CallsSettingsRules.SLOTS_SUB, CallsSettingsRules.BOOKING_SUB, LiveCallRules.SUB)
         ScreenShots.assertNoLoneWords(compose, name, lines.map { LoneWordGlue.kept(it) })
         noChoiceChips(name)
+        // Found and fixing week 10, A7 (g15 6): each switch's line, and the AI promise, is one line on the cover too, not
+        // wrapped early beside the switch ("Obi talks naturally instead / of the script").
+        val oneLine = listOf(LiveCallRules.SUB, CallsSettingsRules.SLOTS_SUB, CallsSettingsRules.BOOKING_SUB, CallsSettingsRules.FOOTER) +
+            listOf(LiveCallRules.Knows.BACK, LiveCallRules.Knows.NAME, LiveCallRules.Knows.WORK, LiveCallRules.Knows.EMAIL).map { CallsChoiceRules.knowsLine(it.wire) }
+        oneLine.forEach { ScreenShots.assertLaidOneLine(compose, name, LoneWordGlue.kept(it)) }
         // Week 8, A15: the help is behind the title's ⓘ, and Live conversation's switch is the page's one gold thing.
         if (helpShown()) fail("$name: the help shows before the ⓘ is tapped")
         assertGold(name, live = true)
