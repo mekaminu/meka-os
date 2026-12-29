@@ -26,6 +26,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +60,7 @@ import os.meka.core.domain.MoneyPlanTile
 import os.meka.core.domain.MoneyChallengeTiles
 import os.meka.core.domain.MoneyAbroadTiles
 import os.meka.core.domain.MoneyPlanChartGold
+import os.meka.core.domain.MoneyPlanChipGold
 import os.meka.core.domain.MoneyPlanRestGold
 
 /**
@@ -110,6 +113,14 @@ internal fun MoneyGoalsEmptyCard(e: MoneyGoalsEmpty, modifier: Modifier = Modifi
 @Composable
 internal fun planChartInk(gold: Boolean) = if (gold) Meka.colors.accent else Meka.colors.textPrimary
 
+/** Week 10 A9 (g06 2): a chosen Plan chip's fill, a quiet strong-ink tint over [base] (brass only if its rule says gold). */
+@Composable
+internal fun planChipFill(chosen: Boolean, gold: Boolean, base: Color): Color = when {
+    !chosen -> base
+    gold -> Meka.colors.accent.copy(alpha = 0.18f)
+    else -> Meka.colors.textPrimary.copy(alpha = MoneyPlanChipGold.CHOSEN_TINT_ALPHA).compositeOver(base)
+}
+
 /**
  * A small-caps tile: the label, the figure (the strong ink when [MoneyPlanTile.lit], its label too; the alarm tone when
  * below zero). Walk-through 2026-12-06 A15: a lit tile was gold on a gold tint beside Plan's one gold button.
@@ -158,12 +169,13 @@ internal fun ColumnScope.MoneyForecastTilesBlock(
     ) {
         t.spans.forEach { n ->
             val on = n == t.span
-            val fill by animateColorAsState(if (on) Meka.colors.accent.copy(alpha = 0.18f) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "money-span-$n")
+            // Week 10 A9 (g06 2): the chosen span is a quiet strong-ink tint, not brass, beside Plan's one gold button.
+            val fill by animateColorAsState(planChipFill(on, MoneyPlanChipGold.SPAN_CHIP_IS_GOLD, Meka.colors.surfaceRaised), MekaMotion.appear(Meka.reducedMotion), label = "money-span-$n")
             Text(
                 "$n months", style = MekaType.caption, color = if (on) Meka.colors.textPrimary else Meka.colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(fill)
                     .clickable(role = Role.Tab) { if (!on) { onTick(); onSpan(n) } }
-                    .semantics { contentDescription = "$n months" + if (on) ", chosen" else "" }
+                    .semantics { contentDescription = "$n months" + if (on) ", chosen" else ""; litGold = on && MoneyPlanChipGold.SPAN_CHIP_IS_GOLD }
                     .testTag("money-forecast-span-$n")
                     .minTouch().padding(horizontal = MekaSpace.m),
             )
@@ -349,13 +361,14 @@ internal fun ColumnScope.MoneyChallengeTilesBlock(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 f.chips.forEach { c ->
-                    val fill by animateColorAsState(if (c.chosen) Meka.colors.accent.copy(alpha = 0.18f) else Meka.colors.surface, MekaMotion.appear(reduced), label = "money-fun-chip-${c.pounds}")
+                    // Week 10 A9 (g06 2): the chosen amount is a quiet strong-ink tint, not brass.
+                    val fill by animateColorAsState(planChipFill(c.chosen, MoneyPlanChipGold.FUN_CHIP_IS_GOLD, Meka.colors.surface), MekaMotion.appear(reduced), label = "money-fun-chip-${c.pounds}")
                     Text(
                         c.label, style = MekaType.caption, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
                         color = if (c.chosen) Meka.colors.textPrimary else Meka.colors.textSecondary,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(MekaRadius.pill)).background(fill)
                             .clickable(role = Role.Button) { onFun(c.pounds, c.chosen) }
-                            .semantics { contentDescription = "Fun money ${c.label} a week" + if (c.chosen) ", chosen, tap to take it off" else "" }
+                            .semantics { contentDescription = "Fun money ${c.label} a week" + if (c.chosen) ", chosen, tap to take it off" else ""; litGold = c.chosen && MoneyPlanChipGold.FUN_CHIP_IS_GOLD }
                             .testTag("money-fun-chip-${c.pounds}").minTouch(),
                     )
                 }

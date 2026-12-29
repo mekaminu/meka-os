@@ -237,6 +237,29 @@ class MoneyPlanMoreScreensTest {
         scrollTo("money-forecast-tiles")
         assertTrue(showsText(MoneyPlanMore.OUT))
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "plan-forecast-tiles-unfolded"))
+        assertChosenChipsNotGold("plan-forecast-tiles-unfolded", span = true, funChip = false)
+    }
+
+    /**
+     * Week 10 A9 (g06 2): the forecast's chosen span chip (and, once picked, fun money's chosen amount) is marked not gold,
+     * a quiet strong-ink tint, so Make it a goal stays Plan's one gold thing.
+     */
+    private fun assertChosenChipsNotGold(name: String, span: Boolean, funChip: Boolean) {
+        if (span) {
+        val spans = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey) and hasTestTagPrefix("money-forecast-span-"), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertTrue(spans.isNotEmpty(), "$name: the chosen span chip isn't checked for gold")
+        assertTrue(spans.none { it.config[os.meka.android.ask.LitGoldKey] }, "$name: the chosen span chip is brass")
+        }
+        if (funChip) {
+            val chip = compose.onAllNodesWithTag("money-fun-chip-60", useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+                ?: fail("$name: no £60 chip")
+            if (chip.config.getOrNull(os.meka.android.ask.LitGoldKey) != false) fail("$name: the chosen £60 chip is brass")
+        }
+    }
+
+    private fun hasTestTagPrefix(prefix: String) = SemanticsMatcher("tag starts with $prefix") {
+        it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith(prefix) == true
     }
 
     private fun until(core: MekaCore, check: () -> Boolean) {
@@ -404,6 +427,7 @@ class MoneyPlanMoreScreensTest {
         scrollTo("money-challenge-tiles")
         assertPlanOneGold(core, name)
         assertWeekDotsRead(core, name)
+        assertChosenChipsNotGold(name, span = false, funChip = true)
         ScreenShots.reshootAfterHand(compose, "money", name)
     }
 }

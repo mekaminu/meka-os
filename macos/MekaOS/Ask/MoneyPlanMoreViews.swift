@@ -97,7 +97,8 @@ struct MoneyForecastTilesView: View {
                         Text("\(n) months").font(MekaType.caption)
                             .foregroundStyle(on ? palette.textPrimary : palette.textSecondary)
                             .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                            .background(on ? palette.accent.opacity(0.18) : Color.clear, in: Capsule())
+                            // Week 10 A9 (g06 2): the chosen span is a quiet strong-ink tint, not brass (MoneyPlanChipGold).
+                            .background(on ? planChipFill(MoneyPlanChipGold.shared.SPAN_CHIP_IS_GOLD, palette) : Color.clear, in: Capsule())
                             .contentShape(Capsule())
                     }
                     .buttonStyle(MekaPressStyle())
@@ -295,7 +296,7 @@ struct MoneyChallengeTilesView: View {
                         Text(c.label).font(MekaType.caption)
                             .foregroundStyle(c.chosen ? palette.textPrimary : palette.textSecondary)
                             .frame(maxWidth: .infinity).padding(.vertical, MekaSpace.xxs)
-                            .background(c.chosen ? palette.accent.opacity(0.18) : palette.background, in: Capsule())
+                            .background(c.chosen ? planChipFill(MoneyPlanChipGold.shared.FUN_CHIP_IS_GOLD, palette) : palette.background, in: Capsule())
                             .contentShape(Capsule())
                     }
                     .buttonStyle(MekaPressStyle())
@@ -393,3 +394,8 @@ struct MoneyAbroadTilesView: View {
 /// Walk-through 2026-12-06 A15: Plan's charts and tiles in the page's ink (core MoneyPlanChartGold): gold only if its
 /// rule says so, else the strong ink, so Plan's lead button is its one gold.
 func planInk(_ gold: Bool, _ palette: MekaPalette) -> Color { gold ? palette.accent : palette.textPrimary }
+
+/// Week 10 A9 (g06 2): a chosen Plan chip's fill, a quiet strong-ink tint (brass only if its rule says gold).
+func planChipFill(_ gold: Bool, _ palette: MekaPalette) -> Color {
+    gold ? palette.accent.opacity(0.18) : palette.textPrimary.opacity(Double(MoneyPlanChipGold.shared.CHOSEN_TINT_ALPHA))
+}

@@ -6363,5 +6363,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(r.lead(save: true, clear: true), r.LEAD_SAVE)
         XCTAssertEqual(r.lead(save: false, clear: true), r.LEAD_CLEAR)
         XCTAssertEqual(r.lead(save: false, clear: false), r.LEAD_COUNT)
+        // Week 10 A9 (g06 2): the forecast's chosen span and fun money's chosen amount are never brass beside the lead.
+        XCTAssertFalse(MoneyPlanChipGold.shared.SPAN_CHIP_IS_GOLD || MoneyPlanChipGold.shared.FUN_CHIP_IS_GOLD)
+        XCTAssertEqual(MoneyPlanChipGold.shared.chipInk(chosen: true), PageInk.strong)
+        XCTAssertEqual(MoneyPlanChipGold.shared.goldBesideLead(spanChosen: true, funChosen: true), 0)
     }
 }
