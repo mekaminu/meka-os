@@ -39,6 +39,7 @@ import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.UndoPill
+import os.meka.core.domain.ReadingPeopleGold
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -124,7 +125,9 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                                 Text(LoneWordGlue.saidKept(it), style = MekaType.caption, color = saidColor,
                                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
                                 lastAdded?.let { (kind, id) ->
-                                    UndoPill {
+                                    // Week 10 A9 (g22 2): Undo is the strong ink, so + Add stays the one gold thing.
+                                    UndoPill(Modifier.semantics { litGold = ReadingPeopleGold.UNDO_IS_GOLD },
+                                        ink = if (ReadingPeopleGold.UNDO_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) {
                                         haptics.tick()
                                         scope.launch {
                                             runCatching {

@@ -440,6 +440,11 @@ class LifePlacesScreensTest {
         ScreenShots.assertNotDrawn(compose, name, core.peopleView.value.summary, "the tiles' numbers said again under the header")
         val undo = hasText("Undo") and hasClickAction()
         if (!shows(undo)) fail("$name: the added promise has no Undo")
+        // Week 10 A9 (g22 2): + Add is the one gold thing; the added line's Undo is the strong ink.
+        if (compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()) fail("$name: the added line's Undo doesn't say it isn't gold")
+        if (compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()) fail("$name: the added line's Undo is gold beside + Add")
         tap(p, name, "Undo", undo)
         until { core.listsView.value.promised.none { it.title == "Lend the ladder" } }
         if (core.listsView.value.promised.any { it.title == "Lend the ladder" }) fail("$name: Undo left Jordan's promise")

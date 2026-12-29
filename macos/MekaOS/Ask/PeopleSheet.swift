@@ -138,8 +138,9 @@ struct PeopleSheet: View {
                 HStack(spacing: MekaSpace.xs) {
                     Text(LoneWordGlue.shared.saidKept(line: said)).font(MekaType.caption).foregroundStyle(refused ? palette.accent : palette.textSecondary)
                     if let added = lastAdded, !refused {
+                        // Week 10 A9 (g22 2): Undo is the strong ink, so + Add stays the one gold thing.
                         Button("Undo") { undoAdded(added.kind, added.id) }
-                            .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                            .mekaSlimPill(ReadingPeopleGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

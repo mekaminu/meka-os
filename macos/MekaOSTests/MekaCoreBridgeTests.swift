@@ -6261,6 +6261,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(AskSearchGold.shared.tabInk(chosen: true), PageInk.strong)
         XCTAssertEqual(AskSearchGold.shared.strongTabs(chosen: AskTab.life), 1)
         XCTAssertEqual(AskSearchGold.shared.goldWhileSearching(seeAll: true), 1)
+        // Week 10 A9 slice 15 (g22 2): Reading's and People's Undo is the strong ink, so + Add is the one gold after an add.
+        XCTAssertFalse(ReadingPeopleGold.shared.UNDO_IS_GOLD)
+        XCTAssertEqual(ReadingPeopleGold.shared.goldAfterAdd(undoShown: true), 1)
         let pageLead = NeedsYouPageGold.shared.lead(decideLeads: false, fyiLeads: true, mailLeads: true)
         XCTAssertTrue(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .fyi))
         XCTAssertFalse(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .mail))

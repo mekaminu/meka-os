@@ -49,6 +49,7 @@ import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
 import os.meka.android.designsystem.SmallPill
 import os.meka.android.designsystem.UndoPill
+import os.meka.core.domain.ReadingPeopleGold
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -271,7 +272,9 @@ private fun SaidLine(said: ReadingSaid?, color: Color, onUndo: (String) -> Unit)
             // Only the line being shown offers Undo: the one fading out (a command earlier) can't be tapped or found,
             // so a quick Undo always takes back the latest command, never the one before it.
             s.undo?.takeIf { s == said }?.let { token ->
-                UndoPill(spoken = "Undo: ${s.line}") { haptics.tick(); onUndo(token) }
+                // Week 10 A9 (g22 2): Undo is the strong ink, so + Add stays the page's one gold thing (ReadingPeopleGold).
+                UndoPill(Modifier.semantics { litGold = ReadingPeopleGold.UNDO_IS_GOLD }, "Undo: ${s.line}",
+                    if (ReadingPeopleGold.UNDO_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) { haptics.tick(); onUndo(token) }
             }
         }
     }

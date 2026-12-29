@@ -809,6 +809,10 @@ class PlansPlacesScreensTest {
             if (!shows(m)) fail("$name: \"$line\" didn't offer Undo")
             if (compose.onAllNodes(hasContentDescription("Undo:", substring = true)).fetchSemanticsNodes().size != 1)
                 fail("$name: more than one Undo showed after \"$line\"")
+            // Week 10 A9 (g22 2): the Undo is the strong ink, so + Add stays the page's one gold thing.
+            val gold = compose.onAllNodes(hasContentDescription("Undo:", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                .mapNotNull { it.config.getOrNull(os.meka.android.ask.LitGoldKey) }
+            if (gold != listOf(false)) fail("$name: the Undo after \"$line\" should be the strong ink ($gold)")
             tap(p, name, "Undo", m)
         }
         fun progressOf() = v().onTheGo.firstOrNull { it.id == book.id }?.progress

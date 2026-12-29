@@ -270,7 +270,8 @@ struct ReadingSheet: View {
                         said = CoreModel.ReadingSaidLine(line: ok ? "Taken back" : "Too late to undo · change it by hand", refused: !ok, undo: nil)
                     }
                 }
-                .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                // Week 10 A9 (g22 2): Undo is the strong ink, so + Add stays the page's one gold thing.
+                .mekaSlimPill(ReadingPeopleGold.shared.UNDO_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
             }
         }
         .contentTransition(.opacity)
