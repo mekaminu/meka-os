@@ -173,8 +173,8 @@ object CommuteRules {
     fun label(min: Int): String = AlarmRules.duration(min)
 
     /**
-     * Work mode's line: "About 1 h 20 each way · change it below" (the default), "1 h 20 each way", or
-     * "1 h 20 there · 1 h 10 home".
+     * The commute in one line: "About 1 h 20 each way · change it below" (the default), "1 h 20 each way", or
+     * "1 h 20 there · 1 h 10 home". Not on Work mode since week 10 A11 (its rows say it).
      */
     fun summary(s: CommuteSetting): String = when {
         !s.chosen -> "About ${label(s.toWorkMin)} each way · change it below"
@@ -207,6 +207,14 @@ object CommuteRules {
 
     /** A32: the Mac's button beside the pickers while the times are the guess (its pickers show the guess already). */
     const val KEEP_GUESS = "Keep these times"
+
+    /**
+     * Found and fixing week 10, A11 (g15 3): Work mode's Commute has no line over its rows or pickers ([summary] said
+     * them again). The Mac's pickers can't show "Not set", so while they show the guess this caption says so, beside
+     * [KEEP_GUESS]; once he has set his times there is no caption.
+     */
+    const val MAC_GUESS_HINT = "Not set yet · the pickers show Navilife's guess"
+    fun macLine(s: CommuteSetting): String? = if (s.chosen) null else MAC_GUESS_HINT
 
     /** An office day: a work day that isn't from home or on a trip ([WorkHours.atOffice]). */
     fun officeDay(work: WorkHours, epochDay: Long): Boolean = work.atOffice(epochDay)

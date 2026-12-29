@@ -2,7 +2,7 @@ package os.meka.core.domain
 
 /**
  * Work mode → Commute as rows opening sheets (walk-through week 5, A17: no open chip rows on a page). The usual commute's
- * To work and Home chip rows are each one card row saying the time in use ("To work" · "1 h 20" ›, "About 1 h 20" while
+ * To work and Home chip rows are each one card row saying the time in use ("To work" · "1 h 20" ›, "Not set" while
  * it is Navilife's guess) opening a sheet of the times ([CommuteRules.choices]), the one in use lit, each saying what it
  * does to the morning or the evening. Just one day's row of day chips is one row ("Just one day" · "Choose a day")
  * opening a sheet of the coming office days, and the chosen day's two rows open the same time sheets for that day.
@@ -24,13 +24,22 @@ object CommuteChoiceRules {
     const val GUESS_LINE = "Navilife's guess, in use now · pick it to keep it"
     const val DAY_NOTE = "Only that day changes; the next day goes back to the usual."
 
-    /** The usual commute's row for one direction: "To work" · "1 h 20", "About 1 h 20" while it is the guess. */
+    /**
+     * Found and fixing week 10, A11 (g15 3): while nothing is set the row says [NOT_SET], not a made-up "About 1 h 20"
+     * as if it were his; the sheet still lights the guess in use and says so ([GUESS_LINE]).
+     */
+    const val NOT_SET = "Not set"
+
+    /** The usual commute's row for one direction: "To work" · "1 h 20", or [NOT_SET] while it is Navilife's guess. */
     fun row(s: CommuteSetting, toWork: Boolean): NotifyChoiceRow {
         val title = if (toWork) TO_WORK else HOME
         val min = if (toWork) s.toWorkMin else s.homeMin
-        val value = if (s.chosen) CommuteRules.label(min) else "About ${CommuteRules.label(min)}"
-        val guess = if (s.chosen) "" else ", ${CommuteRules.GUESS_SPOKEN.substringBefore(',')}"
-        return NotifyChoiceRow(title, value, "Commute ${title.lowercase()}, $value$guess. Opens the choices")
+        if (!s.chosen) {
+            return NotifyChoiceRow(title, NOT_SET,
+                "Commute ${title.lowercase()}, ${NOT_SET.lowercase()}, Navilife counts ${CommuteRules.label(min)} until you pick. Opens the choices")
+        }
+        val value = CommuteRules.label(min)
+        return NotifyChoiceRow(title, value, "Commute ${title.lowercase()}, $value. Opens the choices")
     }
 
     /** The usual commute's sheet for one direction: every time on offer, the one in use lit (the guess too). */

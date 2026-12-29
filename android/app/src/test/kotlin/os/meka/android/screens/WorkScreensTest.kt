@@ -246,11 +246,19 @@ class WorkScreensTest {
         val rightGap = screen.right - pane.right
         if (kotlin.math.abs(leftGap - rightGap) > density * 2) fail("$name: Work mode's column isn't centred (${leftGap / density} dp left, ${rightGap / density} dp right)")
         // Walk-through week 5, A17: the commute's directions are card rows saying the time in use ("To work" · "1 h 20",
-        // "About 1 h 20" while it's the guess), not chip rows (A32's "one lit" now lives in the sheet, CommuteChoicesTest).
+        // "Not set" while it's the guess), not chip rows (A32's "one lit" now lives in the sheet, CommuteChoicesTest).
         val c = w.commute
         for (toWork in listOf(true, false)) {
             val r = CommuteChoiceRules.row(c, toWork)
             if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: no commute \"${r.title}\" row saying ${r.value}")
+        }
+        // Found and fixing week 10, A11 (g15 3): no line over the rows saying their times again, and no made-up
+        // "About 1 h 20" as a value while nothing is set.
+        if (compose.onAllNodes(hasText(os.meka.core.domain.CommuteRules.summary(c)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: Commute still has a line over its rows (\"${os.meka.core.domain.CommuteRules.summary(c)}\")")
+        }
+        if (compose.onAllNodes(hasText("About ${os.meka.core.domain.CommuteRules.label(c.toWorkMin)}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+            fail("$name: Commute shows a made-up \"About ${os.meka.core.domain.CommuteRules.label(c.toWorkMin)}\" as a value")
         }
         if (compose.onAllNodes(hasContentDescription("Commute to work:", substring = true)).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: the commute still has a chip row")

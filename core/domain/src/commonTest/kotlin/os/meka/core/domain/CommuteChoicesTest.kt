@@ -16,8 +16,16 @@ class CommuteChoicesTest {
         assertEquals(NotifyChoiceRow("To work", "1 h 15", "Commute to work, 1 h 15. Opens the choices"), CommuteChoiceRules.row(own, true))
         assertEquals("1 h 30", CommuteChoiceRules.row(own, false).value)
         val g = CommuteChoiceRules.row(guess, true)
-        assertEquals("About 1 h 20", g.value)
-        assertTrue("Navilife's guess" in g.spoken, g.spoken)
+        // Week 10, A11 (g15 3): not a made-up "About 1 h 20" as a value; the spoken row still says what counts.
+        assertEquals(CommuteChoiceRules.NOT_SET, g.value)
+        assertEquals("Commute to work, not set, Navilife counts 1 h 20 until you pick. Opens the choices", g.spoken)
+        assertTrue(CommuteChoiceRules.row(guess, false).value == "Not set")
+    }
+
+    @Test
+    fun theMacSaysNotSetOnlyWhileItsPickersShowTheGuess() {
+        assertEquals(CommuteRules.MAC_GUESS_HINT, CommuteRules.macLine(guess))
+        assertEquals(null, CommuteRules.macLine(own))
     }
 
     @Test

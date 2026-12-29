@@ -221,9 +221,13 @@ struct WorkSheet: View {
                 }
             }
             .padding(.top, MekaSpace.m)
-            Text(rules.summary(s: setting))
-                .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-                .contentTransition(.opacity)
+            // Found and fixing week 10, A11 (g15 3): no line over the pickers saying their times again; only while they
+            // show Navilife's guess does a caption say so (beside Keep these times).
+            if let hint = rules.macLine(s: setting) {
+                Text(hint)
+                    .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                    .transition(.opacity)
+            }
             HStack(spacing: MekaSpace.xs) {
                 Picker("To work", selection: Binding(get: { toWork }, set: { model.setCommute(toWorkMin: $0, homeMin: home) })) {
                     ForEach(rules.choices(current: Int32(toWork)).map { Int($0.int32Value) }, id: \.self) { m in

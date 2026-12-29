@@ -48,10 +48,10 @@ private enum class CommuteSheet { TO_WORK, HOME, DAY, DAY_TO_WORK, DAY_HOME }
  * home), default about 1 h 20 until set. Synced, so the Mac shows the same. Counted on office days only; the wake
  * alarm uses it.
  *
- * Walk-through week 5, A17: each direction is one card row saying the time in use ("To work" · "1 h 20" ›, "About 1 h 20"
+ * Walk-through week 5, A17: each direction is one card row saying the time in use ("To work" · "1 h 20" ›, "Not set"
  * while it's Navilife's guess) opening a sheet of the times, the one in use lit, each saying what it does
  * ([CommuteChoiceRules]); picking the lit guess keeps it as his own. Motion: the sheet rises (reduced motion: a
- * cross-fade), a choice gives a tick haptic, the line cross-fades.
+ * cross-fade), a choice gives a tick haptic. Week 10 A11: no summary line over the rows.
  */
 @Composable
 fun CommuteSection(
@@ -62,12 +62,10 @@ fun CommuteSection(
     onClearDay: (epochDay: Long) -> Unit,
     onSet: (toWork: Int, home: Int) -> Unit,
 ) {
-    val reduced = Meka.reducedMotion
     var sheet by remember { mutableStateOf<CommuteSheet?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Crossfade(CommuteRules.summary(commute), animationSpec = MekaMotion.appear(reduced), label = "commute-line") { line ->
-            Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-        }
+        // Found and fixing week 10, A11 (g15 3): no line over the two rows saying their times again; while nothing is
+        // set the rows say "Not set" (their sheets light the guess in use).
         NotifyChoiceRowView(CommuteChoiceRules.row(commute, true), Modifier.testTag(COMMUTE_TO_WORK_TAG)) { sheet = CommuteSheet.TO_WORK }
         NotifyChoiceRowView(CommuteChoiceRules.row(commute, false), Modifier.testTag(COMMUTE_HOME_TAG)) { sheet = CommuteSheet.HOME }
         if (days.isNotEmpty()) OneDay(days, onSetDay, onClearDay)

@@ -383,6 +383,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(rules.lit(s: CommuteSetting.companion.DEFAULT, toWork: true, min: 80))
         XCTAssertFalse(rules.lit(s: CommuteSetting.companion.DEFAULT, toWork: false, min: 60))
         XCTAssertEqual(rules.KEEP_GUESS, "Keep these times")
+        // Week 10, A11: no line over the pickers once set; while they show the guess a caption says so.
+        XCTAssertEqual(rules.macLine(s: CommuteSetting.companion.DEFAULT), rules.MAC_GUESS_HINT)
         // Found and fixing week 9, A12: the Commute label's ⓘ carries the door-to-door lead and the one-day change.
         XCTAssertEqual(rules.infoLines().first, rules.INFO_LEAD)
         XCTAssertEqual(rules.infoLines().last, rules.ONE_DAY_NOTE)
@@ -392,6 +394,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(core.workMode.value.commute.toWorkMin, 90)
         XCTAssertTrue(core.workMode.value.commute.chosen)
         XCTAssertEqual(rules.summary(s: core.workMode.value.commute), "1 h 30 there · 1 h 10 home")
+        XCTAssertNil(rules.macLine(s: core.workMode.value.commute))
         XCTAssertEqual(rules.choices(current: 75).map { Int($0.int32Value) }, [45, 60, 70, 75, 80, 90, 100, 120])
         XCTAssertEqual(rules.label(min: 80), "1 h 20")
         // Slice 2: Today's commute rows and the Calendar's line.
