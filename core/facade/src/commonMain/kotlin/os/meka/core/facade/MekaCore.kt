@@ -6973,6 +6973,14 @@ class MekaCore(
         // One commit (Goals.addHabitToList): the view never shows the habit before its Avoid, list or reminder.
         goals.addHabitToList(title, avoid, list, perWeek, remindAt)
     }
+    /**
+     * Goals with habits, slice 1: a habit made towards [goalId] in its [list], as Do or [avoid], [perWeek] days a week,
+     * in one commit, so no view shows it before it belongs to the goal (the goal's "+ Habit towards this" and Plan my
+     * goals add through it). Returns its id.
+     */
+    suspend fun addHabitTowards(goalId: String, title: String, avoid: Boolean, list: String, perWeek: Int): String = onCore {
+        goals.addHabitToList(title, avoid, list, perWeek, remindAt = null, goalId = goalId)
+    }
     /** The circle on the Habits screen: [day] (one of the last seven) marked done, missed or clear. */
     suspend fun setHabitMark(id: String, day: Long, mark: os.meka.core.domain.HabitMark) = onCore { goals.setHabitMark(id, day, mark) }
     suspend fun setHabitAvoid(id: String, avoid: Boolean) = onCore { goals.setHabitAvoid(id, avoid) }

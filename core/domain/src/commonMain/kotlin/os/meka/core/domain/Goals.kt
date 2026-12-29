@@ -572,11 +572,16 @@ class Goals(
      * so no view ever shows it half made (a Do habit that turns Avoid a moment later: the flaky HabitsScreensTest, ci run
      * 43523059596, read the habit between the add and the Avoid) and another device never syncs the half-made one.
      * Morning, All day or Night time set its part of the day; any other name is his own list (All day's part of the day).
+     * [goalId] puts it towards a goal in the same commit (goals with habits, slice 1: "+ Habit towards this" and Plan my
+     * goals never show a habit that belongs to a goal without it).
      */
-    fun addHabitToList(title: String, avoid: Boolean, list: String, perWeek: Int = 7, remindAt: Int? = null): String {
+    fun addHabitToList(
+        title: String, avoid: Boolean, list: String, perWeek: Int = 7, remindAt: Int? = null, goalId: String? = null,
+    ): String {
         val t = cleanTitle(title, "Name the habit")
         checkTarget(perWeek)
         if (remindAt != null && remindAt !in 0 until 24 * 60) throw ValidationException("Pick a time of day")
+        goalId?.let(::requireGoal)
         val name = HabitBoardRules.cleanList(list) ?: HabitBoardRules.ALL_DAY
         val timing = HabitBoardRules.timingOf(name) ?: HabitTiming.ANYTIME
         val id = ids()
@@ -594,6 +599,7 @@ class Goals(
         if (avoid) fields[HabitFields.KIND] = HabitBoardRules.AVOID.fv()
         if (HabitBoardRules.timingOf(name) == null) fields[HabitFields.LIST] = name.fv()
         remindAt?.let { fields[HabitFields.REMIND_AT] = it.fv() }
+        goalId?.let { fields[ActionableFields.GOAL_ID] = it.fv() }
         replica.commitLocal(EntityTypes.HABIT, id, fields)
         return id
     }
