@@ -292,9 +292,12 @@ class AdminPlacesScreensTest {
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
                 // Week 10 A10 (g21 7): "None · weekly yet" over an empty Every week card; a tile that says none has no
                 // empty card under it.
-                page.cards.filter { it.rows.isEmpty() && it.key != SchoolPageRules.COUNCIL }.forEach { fail("$name: the ${it.title} card is empty under its tile") }
+                // The Dates card stays while the middle number counts office days to cover: then no tile says "no dates".
+                val datesSaid = v.toCover == 0
+                page.cards.filter { it.rows.isEmpty() && it.key != SchoolPageRules.COUNCIL && (it.key != SchoolPageRules.DATES || datesSaid) }
+                    .forEach { fail("$name: the ${it.title} card is empty under its tile") }
                 ScreenShots.texts(compose).map { DateGlue.plain(it) }.let { drawn ->
-                    listOf(SchoolPageRules.WEEKLY_EMPTY, SchoolPageRules.DATES_EMPTY, SchoolPageRules.OFF_EMPTY).forEach { w ->
+                    listOfNotNull(SchoolPageRules.WEEKLY_EMPTY, SchoolPageRules.DATES_EMPTY.takeIf { datesSaid }, SchoolPageRules.OFF_EMPTY).forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" under a tile that says it already")
                     }
                 }
