@@ -323,6 +323,9 @@ class PlansPlacesScreensTest {
                 ScreenShots.assertNoLoneWords(compose, name, listOf(os.meka.core.domain.BinsPageRules.remindRowDrawn()))
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
                 page.cards.firstOrNull()?.rows?.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                // Found and fixing week 10, A10 (g25 6): under "No / one-offs to come" there's no One-offs card saying
+                // only what to tap.
+                if (v.oneOffs.isEmpty()) ScreenShots.assertNotDrawn(compose, name, BinsPageRules.ONE_OFFS_EMPTY, "an empty One-offs card under the tile saying none")
                 if (fill == Fill.EMPTY) {
                     // Walk-through 2026-11-22 A15: said once, with one button; no "Nothing / to put out yet" or
                     // "0 bins on your list" tiles, no Your bins or One-offs card naming "+ Add", no Reminder and dates card.

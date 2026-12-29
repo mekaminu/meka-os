@@ -4842,6 +4842,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(BinsPageRules.shared.blank(view: BinsView.companion.EMPTY))
         XCTAssertEqual(BinsPageRules.shared.ADD_FIRST, "Add a bin")
         XCTAssertEqual(BinsPageRules.shared.page(view: BinsView.companion.EMPTY, today: sat).tileCount, 0)
+        // Found and fixing week 10, A10 (g25 6): a card whose tile says none is left out on the Mac too.
+        XCTAssertTrue(BinsPageRules.shared.cardLeftOut(view: BinsView.companion.EMPTY, card: BinsPageRules.shared.ONE_OFFS))
+        XCTAssertFalse(BinsPageRules.shared.cardLeftOut(view: BinsView.companion.EMPTY, card: BinsPageRules.shared.SETTINGS))
         let core = MacCoreFactory.shared.create(
             householdId: "test", deviceId: "mactest", syncUrl: nil, deviceSecret: nil,
             databaseKeyHex: nil, encrypted: false,

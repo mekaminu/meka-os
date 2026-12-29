@@ -130,8 +130,26 @@ class BinsPageTest {
         assertEquals(3, q.tileCount)
         assertTrue(q.tiles.all(LifePageRules::readsWhole))
         assertEquals(PageTile("No", "one-offs to come", false), q.tileAt(2))
-        assertTrue(q.cardAt(1).rows.isEmpty() && q.cardAt(1).empty != null)
+        // Found and fixing week 10, A10 (g25 6): no One-offs card under "No / one-offs to come"; Reminder and dates follows Your bins.
+        assertEquals(listOf(BinsPageRules.YOURS, BinsPageRules.SETTINGS), q.cards.map { it.title })
+        assertTrue(BinsPageRules.cardLeftOut(one, BinsPageRules.ONE_OFFS))
+        assertFalse(BinsPageRules.cardLeftOut(one, BinsPageRules.YOURS))
         assertTrue(q.tiles.none { it.number.trim() == "—" || it.number.isBlank() })
+    }
+
+    @Test
+    fun aCardWhoseTileSaysNoneIsLeftOut() {
+        // Found and fixing week 10, A10 (g25 6): with a one-off, its card is back and counts the tile.
+        val black = bin("Black bin", 2, 1, d(10, 13), listOf(BinMove("m1", "Black bin", d(10, 20), null)))
+        val p = BinsPageRules.page(view(mon, black), mon)
+        assertEquals(listOf(BinsPageRules.YOURS, BinsPageRules.ONE_OFFS, BinsPageRules.SETTINGS), p.cards.map { it.title })
+        // The council's calendar in use with no bin typed: "0 / bins on your list" has no empty Your bins under it.
+        val council = BinsView.EMPTY.copy(councilLine = "Council dates · read Mon 2 Nov · to Fri 5 Feb")
+        val c = BinsPageRules.page(council, mon)
+        assertEquals(PageTile("0", "bins on your list", false), c.tileAt(1))
+        assertEquals(listOf(BinsPageRules.SETTINGS), c.cards.map { it.title })
+        assertTrue(c.cards.none { card -> card.rows.isEmpty() })
+        assertFalse(BinsPageRules.cardLeftOut(council, BinsPageRules.SETTINGS))
     }
 
     @Test

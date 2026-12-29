@@ -130,6 +130,18 @@ object BinsPageRules {
     /** Brass: the collection is today or tomorrow (out tonight). */
     private fun soon(day: Long?, today: Long): Boolean = day != null && day - today in 0..1
 
+    /**
+     * Found and fixing week 10, A10 (g25 6): the "No / one-offs to come" tile sat over a One-offs card holding only
+     * "Tap + Add and pick “A one-off”". A card whose tile already says there's none is left out, so it's said once and
+     * + Add (A bin · A one-off) is the way in, as Trips' Booked and School's Every week. The same for Your bins under
+     * "0 / bins on your list" (one-offs or the council's calendar with no bin typed). Reminder and dates always stays.
+     */
+    fun cardLeftOut(view: BinsView, card: String): Boolean = when (card) {
+        YOURS -> view.rows.isEmpty()
+        ONE_OFFS -> view.oneOffs.isEmpty()
+        else -> false
+    }
+
     fun page(view: BinsView, today: Long): LifePageView {
         if (blank(view)) return LifePageView(TITLE, info(view), emptyList(), emptyList(), ADD_TITLE, addChoices(view))
         val dated = view.rows.filter { it.nextDay != null }
@@ -161,12 +173,12 @@ object BinsPageRules {
         return LifePageView(
             TITLE, info(view),
             listOf(nextTile, countTile, oneOffTile),
-            listOf(
+            buildList {
                 // Week 9, A9 (g21 14): "3 / bins on your list" and "2 / one-offs to come" count these cards; no pill again.
-                LifePageRules.card(YOURS, YOURS, yours, empty = YOURS_EMPTY, tileCounts = true),
-                LifePageRules.card(ONE_OFFS, ONE_OFFS, oneOffs, empty = ONE_OFFS_EMPTY, tileCounts = true),
-                LifePageRules.settings(SETTINGS, SETTINGS, settings),
-            ),
+                if (!cardLeftOut(view, YOURS)) add(LifePageRules.card(YOURS, YOURS, yours, empty = YOURS_EMPTY, tileCounts = true))
+                if (!cardLeftOut(view, ONE_OFFS)) add(LifePageRules.card(ONE_OFFS, ONE_OFFS, oneOffs, empty = ONE_OFFS_EMPTY, tileCounts = true))
+                add(LifePageRules.settings(SETTINGS, SETTINGS, settings))
+            },
             ADD_TITLE, addChoices(view),
         )
     }
