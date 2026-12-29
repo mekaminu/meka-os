@@ -98,7 +98,7 @@ import os.meka.android.designsystem.LocalPlaceTitleKey
 import os.meka.android.designsystem.sharedPlace
 import os.meka.android.ask.AddChoiceRows
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
-import os.meka.android.ask.LifeEmptyNote
+import os.meka.android.ask.LifeEmptyCard
 import os.meka.android.ask.LifeNumberTiles
 import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.LifeSheet
@@ -189,14 +189,17 @@ fun ListsRoute(core: MekaCore, initialTab: ListTab? = null) {
             LifePageHeader(
                 page.title, page.info, infoOpen,
                 titleModifier = Modifier.sharedPlace(LocalPlaceTitleKey.current).appear(rememberAppearance(0)),
+                emptyCardAdds = ListsPageRules.showsBlankCard(view),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = { haptics.tick(); addOpen = true },
             )
         }
         // Walk-through 2026-12-27 A10 (g13 6): every list empty is one raised card under the header, not a line over
-        // five tabs with nothing under the lit one; + Add above stays the one gold thing.
+        // five tabs with nothing under the lit one. Its one gold button opens + Add's choices; + Add steps back beside it.
         if (ListsPageRules.showsBlankCard(view)) item(key = "blank") {
-            LifeEmptyNote(ListsPageRules.BLANK_TITLE, ListsPageRules.BLANK_HOW, Modifier.animateItem().appear(rememberAppearance(1)))
+            LifeEmptyCard(ListsPageRules.BLANK_CARD_LINE, ListsPageRules.ADD_FIRST, Modifier.animateItem().appear(rememberAppearance(1))) {
+                haptics.tick(); addChosen = null; addOpen = true
+            }
         }
         ListsPageRules.summaryShown(view)?.let { summary -> item(key = "due") {
             Text(

@@ -50,7 +50,7 @@ struct ListsScreen: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: MekaSpace.xs) {
                 if let page = model.listsPage() {
-                    LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                    LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: isBlank) {
                         MekaHaptics.tick()
                         withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle() }
                     }
@@ -58,9 +58,12 @@ struct ListsScreen: View {
                     if adding { addForm(page) }
                     if isBlank {
                         // Walk-through 2026-12-27 A10 (g13 6): every list empty is one raised card under the header, not
-                        // a line over the tabs with nothing under the chosen one; + Add above stays the one gold thing.
-                        LifeEmptyNote(line: ListsPageRules.shared.BLANK_TITLE, how: ListsPageRules.shared.BLANK_HOW, palette: palette)
-                            .staggeredAppear(1)
+                        // a line over the tabs with nothing under the chosen one. Its button opens + Add's choices; + Add steps back.
+                        LifeEmptyCard(line: ListsPageRules.shared.BLANK_CARD_LINE, button: ListsPageRules.shared.ADD_FIRST, palette: palette) {
+                            MekaHaptics.tick()
+                            withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true }
+                        }
+                        .staggeredAppear(1)
                     } else {
                         Text(model.lists.flatMap { ListsPageRules.shared.summaryShown(view: $0) } ?? ListsPageRules.shared.NOTHING_DUE)
                             .font(MekaType.itemMeta)

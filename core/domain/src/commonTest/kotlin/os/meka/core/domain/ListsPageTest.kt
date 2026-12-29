@@ -52,8 +52,10 @@ class ListsPageTest {
         assertTrue(ListsPageRules.showsBlankCard(v))
         assertFalse(ListsPageRules.showsTabs(v))
         assertEquals(null, ListsPageRules.summaryShown(v))
-        assertTrue(ListsPageRules.BLANK_HOW.contains("+ Add"))
-        assertFalse(ListsPageRules.BLANK_HOW.contains(ListsPageRules.BLANK_TITLE))
+        assertTrue(ListsPageRules.BLANK_CARD_LINE.startsWith("Nothing on your lists yet."))
+        assertEquals("Add to a list", ListsPageRules.ADD_FIRST)
+        // The card's button is the page's one add: + Add steps back beside it.
+        assertFalse(LifePageRules.addShown(ListsPageRules.showsBlankCard(v)))
         // Anything on any list brings the line and the tabs back, and the card goes.
         val one = view(shopping = shop("Milk"))
         assertFalse(ListsPageRules.showsBlankCard(one))

@@ -6399,7 +6399,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(rules.showsBlankCard(view: blank))
         XCTAssertFalse(rules.showsTabs(view: blank))
         XCTAssertNil(rules.summaryShown(view: blank))
-        XCTAssertEqual(rules.BLANK_TITLE, "Nothing on your lists yet")
-        XCTAssertTrue(rules.BLANK_HOW.contains("+ Add"))
+        XCTAssertEqual(rules.ADD_FIRST, "Add to a list")
+        XCTAssertFalse(LifePageRules.shared.addShown(emptyCardAdds: rules.showsBlankCard(view: blank)))
     }
 }

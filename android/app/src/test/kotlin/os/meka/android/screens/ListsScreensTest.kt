@@ -156,8 +156,8 @@ class ListsScreensTest {
             // "None" tiles, no tab instruction, no "Nothing to chase" under it.
             fill == Fill.EMPTY -> {
                 // Week 10 A10 (g13 6): one raised card says it and how to start, with no tab row over nothing.
-                ScreenShots.assertShows(compose, name, ListsPageRules.BLANK_TITLE)
-                ScreenShots.assertShows(compose, name, ListsPageRules.BLANK_HOW)
+                ScreenShots.assertShows(compose, name, ListsPageRules.BLANK_CARD_LINE)
+                ScreenShots.assertShows(compose, name, ListsPageRules.ADD_FIRST)
                 val card = compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
                 if (card != 1) fail("$name: $card blank-page cards, not one")
                 val tabs = compose.onAllNodes(hasTestTag(LIST_TAB_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
@@ -513,9 +513,9 @@ class ListsScreensTest {
      */
     private fun assertOneGold(name: String, blank: Boolean = false) {
         val adds = compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
-        if (adds != 1) fail("$name: $adds gold + Add")
+        // A blank page's one gold is its card's Add to a list (week 10 A10): + Add steps back beside it.
+        if (adds != (if (blank) 0 else 1)) fail("$name: $adds gold + Add")
         ScreenShots.assertOneGoldAdd(compose, name)
-        // The due line and the five tabs at least (a blank page has neither: its card has nothing to tap).
         if (blank) return
         if (marked(false).size < ListTab.entries.size + 1) fail("$name: only ${marked(false).size} things on Lists checked for gold")
     }
