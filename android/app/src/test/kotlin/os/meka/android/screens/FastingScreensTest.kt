@@ -287,9 +287,9 @@ class FastingScreensTest {
     private fun tap(text: String) {
         val nodes = compose.onAllNodes(hasText(text), useUnmergedTree = false)
         // ci run 51259552898: after a fast is discarded on the core's thread, More options can come back a few frames
-        // late; wait for the words in real time (up to 3 s) before failing, as awaitCore does.
+        // late; wait for the words in real time (up to 8 s on a busy runner, ci run 52541047303) before failing.
         var waited = 0
-        while (nodes.fetchSemanticsNodes().isEmpty() && waited < 3_000) {
+        while (nodes.fetchSemanticsNodes().isEmpty() && waited < 8_000) {
             Thread.sleep(20)
             waited += 20
             compose.mainClock.advanceTimeBy(16)
@@ -356,7 +356,9 @@ class FastingScreensTest {
         if (cur.extended || cur.targetHours != 16) fail("a fast started earlier isn't on the plan's goal")
         if (shown(LoneWordGlue.kept(FastingChoiceRules.EARLIER_NOTE))) fail("the Started earlier sheet stayed open")
         runBlocking { core.discardFast() }
-        settle()
+        // ci run 52541047303: More options was still missing 3 s after the discard; wait for the core's view to drop
+        // the fast first, then for the words.
+        awaitCore("Discard the fast") { core.fastingView.value.current == null }
         tap(FastingScreenRules.MORE_OPTIONS)
         tap(FastingChoiceRules.LONGER_HEAD)
         compose.onNodeWithTag(NOTIFY_CHOICE_SHEET_TAG).assertExists()
