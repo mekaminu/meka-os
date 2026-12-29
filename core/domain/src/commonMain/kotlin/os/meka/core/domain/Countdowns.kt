@@ -102,7 +102,12 @@ data class CountdownsView(
     companion object { val EMPTY = CountdownsView(null, emptyList(), sleeps = false, heroOnToday = false, hiddenCount = 0, tileLine = null) }
 }
 
-data class CountdownAdded(val line: String, val refused: Boolean)
+/**
+ * [line] is the whole sentence ("Added Holiday · Sat 13 Feb · 93 days to go"), for the voice; [page] is what the
+ * Countdowns page says over the new tile, which already shows the date and the days to go (walk-through 2026-12-27
+ * A11, g26 11): "Added Holiday" / "Updated Holiday" ([CountdownRules.pageLine]). A refusal's [page] is its [line].
+ */
+data class CountdownAdded(val line: String, val refused: Boolean, val page: String = line)
 
 /**
  * Countdowns' + Add without an open box on the page (walk-through week 5, A17: "open input boxes … on pages"). + Add
@@ -520,6 +525,14 @@ object CountdownRules {
         return AlsoTile(AlsoKind.COUNTDOWN, AlsoTodayRules.key(AlsoKind.COUNTDOWN), h.name, line, spoken, lit = h.days == 0L, targetId = h.key)
     }
 
+    /**
+     * Walk-through 2026-12-27 A11 (g26 11): the page's line over the new tile says only what happened, "Added Holiday"
+     * or "Updated Holiday"; the tile under it says the date, the days to go and every year, so they are said once.
+     */
+    const val ADDED_SAID_ONCE = true
+
+    fun pageLine(c: CountdownItem, replaced: Boolean): String = "${if (replaced) "Updated" else "Added"} ${c.name}"
+
     /** "Added Holiday · Sat 13 Feb · 93 days to go", "… · every year". */
     fun addedLine(c: CountdownItem, today: Long, replaced: Boolean): String {
         val d = next(c, today)
@@ -625,7 +638,8 @@ class Countdowns(
         if (existing != null) fields = fields - CountdownFields.ADDED_AT
         replica.commitLocal(EntityTypes.COUNTDOWN, id, fields)
         val saved = items().first { it.id == id }
-        return CountdownAdded(CountdownRules.addedLine(saved, today, replaced = existing != null), refused = false)
+        val replaced = existing != null
+        return CountdownAdded(CountdownRules.addedLine(saved, today, replaced), refused = false, page = CountdownRules.pageLine(saved, replaced))
     }
 
     /**

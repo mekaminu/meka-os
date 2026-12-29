@@ -36,7 +36,9 @@ class CountdownsFacadeTest {
         assertEquals("Christmas in 43 days", fold.lifeLines.value.of(LifeTile.COUNTDOWNS)?.text)
         assertTrue(fold.today.value.alsoToday.none { it.kind == os.meka.core.domain.AlsoKind.COUNTDOWN })
 
-        assertEquals("Added Holiday · Sat 13 Feb · 93 days to go", fold.addCountdown("Holiday 13 Feb").line)
+        val added = fold.addCountdown("Holiday 13 Feb")
+        assertEquals("Added Holiday · Sat 13 Feb · 93 days to go", added.line)
+        assertEquals("Added Holiday", added.page)
         assertTrue(fold.addCountdown("Holiday soon").refused)
         // A birthday in Gifts appears by itself.
         fold.addOccasion("Sam's birthday 2 Dec 2017")

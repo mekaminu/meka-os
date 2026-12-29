@@ -56,6 +56,19 @@ class CountdownsTest {
     }
 
     @Test
+    fun thePageSaysWhatWasAddedOnceAndTheTileSaysTheRest() {
+        // Walk-through 2026-12-27 A11 (g26 11): the tile under the line shows the date and the days to go.
+        assertTrue(CountdownRules.ADDED_SAID_ONCE)
+        val added = cFold.add("Holiday 13 Feb")
+        assertEquals("Added Holiday", added.page)
+        assertEquals("Added Holiday · Sat 13 Feb · 93 days to go", added.line)
+        assertEquals("Updated Holiday", cFold.add("holiday 14 Feb").page)
+        assertEquals("Added Pancake day", cFold.add("Pancake day 17 Feb every year").page)
+        val refused = cFold.add("Holiday soon")
+        assertEquals(refused.line, refused.page)
+    }
+
+    @Test
     fun theSoonestLeadsAndChristmasIsAlwaysThere() {
         val empty = view()
         assertEquals("Christmas", empty.hero?.name)

@@ -7910,7 +7910,8 @@ final class CoreModel {
         do {
             let r = try await core.addCountdown(text: t)
             if r.refused { MekaHaptics.tick() } else { MekaHaptics.light() }
-            return GiftSaid(line: r.line, refused: r.refused)
+            // Week 10 A11 (g26 11): the page says "Added Holiday"; the new tile says its date and days once.
+            return GiftSaid(line: r.refused ? r.line : r.page, refused: r.refused)
         } catch {
             lastError = error.localizedDescription
             return nil

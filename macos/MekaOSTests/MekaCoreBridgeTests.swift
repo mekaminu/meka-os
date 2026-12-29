@@ -4082,6 +4082,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(rules.sheet.addLabel, "Add")
         XCTAssertFalse(rules.canAdd(typed: "  "))
         XCTAssertTrue(rules.canAdd(typed: "Holiday 13 Feb"))
+        // Walk-through 2026-12-27 A11 (g26 11): the page says "Added Holiday"; the new tile says its date and days.
+        XCTAssertTrue(CountdownRules.shared.ADDED_SAID_ONCE)
+        let said = CountdownAdded(line: "Added Holiday · Sat 13 Feb · 93 days to go", refused: false, page: "Added Holiday")
+        XCTAssertEqual(said.page, "Added Holiday")
     }
 
     func testCalendarRenameSheetReachesSwift() {

@@ -137,10 +137,10 @@ fun CountdownsPane(core: MekaCore, onClose: () -> Unit) {
                     onAdd = { haptics.light(); adding = true; said = null },
                 )
             }
-            // What the sheet just added ("Added Holiday · Sat 13 Feb · 77 days to go"); a refusal stays in the sheet.
+            // What the sheet just added, "Added Holiday" (the tile says its date and days once, A11 g26 11); a refusal stays in the sheet.
             item(key = "added") {
                 Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "countdowns-added") { r ->
-                    r?.let { Text(it.line, style = MekaType.caption, color = saidColor, modifier = Modifier.testTag(COUNTDOWNS_ADDED_TAG)) }
+                    r?.let { Text(it.page, style = MekaType.caption, color = saidColor, modifier = Modifier.testTag(COUNTDOWNS_ADDED_TAG)) }
                 }
             }
             item(key = "units") {

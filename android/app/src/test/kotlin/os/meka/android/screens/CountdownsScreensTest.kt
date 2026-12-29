@@ -218,6 +218,10 @@ class CountdownsScreensTest {
         if (compose.onAllNodes(hasTestTag(COUNTDOWNS_ADDED_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
             fail("$name: the page didn't say what was added")
         }
+        // A11 (g26 11): the line says only "Added Holiday"; the tile under it says the date and days, once.
+        val saidText = compose.onAllNodes(hasTestTag(COUNTDOWNS_ADDED_TAG), useUnmergedTree = true).fetchSemanticsNodes()[0]
+            .config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+        if (saidText != "Added Holiday") fail("$name: the added line says \"$saidText\", not just \"Added Holiday\"")
         noOpenBox(name)
         // A10 (g6a 2): typed in today at 115 days, its ring is a third drawn, not empty.
         val holiday = (listOfNotNull(v.hero) + v.rows).first { it.name == "Holiday" }
