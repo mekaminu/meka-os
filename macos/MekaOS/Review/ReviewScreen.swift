@@ -164,9 +164,10 @@ struct ReviewScreen: View {
                     if let l = v.reviewedLine { Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }
                 } else if ReviewPageGold.shared.outlined(label: ReviewRules.shared.DONE_REVIEWING, reflecting: reflecting) {
                     // Walk-through 2026-12-01 A16: while the reflection's form shows, its Save is the one gold button.
+                    // Week 10 A9: the quiet outline is the strong ink, never a second gold beside Save.
                     Button(ReviewRules.shared.DONE_REVIEWING) { model.reviewDone() }
                         .buttonStyle(.bordered)
-                        .tint(palette.accent)
+                        .tint(ReviewPageGold.shared.OUTLINE_IS_GOLD ? palette.accent : palette.textPrimary)
                         .controlSize(.large)
                 } else {
                     Button(ReviewRules.shared.DONE_REVIEWING) { model.reviewDone() }

@@ -5896,6 +5896,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         let save = ReviewPageGold.shared.SAVE
         XCTAssertTrue(ReviewPageGold.shared.gold(label: save, reflecting: true))
         XCTAssertTrue(ReviewPageGold.shared.outlined(label: done, reflecting: true))
+        // Week 10 A9: that outline is the strong ink, not a second gold beside Save.
+        XCTAssertFalse(ReviewPageGold.shared.OUTLINE_IS_GOLD)
         XCTAssertTrue(ReviewPageGold.shared.gold(label: done, reflecting: false))
         XCTAssertFalse(ReviewPageGold.shared.gold(label: save, reflecting: false))
         XCTAssertFalse(ReviewPageGold.shared.gold(label: ReviewPageGold.shared.KEEP_WINS, reflecting: true))

@@ -48,4 +48,11 @@ class ReviewPageGoldTest {
         assertFalse(ReviewPageGold.WARNING_IS_GOLD)
         for (r in listOf(true, false)) assertTrue(ReviewPageGold.checkIsGold(r) != ReviewPageGold.gold(ReviewPageGold.SAVE, r))
     }
+
+    /** Week 10, A9: while Save is gold, "Done reviewing"'s outline is the strong ink, not a second gold. */
+    @Test
+    fun theQuietDoneReviewingIsntGold() {
+        assertTrue(ReviewPageGold.outlined(ReviewRules.DONE_REVIEWING, reflecting = true))
+        assertFalse(ReviewPageGold.OUTLINE_IS_GOLD)
+    }
 }

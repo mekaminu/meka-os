@@ -488,6 +488,13 @@ class ReviewBalanceReflectScreensTest {
                 if (gold.size != 1) fail("$name: ${gold.size} gold buttons with the reflection open, not one")
                 compose.onNode(hasTestTag("reflect-save") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, true), useUnmergedTree = true).assertExists()
                 compose.onNode(hasTestTag("reflect-keep-wins") and SemanticsMatcher.expectValue(os.meka.android.ask.GoldActionKey, false), useUnmergedTree = true).assertExists()
+                // Week 10 A9 (g07 2): Done reviewing's quiet outline under the open form is the strong ink, not gold.
+                scrollTo("Done reviewing")
+                val done = compose.onAllNodes(hasTestTag("review-done"), useUnmergedTree = true).fetchSemanticsNodes()
+                if (done.any { it.config.getOrNull(os.meka.android.ask.LitGoldKey) != false })
+                    fail("$name: Done reviewing's outline under the open reflection isn't checked as the strong ink")
+                if (compose.onAllNodes(SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+                    fail("$name: something drawn in gold beside the open reflection's Save")
                 scrollTo(r.journalTitle)
                 shoot("$name-journal")
                 assertLines("$name-journal", fill)

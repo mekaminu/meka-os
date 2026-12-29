@@ -650,8 +650,15 @@ object ReviewPageGold {
         else -> false
     }
 
-    /** Whether [label] is outlined in gold: "Done reviewing" while the reflection's Save is the gold one. */
+    /** Whether [label] is drawn as a quiet outline: "Done reviewing" while the reflection's Save is the gold one. */
     fun outlined(label: String, reflecting: Boolean): Boolean = label == ReviewRules.DONE_REVIEWING && reflecting
+
+    /**
+     * Walk-through 2026-12-27 A9 (g07 2): with the reflection open, its gold Save sat over a full-width gold-outlined
+     * "Done reviewing", which still read as a second gold thing. The outline and its words are now the strong ink, so
+     * Save is the page's one gold thing while the form shows (still one tap to finish). Shared by the Fold and the Mac.
+     */
+    const val OUTLINE_IS_GOLD = false
 
     /** The links and lit pills written or filled in the page's ink: never [gold] or [outlined]. */
     val INK: List<String> = listOf(KEEP_WINS, "Reflect now", "Edit", "Skip this week", ReflectionRules.JOURNAL, "Targets", "Forget", UNDO)
