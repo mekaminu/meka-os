@@ -74,8 +74,14 @@ fun LeavingNowSection(
     val reduced = Meka.reducedMotion
     var sheet by remember { mutableStateOf<LeavingSheet?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-        Crossfade(LeavingChoiceRules.line(view), animationSpec = MekaMotion.appear(reduced), label = "leaving-line") { line ->
-            Text(line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+        // Found and fixing week 10, A11 (g15 2): no summary over the rows, which say it; a line only when there's nobody to choose.
+        val line = LeavingChoiceRules.line(view, lists)
+        AnimatedVisibility(
+            line != null,
+            enter = if (reduced) fadeIn(MekaMotion.appear(true)) else expandVertically(MekaMotion.expand(false)) + fadeIn(MekaMotion.appear(false)),
+            exit = if (reduced) fadeOut(MekaMotion.appear(true)) else shrinkVertically(MekaMotion.expand(false)) + fadeOut(MekaMotion.appear(false)),
+        ) {
+            Text(line ?: LeavingChoiceRules.NO_NAMES_HINT, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
         NotifyChoiceRowView(LeavingChoiceRules.switchRow(view), Modifier.testTag(LEAVING_SWITCH_TAG)) { sheet = LeavingSheet.SWITCH }
         AnimatedVisibility(
@@ -88,10 +94,7 @@ fun LeavingNowSection(
                 NotifyChoiceRowView(LeavingChoiceRules.toRow(view, lists), Modifier.testTag(LEAVING_TO_TAG), enabled = canChoose) {
                     sheet = LeavingSheet.TO
                 }
-                // The commute counts everywhere, slice 4: the journey home is the commute home, set under Commute above.
-                Crossfade(LeavingRules.journeyNote(view.journeyMin), animationSpec = MekaMotion.appear(reduced), label = "leaving-journey") { line ->
-                    Text(line, style = MekaType.caption, color = Meka.colors.textTertiary)
-                }
+                // The journey home is the commute home, said by Commute just above (week 10, A11: not a third line here).
                 if (area != null) {
                     NotifyChoiceRowView(LeavingChoiceRules.whenRow(view), Modifier.testTag(LEAVING_WHEN_TAG)) { sheet = LeavingSheet.WHEN }
                     AnimatedVisibility(

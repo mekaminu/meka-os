@@ -71,12 +71,17 @@ class LeavingChoicesTest {
         assertEquals("On · no one yet", LeavingChoiceRules.switchRow(none).value)
         assertEquals("Off", LeavingChoiceRules.switchRow(view(on = false, to = "")).value)
         assertTrue("no one yet" in LeavingRules.summary(LeavingSetting(true, "", 70)))
-        // Walk-through week 9, A2: the Fold's line over the rows never says "no one yet" a third time.
-        assertEquals(LeavingRules.NO_ONE_HINT, LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "", 70))))
-        assertFalse("no one yet" in LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "", 70))).lowercase())
-        assertFalse(LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "", 70))).startsWith("On"))
-        assertEquals("Off · no draft when work ends", LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(false, "", 70))))
-        assertEquals(LeavingRules.summary(LeavingSetting(true, "Sam", 70)), LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "Sam", 70))))
+        // Found and fixing week 10, A11 (g15 2): no line over the rows while they say it all; only with nobody to choose.
+        val noOne = LeavingRules.view(LeavingSetting(true, "", 70))
+        assertEquals(LeavingChoiceRules.NO_NAMES_HINT, LeavingChoiceRules.line(noOne, PeopleLists()))
+        assertFalse("no one yet" in LeavingChoiceRules.NO_NAMES_HINT.lowercase())
+        assertNull(LeavingChoiceRules.line(noOne, lists))
+        assertNull(LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(false, "", 70)), PeopleLists()))
+        assertNull(LeavingChoiceRules.line(LeavingRules.view(LeavingSetting(true, "Sam", 70)), lists))
+        // The Mac: a line only while it's on with an empty name field.
+        assertEquals(LeavingChoiceRules.MAC_NO_ONE_HINT, LeavingChoiceRules.macLine(noOne))
+        assertNull(LeavingChoiceRules.macLine(LeavingRules.view(LeavingSetting(true, "Sam", 70))))
+        assertNull(LeavingChoiceRules.macLine(LeavingRules.view(LeavingSetting(false, "", 70))))
         assertTrue(LeavingChoiceRules.toSheet(none, lists).lit().isEmpty())
         assertEquals("Alex", LeavingChoiceRules.toNamed(none, lists, "Alex"))
     }

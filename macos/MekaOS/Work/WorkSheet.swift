@@ -312,23 +312,21 @@ struct WorkSheet: View {
             Toggle(isOn: Binding(get: { on }, set: { model.setLeavingNow(on: $0, to: to, journeyMin: journey) })) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text("Draft \"Leaving now\" when work ends").font(MekaType.itemMeta)
-                    Text(view?.summary ?? rules.summary(s: LeavingSetting.companion.DEFAULT))
-                        .font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .contentTransition(.opacity)
+                    // Found and fixing week 10, A11 (g15 2): the switch and the name field say it; a line only while
+                    // it's on with no name.
+                    if let v = view, let line = LeavingChoiceRules.shared.macLine(v: v) {
+                        Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .transition(.opacity)
+                    }
                 }
             }
             .toggleStyle(.switch)
             if on {
-                HStack(spacing: MekaSpace.xs) {
-                    TextField("To", text: $leavingTo)
-                        .textFieldStyle(.roundedBorder).frame(width: 160)
-                        .onSubmit { model.setLeavingNow(on: true, to: leavingTo, journeyMin: journey) }
-                    // The commute counts everywhere, slice 4: the journey home is the commute home (Commute above).
-                    Text(rules.journeyNote(journeyMin: Int32(journey)))
-                        .font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                        .contentTransition(.opacity)
-                }
-                .transition(.opacity)
+                // The journey home is the commute home, said by Commute above (week 10, A11: not again here).
+                TextField("To", text: $leavingTo)
+                    .textFieldStyle(.roundedBorder).frame(width: 160)
+                    .onSubmit { model.setLeavingNow(on: true, to: leavingTo, journeyMin: journey) }
+                    .transition(.opacity)
                 // "When I leave work" (Needs Meka #24): the Fold watches the work spot it saved; the Mac only sets the switch.
                 Toggle(isOn: Binding(get: { view?.byArea ?? false }, set: { model.setLeavingByArea($0) })) {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {

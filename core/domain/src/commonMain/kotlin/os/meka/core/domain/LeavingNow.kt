@@ -140,7 +140,10 @@ object LeavingRules {
      */
     fun withCommute(s: LeavingSetting, commute: CommuteSetting): LeavingSetting = s.copy(journeyMin = commute.homeMin)
 
-    /** Work mode's line under Leaving now where the journey chips were: "Journey home: 1 h 20 · your commute home, set under Commute". */
+    /**
+     * The journey home in words: "Journey home: 1 h 20 · your commute home, set under Commute". No longer on Work mode's
+     * page (week 10, A11, g15 2: Commute, just above, says it); kept for anything that needs it said.
+     */
     fun journeyNote(journeyMin: Int): String = "Journey home: ${CommuteRules.label(journeyMin)} · your commute home, set under Commute"
 
     fun journeyLabel(min: Int): String = if (min % 60 == 0) "${min / 60} h" else if (min > 60) "${min / 60} h ${min % 60}" else "$min min"

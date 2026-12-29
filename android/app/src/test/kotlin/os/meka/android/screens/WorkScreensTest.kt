@@ -320,9 +320,14 @@ class WorkScreensTest {
         for (r in leavingRows) {
             if (compose.onAllNodes(hasContentDescription(r.spoken)).fetchSemanticsNodes().isEmpty()) fail("$name: no Leaving now \"${r.title}\" row saying ${r.value}")
         }
-        // Walk-through week 9, A2: the line over the rows says what's chosen, never "no one yet" a third time.
-        if (compose.onAllNodes(hasText(LeavingChoiceRules.line(lv))).fetchSemanticsNodes().isEmpty()) fail("$name: no Leaving now line \"${LeavingChoiceRules.line(lv)}\"")
-        if (compose.onAllNodes(hasText(LeavingRules.NO_ONE)).fetchSemanticsNodes().isNotEmpty()) fail("$name: Leaving now says \"no one yet\" over its rows again")
+        // Walk-through week 9, A2 + found and fixing week 10, A11 (g15 2): Leaving now is said once, by its rows: no
+        // summary over them, no "no one yet" a third time and no "Journey home" footnote (Commute says it, above).
+        LeavingChoiceRules.line(lv, lists)?.let { l ->
+            if (compose.onAllNodes(hasText(l)).fetchSemanticsNodes().isEmpty()) fail("$name: no Leaving now line \"$l\"")
+        }
+        for (said in listOf(LeavingRules.NO_ONE, LeavingRules.NO_ONE_HINT, lv.summary, LeavingRules.journeyNote(lv.journeyMin))) {
+            if (compose.onAllNodes(hasText(said), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: Leaving now still says \"$said\" beside its rows")
+        }
         if (compose.onAllNodes(hasContentDescription("Send to ", substring = true)).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: Leaving now still has a row of name chips")
         }

@@ -355,8 +355,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Rule 13: no partner in About you, no one to send it to (the name lives only in his data).
         XCTAssertEqual(core.leavingView.value.to, "")
         XCTAssertEqual(core.leavingView.value.summary, LeavingRules.shared.NO_ONE)
+        // Found and fixing week 10, A11 (g15 2): the Mac's caption shows only while on with no name.
+        XCTAssertEqual(LeavingChoiceRules.shared.macLine(v: core.leavingView.value), LeavingChoiceRules.shared.MAC_NO_ONE_HINT)
         let line = try await core.setLeavingNow(on: true, to: "Wife", journeyMin: 80)
         XCTAssertEqual(line, "On · a draft to Wife when work ends on office days · about 1 h 20 home")
+        XCTAssertNil(LeavingChoiceRules.shared.macLine(v: core.leavingView.value))
         XCTAssertEqual(core.leavingView.value.journeyMin, 80)
         XCTAssertEqual(NoticeSource.leaving.defaultTier, NoticeTier.headsUp)
         XCTAssertEqual(NotifyRules.shared.actionName(a: NoticeAction.copyMessage), "COPY_MESSAGE") // MacNotifier.copyMessageAction

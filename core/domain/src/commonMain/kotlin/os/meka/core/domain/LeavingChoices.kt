@@ -40,10 +40,22 @@ object LeavingChoiceRules {
     }
 
     /**
-     * The line over the Fold's rows: the summary, or with no one to send to [LeavingRules.NO_ONE_HINT], so "no one yet"
-     * is said by the two rows only, not a third time above them (walk-through week 9, A2).
+     * The line over the Fold's rows (found and fixing week 10, A11, g15 2): none while the rows say it all. The
+     * switch row says On or Off, the To row who, the When row when, and the journey home is Commute's, just above;
+     * a summary over them said the same a second and third time. Only with no one in use and nobody on the lists to
+     * choose (the To row opens nothing) is there a line, [NO_NAMES_HINT]: where a name comes from, not the state again.
      */
-    fun line(v: LeavingView): String = if (v.on && v.to.isBlank()) LeavingRules.NO_ONE_HINT else v.summary
+    fun line(v: LeavingView, lists: PeopleLists): String? =
+        NO_NAMES_HINT.takeIf { v.on && v.to.isBlank() && names(v, lists).isEmpty() }
+
+    /**
+     * The Mac's caption under its switch (week 10, A11): none while the switch and the name field say it; with the
+     * switch on and the field empty, [MAC_NO_ONE_HINT] (what to do, not "no one yet" over an empty field).
+     */
+    fun macLine(v: LeavingView): String? = MAC_NO_ONE_HINT.takeIf { v.on && v.to.isBlank() }
+
+    const val NO_NAMES_HINT = "Add your partner in About you, or someone to Family in Work mode, to choose who it goes to"
+    const val MAC_NO_ONE_HINT = "Nothing is drafted until it has someone: type a name, or add your partner in About you"
 
     /** The switch's sheet: On says what it drafts and when, Off what goes; the one in force lit. */
     fun switchSheet(v: LeavingView): NotifyChoiceSheet {
