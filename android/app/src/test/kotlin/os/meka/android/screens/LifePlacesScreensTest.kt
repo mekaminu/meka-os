@@ -168,17 +168,17 @@ class LifePlacesScreensTest {
             Place.PEOPLE -> {
                 val v = core.peopleView.value
                 // Week 7 A15: with anyone in, the tiles are the numbers; no line under the header says them again.
-                if (v.rows.isEmpty()) ScreenShots.assertShows(compose, name, v.summary)
-                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles' numbers said again under the header")
+                // Week 10 A10 (g22 4): with no one yet the blank card says it, so nothing goes under the header either.
+                ScreenShots.assertNotDrawn(compose, name, v.summary, if (v.rows.isEmpty()) "the blank card said again under the header" else "the tiles' numbers said again under the header")
                 if (fill == Fill.EMPTY && v.summary != PeopleRules.EMPTY_LINE) fail("$name: \"${v.summary}\" with nobody in")
                 if (fill != Fill.EMPTY && v.rows.isEmpty()) fail("$name: no person shown with a promise in")
                 // The page shape (slice 2): the three numbers, and Coming up's first row (or Everyone's when nothing's coming).
                 val page = core.peoplePage(v)
-                if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
+                if (page.tiles.size != (if (PeoplePageRules.blank(v)) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
-                (page.cards.first().rows.firstOrNull() ?: page.cards[1].rows.firstOrNull())?.let { ScreenShots.assertShows(compose, name, it.name) }
-                if (fill == Fill.EMPTY) ScreenShots.assertShows(compose, name, LifePageRules.shown(PeoplePageRules.COMING_EMPTY))
+                page.cards.flatMap { it.rows }.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                if (fill == Fill.EMPTY) ScreenShots.assertBlankLifePage(compose, name, PeoplePageRules.BLANK_LINE, PeoplePageRules.ADD_FIRST, listOf("No birthdays", PeoplePageRules.COMING_EMPTY, PeoplePageRules.EVERYONE_EMPTY, PeoplePageRules.COMING_UP))
                 // The walk-through 2026-11-08 A8: a row due to chase says so in the head's words.
                 val chase = v.rows.sumOf { r -> r.waiting.count { it.due } }
                 if (chase > 0 && v.rows.none { it.owedLine?.contains("to chase") == true }) fail("$name: \"$chase to chase\" in the head but no row says it")

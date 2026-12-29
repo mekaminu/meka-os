@@ -98,12 +98,19 @@ class PeoplePageTest {
     }
 
     @Test
-    fun anEmptyPageSaysItInWords() {
+    fun aBlankPageSaysItOnceInOneCardWithItsOneButton() {
+        // Found and fixing, week 10, A10 (g22 4): the header line, the tiles and both cards' "… show here" said it three times.
+        assertTrue(PeoplePageRules.blank(PeopleView.EMPTY))
         val p = PeoplePageRules.page(PeopleView.EMPTY, today)
-        assertEquals(listOf("No birthdays", "Nothing", "0"), p.tiles.map { it.number })
-        assertEquals(PeoplePageRules.COMING_EMPTY, p.cardAt(0).empty)
-        assertEquals(PeoplePageRules.EVERYONE_EMPTY, p.cardAt(1).empty)
-        assertTrue(p.cards.all { it.rows.isEmpty() })
+        assertTrue(p.tiles.isEmpty())
+        assertTrue(p.cards.isEmpty())
+        assertEquals(3, p.addChoiceCount)
+        assertEquals(PeoplePageRules.ADD_TITLE, PeoplePageRules.ADD_FIRST)
+        assertNull(PeoplePageRules.headerLine(PeopleView.EMPTY))
+        assertFalse(LifePageRules.addShown(PeoplePageRules.blank(PeopleView.EMPTY)))
+        assertTrue(LifePageRules.words(PeoplePageRules.BLANK_LINE) <= LifePageRules.NOTE_MAX_WORDS)
+        assertFalse(PeoplePageRules.blank(view()))
+        assertEquals(2, PeoplePageRules.page(view(), today).cardCount)
     }
 
     @Test
@@ -139,7 +146,7 @@ class PeoplePageTest {
         val v = view()
         assertTrue(v.rows.isNotEmpty())
         assertNull(PeoplePageRules.headerLine(v))
-        // With no one yet, the view's own line stays.
-        assertEquals(PeopleView.EMPTY.summary, PeoplePageRules.headerLine(PeopleView.EMPTY))
+        // With no one yet the blank card says it, so no line goes under the header either (week 10 A10).
+        assertNull(PeoplePageRules.headerLine(PeopleView.EMPTY))
     }
 }

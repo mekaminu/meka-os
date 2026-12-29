@@ -30,8 +30,9 @@ class ReadingPageTest {
         )
         val g = ReadingGoalView("Read 12 books in 2026", "4 of 12", "On pace", 0.33f, true, "")
         assertEquals(PageTile("4 of 12", "books this year", true), ReadingPageRules.page(view(g)).tileAt(2))
-        val empty = ReadingPageRules.page(ReadingView.EMPTY)
-        assertEquals(listOf("None", "None", "None"), empty.tiles.map { it.number })
+        // Week 10 A10: on the go and up next with nothing in them say "None" while something finished keeps the page.
+        val onlyDone = ReadingPageRules.page(view(upNext = emptyList()).copy(onTheGo = emptyList()))
+        assertEquals(listOf("None", "None", "1"), onlyDone.tiles.map { it.number })
         assertEquals(listOf("item", "goal"), p.addChoices.map { it.key })
         assertEquals(ReadingGoalRules.HINT, ReadingPageRules.hint(ReadingPageRules.ADD_GOAL))
         assertEquals(ReadingRules.HINT, ReadingPageRules.hint(ReadingPageRules.ADD_ITEM))
@@ -55,7 +56,6 @@ class ReadingPageTest {
         // Walk-through 2026-11-15 A9: no goal counts nothing ("Reading goal 1" over "No goal for the year"), no "0" pill.
         assertEquals(0, p.cardAt(3).count)
         assertFalse(p.cardAt(3).showsCount)
-        assertEquals(0, ReadingPageRules.page(ReadingView.EMPTY).cardAt(3).count)
         val g = ReadingGoalView("Read 12 books in 2026", "4 of 12", "On pace", 0.33f, true, "")
         assertEquals(1, ReadingPageRules.page(view(g)).cardAt(3).count)
         // Walk-through 2026-11-22 A22: one goal shown is its own count, so no "1" pill beside it.
@@ -65,9 +65,13 @@ class ReadingPageTest {
         assertFalse(p.cardAt(1).showsCount)
     }
 
+    private val goal = ReadingGoalView("Read 12 books in 2026", "0 of 12", "", 0f, false, "")
+    private val onlyGoal = ReadingView(emptyList(), emptyList(), emptyList(), emptyList(), "Nothing yet", null, goal, 12)
+
     @Test
     fun emptyCardsSayWhatToDo() {
-        val p = ReadingPageRules.page(ReadingView.EMPTY)
+        // With a goal the page isn't blank, so its empty lists say what to do in their cards.
+        val p = ReadingPageRules.page(onlyGoal)
         assertEquals(ReadingPageRules.GO_NONE, p.cardAt(0).empty)
         assertEquals(ReadingPageRules.NEXT_EMPTY, p.cardAt(1).empty)
         assertTrue(p.cards.take(3).all { it.rows.isEmpty() })
@@ -76,7 +80,7 @@ class ReadingPageTest {
     @Test
     fun onTheGoPointsAtUpNextOnlyWhenUpNextHasSomething() {
         // Walk-through 2026-12-06 A9: "open one in Up next and tap Start" sat over "Nothing up next".
-        val none = ReadingPageRules.page(ReadingView.EMPTY)
+        val none = ReadingPageRules.page(onlyGoal)
         assertFalse("Up next" in none.cardAt(0).empty.orEmpty())
         val one = ReadingPageRules.page(view(upNext = listOf(row("n1", "Dune", ReadingState.WANT, "Not started"))))
         assertEquals(ReadingPageRules.GO_EMPTY, one.cardAt(0).empty)
@@ -121,5 +125,29 @@ class ReadingPageTest {
         val longAgo = ReadingView(emptyList(), emptyList(), emptyList(), emptyList(), "Finished 3 this year", null)
         assertTrue(ReadingPageRules.showsSummary(longAgo))
         assertFalse(ReadingPageRules.showsSummary(view(upNext = emptyList()).copy(onTheGo = emptyList(), finished = emptyList(), putDown = listOf(down))))
+    }
+
+    /** Found and fixing, week 10, A10 (g22 4): an empty page said "nothing" in its summary, three tiles and every card. */
+    @Test
+    fun aBlankPageSaysItOnceInOneCardWithItsOneButton() {
+        assertTrue(ReadingPageRules.blank(ReadingView.EMPTY))
+        val p = ReadingPageRules.page(ReadingView.EMPTY)
+        assertTrue(p.tiles.isEmpty())
+        assertTrue(p.cards.isEmpty())
+        assertEquals(listOf("item", "goal"), p.addChoices.map { it.key })
+        assertEquals(ReadingPageRules.ADD_TITLE, ReadingPageRules.ADD_FIRST)
+        // The card says it, so the summary line doesn't, and + Add steps aside for the card's button.
+        assertFalse(ReadingPageRules.summaryShown(ReadingView.EMPTY))
+        assertFalse(LifePageRules.addShown(ReadingPageRules.blank(ReadingView.EMPTY)))
+        assertTrue(LifePageRules.words(ReadingPageRules.BLANK_LINE) <= LifePageRules.NOTE_MAX_WORDS)
+        // Things finished long ago with no goal: still nothing to show, still blank.
+        val longAgo = ReadingView(emptyList(), emptyList(), emptyList(), emptyList(), "Finished 3 this year", null)
+        assertTrue(ReadingPageRules.blank(longAgo))
+        // A goal, or anything on a list, and the page is back with its tiles and cards.
+        assertFalse(ReadingPageRules.blank(onlyGoal))
+        assertTrue(ReadingPageRules.summaryShown(onlyGoal))
+        assertEquals(3, ReadingPageRules.page(onlyGoal).tileCount)
+        assertFalse(ReadingPageRules.blank(view()))
+        assertEquals(4, ReadingPageRules.page(view()).cardCount)
     }
 }

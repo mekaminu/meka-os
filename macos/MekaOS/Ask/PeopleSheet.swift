@@ -64,13 +64,21 @@ struct PeopleSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.peoplePage() {
-                LifePageHeader(title: page.title, info: "\(page.info)\n\n\(rules.PRIVACY)", palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: "\(page.info)\n\n\(rules.PRIVACY)", palette: palette, infoOpen: $infoOpen, emptyCardAdds: blank) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addChoice = nil; refused = false }
                 }
                 .staggeredAppear(0)
                 if adding { addForm(page) }
+                if blank && !adding {
+                    // Found and fixing, week 10, A10 (g22 4): no one yet says it once, in one raised card with its one button.
+                    LifeEmptyCard(line: rules.BLANK_LINE, button: rules.ADD_FIRST, palette: palette) {
+                        withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true; addChoice = nil; refused = false }
+                    }
+                    .staggeredAppear(1)
+                    .transition(.opacity)
+                }
                 summaryLines.staggeredAppear(1)
-                LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                if page.tileCount > 0 { LifeNumberTiles(page: page, palette: palette).staggeredAppear(2) }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.m) {
                         ForEach(0..<Int(page.cardCount), id: \.self) { i in
@@ -120,6 +128,12 @@ struct PeopleSheet: View {
     }
 
     /// The view's own line with no one yet; nil while the tiles count the people (week 7 A15).
+    /// Nothing on the page yet: its one raised card and button stand in for the header line, tiles and cards.
+    private var blank: Bool {
+        guard let people = model.people else { return false }
+        return PeoplePageRules.shared.blank(view: people)
+    }
+
     private var headerLine: String? {
         guard let people = model.people else { return PeopleRules.shared.EMPTY_LINE }
         return PeoplePageRules.shared.headerLine(view: people)

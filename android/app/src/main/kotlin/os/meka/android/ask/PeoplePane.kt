@@ -105,6 +105,7 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, "${page.info}\n\n${PeoplePageRules.PRIVACY}", infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.PEOPLE)).appear(rememberAppearance(0)),
+                    emptyCardAdds = PeoplePageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = null; refused = false; addOpen = true },
                 )
@@ -113,6 +114,12 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                 // Walk-through 2026-11-22 A6: what an add did sits under the header, with Undo for a promise or a
                 // waiting-for; the summary line shows only with no one yet (week 7 A15).
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                    if (PeoplePageRules.blank(v)) {
+                        // Found and fixing, week 10, A10 (g22 4): no one yet says it once, in one raised card with its one button.
+                        LifeEmptyCard(PeoplePageRules.BLANK_LINE, PeoplePageRules.ADD_FIRST) {
+                            haptics.tick(); addChosen = null; refused = false; addOpen = true
+                        }
+                    }
                     // Week 7 A15: with anyone on the page the tiles are the numbers, said once; no line repeats them here.
                     Crossfade(PeoplePageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "people-summary") { s ->
                         s?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
@@ -146,7 +153,7 @@ fun PeoplePane(core: MekaCore, onClose: () -> Unit) {
                     }
                 }
             }
-            item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
+            if (page.tiles.isNotEmpty()) item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
             page.cards.forEachIndexed { i, c ->
                 item(key = "card-${c.key}") {
                     LifePageCard(

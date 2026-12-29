@@ -122,6 +122,7 @@ fun ReadingPane(core: MekaCore, onClose: () -> Unit) {
                 LifePageHeader(
                     page.title, page.info, infoOpen,
                     titleModifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.READING)).appear(rememberAppearance(0)),
+                    emptyCardAdds = ReadingPageRules.blank(v),
                     onInfo = { haptics.tick(); infoOpen = !infoOpen },
                     onAdd = { haptics.tick(); addChosen = null; said = null; addOpen = true },
                 )
@@ -130,7 +131,13 @@ fun ReadingPane(core: MekaCore, onClose: () -> Unit) {
                 Column(Modifier.appear(rememberAppearance(1)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     // Walk-through 2026-12-20 A9 (g19 12): once a list has a row the tiles count alone
                     // (ReadingPageRules.showsSummary); the summary is the page's one sentence only before that.
-                    Crossfade(v.summary.takeIf { ReadingPageRules.showsSummary(v) }, animationSpec = MekaMotion.appear(reduced), label = "reading-summary") { s ->
+                    if (ReadingPageRules.blank(v)) {
+                        // Found and fixing, week 10, A10 (g22 4): nothing yet says it once, in one raised card with its one button.
+                        LifeEmptyCard(ReadingPageRules.BLANK_LINE, ReadingPageRules.ADD_FIRST) {
+                            haptics.tick(); addChosen = null; said = null; addOpen = true
+                        }
+                    }
+                    Crossfade(v.summary.takeIf { ReadingPageRules.summaryShown(v) }, animationSpec = MekaMotion.appear(reduced), label = "reading-summary") { s ->
                         s?.let {
                             Text(it, style = MekaType.caption, color = Meka.colors.textSecondary,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -143,7 +150,7 @@ fun ReadingPane(core: MekaCore, onClose: () -> Unit) {
                     if (!addOpen && rowKey == null) SaidLine(said, saidColor) { token -> undo(core, token, scope) { said = it } }
                 }
             }
-            item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
+            if (page.tiles.isNotEmpty()) item(key = "tiles") { LifeNumberTiles(page.tiles, Modifier.appear(rememberAppearance(2))) }
             page.cards.forEachIndexed { i, c ->
                 item(key = "card-${c.key}") {
                     LifePageCard(

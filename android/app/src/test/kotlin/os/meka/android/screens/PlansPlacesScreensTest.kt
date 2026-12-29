@@ -345,8 +345,8 @@ class PlansPlacesScreensTest {
                 ScreenShots.assertReadable(compose, name, rows.flatMap { listOf(it.title, it.meta) }, mustShow = false)
                 // Week 9 A9 (g19 12): the summary is the page's one sentence only while no list has a row; after that the
                 // tiles count alone.
-                if (ReadingPageRules.showsSummary(v)) ScreenShots.assertShows(compose, name, v.summary)
-                else ScreenShots.assertNotDrawn(compose, name, v.summary, "the tiles said again under the title")
+                if (ReadingPageRules.summaryShown(v)) ScreenShots.assertShows(compose, name, v.summary)
+                else ScreenShots.assertNotDrawn(compose, name, v.summary, if (ReadingPageRules.blank(v)) "the blank card said again under the title" else "the tiles said again under the title")
                 if (fill == Fill.EMPTY && v.summary != ReadingRules.EMPTY_SUMMARY) fail("$name: \"${v.summary}\" with nothing in")
                 if (fill == Fill.MANY && rows.size != 4) fail("$name: ${rows.size} rows for four things")
                 // Slice 19: next up is the first added. Walk-through 2026-11-15 A16: the month line never repeats the
@@ -360,13 +360,14 @@ class PlansPlacesScreensTest {
                 }
                 // The page shape (slice 6): the three numbers, and On the go's first row (or its empty line).
                 val page = core.readingPage(v)
-                if (page.tiles.size != 3) fail("$name: ${page.tiles.size} number tiles")
+                if (page.tiles.size != (if (ReadingPageRules.blank(v)) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 ScreenShots.assertLifePageWraps(compose, name, page)
                 page.tiles.forEach { ScreenShots.assertShows(compose, name, it.number) }
-                page.cards.first().rows.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
+                if (ReadingPageRules.blank(v)) ScreenShots.assertBlankLifePage(compose, name, ReadingPageRules.BLANK_LINE, ReadingPageRules.ADD_FIRST, listOf("None", ReadingPageRules.GO_NONE, ReadingPageRules.NEXT_EMPTY, ReadingPageRules.NO_GOAL))
+                page.cards.firstOrNull()?.rows?.firstOrNull()?.let { ScreenShots.assertShows(compose, name, it.name) }
                 // Walk-through 2026-12-06 A9: On the go's empty line points at Up next only while Up next has something.
-                val goEmpty = page.cards.first().empty.orEmpty()
-                if (page.cards.first().rows.isEmpty()) {
+                val goEmpty = page.cards.firstOrNull()?.empty.orEmpty()
+                if (page.cards.firstOrNull()?.rows?.isEmpty() == true) {
                     ScreenShots.assertShows(compose, name, LifePageRules.shown(goEmpty))
                     if (v.upNext.isEmpty() && "Up next" in goEmpty)
                         fail("$name: On the go points at Up next over \"Nothing up next\"")

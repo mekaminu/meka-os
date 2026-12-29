@@ -163,6 +163,16 @@ final class MekaCoreBridgeTests: XCTestCase {
         // People, slice 2: a promise each way to the same person makes one People row on the Mac with what's owed both
         // ways; Kept on the row's promise (only the id String crosses) leaves only the waiting-for.
         XCTAssertTrue(PeopleView.companion.EMPTY.isEmpty)
+        // Found and fixing, week 10, A10 (g22 4): a blank People or Reading page is one card with its one button, no
+        // line, tiles or cards under it.
+        XCTAssertTrue(PeoplePageRules.shared.blank(view: PeopleView.companion.EMPTY))
+        XCTAssertNil(PeoplePageRules.shared.headerLine(view: PeopleView.companion.EMPTY))
+        XCTAssertEqual(PeoplePageRules.shared.page(view: PeopleView.companion.EMPTY, today: 0).tileCount, 0)
+        XCTAssertEqual(PeoplePageRules.shared.ADD_FIRST, PeoplePageRules.shared.ADD_TITLE)
+        XCTAssertTrue(ReadingPageRules.shared.blank(view: ReadingView.companion.EMPTY))
+        XCTAssertFalse(ReadingPageRules.shared.summaryShown(view: ReadingView.companion.EMPTY))
+        XCTAssertEqual(ReadingPageRules.shared.page(view: ReadingView.companion.EMPTY).cardCount, 0)
+        XCTAssertFalse(ReadingPageRules.shared.BLANK_LINE.isEmpty)
         let core = MacCoreFactory.shared.create(
             householdId: "test", deviceId: "mactest", syncUrl: nil, deviceSecret: nil,
             databaseKeyHex: nil, encrypted: false,

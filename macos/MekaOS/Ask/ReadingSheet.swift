@@ -64,14 +64,23 @@ struct ReadingSheet: View {
                 .frame(maxHeight: 400)
                 .transition(.opacity)
             } else if let page = model.readingPage() {
-                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen) {
+                LifePageHeader(title: page.title, info: page.info, palette: palette, infoOpen: $infoOpen, emptyCardAdds: ReadingPageRules.shared.blank(view: v)) {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding.toggle(); addChoice = nil; said = nil }
                 }
                 .staggeredAppear(0)
                 if adding { addForm(page) }
+                if ReadingPageRules.shared.blank(view: v) && !adding {
+                    // Found and fixing, week 10, A10 (g22 4): nothing yet says it once, in one raised card with its one button.
+                    LifeEmptyCard(line: ReadingPageRules.shared.BLANK_LINE, button: ReadingPageRules.shared.ADD_FIRST, palette: palette) {
+                        withAnimation(MekaMotion.expand(reduced: reduceMotion)) { adding = true; addChoice = nil; said = nil }
+                    }
+                    .staggeredAppear(1)
+                    .transition(.opacity)
+                }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    // Walk-through 2026-12-20 A9 (g19 12): once a list has a row the tiles count alone (showsSummary).
-                    if ReadingPageRules.shared.showsSummary(view: v) {
+                    // Walk-through 2026-12-20 A9 (g19 12): once a list has a row the tiles count alone (showsSummary);
+                    // week 10 A10: on a blank page the card above says it instead (summaryShown).
+                    if ReadingPageRules.shared.summaryShown(view: v) {
                         Text(v.summary).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
@@ -84,7 +93,7 @@ struct ReadingSheet: View {
                     if !adding, let said { saidLine(said) }
                 }
                 .staggeredAppear(1)
-                LifeNumberTiles(page: page, palette: palette).staggeredAppear(2)
+                if page.tileCount > 0 { LifeNumberTiles(page: page, palette: palette).staggeredAppear(2) }
                 ScrollView {
                     VStack(alignment: .leading, spacing: MekaSpace.m) {
                         ForEach(0..<Int(page.cardCount), id: \.self) { i in

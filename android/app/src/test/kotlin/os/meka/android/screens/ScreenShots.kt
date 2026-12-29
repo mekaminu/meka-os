@@ -391,6 +391,23 @@ object ScreenShots {
         if (texts(compose).any { DotBreak.plain(it) == plain || DateGlue.plain(it) == plain }) fail("$name: \"$text\" drawn, $why")
     }
 
+    /**
+     * Found and fixing, week 10, A10 (g22 4): a blank Life page says it once, in its one raised card ([line]) with its
+     * one button ([button]); no number tiles, no "+ Add" beside it, and none of [never] (the tiles' and cards' own
+     * empty words) drawn anywhere.
+     */
+    fun assertBlankLifePage(compose: ComposeContentTestRule, name: String, line: String, button: String, never: Collection<String>) {
+        assertShows(compose, name, button)
+        val drawn = texts(compose).map { DateGlue.plain(it) }
+        val start = DateGlue.plain(line).take(20)
+        val said = drawn.count { it.contains(start) }
+        if (said != 1) fail("$name: \"$start…\" said $said times on a blank page")
+        if (drawn.any { it == os.meka.core.domain.LifePageRules.ADD }) fail("$name: + Add beside the blank card's own button")
+        never.forEach { w -> if (drawn.any { it == DateGlue.plain(w) }) fail("$name: \"$w\" on a blank page, beside its card") }
+        if (compose.onAllNodes(hasTestTag(LIFE_TILE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: number tiles on a blank page")
+        if (compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) fail("$name: not one blank card")
+    }
+
     /** Found and fixing week 8, A13: each of [words] (plain) sits inside a card tagged [card], never loose on the page. */
     fun assertInCard(compose: ComposeContentTestRule, name: String, card: String, words: Collection<String>) {
         words.forEach { w ->

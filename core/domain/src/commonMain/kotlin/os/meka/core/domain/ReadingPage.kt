@@ -36,6 +36,23 @@ object ReadingPageRules {
     fun showsSummary(view: ReadingView): Boolean =
         view.onTheGo.isEmpty() && view.upNext.isEmpty() && view.finished.isEmpty() && view.putDown.isEmpty()
 
+    /**
+     * Found and fixing, week 10, A10 (g22 4): an empty Reading page said it three times, the summary under the title
+     * ("Nothing yet. Type a book …"), three "None" tiles, then each card again ("Nothing on the go", "Nothing up next.
+     * Tap + Add and pick …", "Nothing finished …", "No goal for the year"). With nothing on any list and no goal the
+     * page is blank: one raised card under the header saying it once, with its one gold [ADD_FIRST] opening + Add's
+     * own sheet; no summary line, tiles or cards over nothing, and + Add steps aside ([LifePageRules.addShown]).
+     */
+    fun blank(view: ReadingView): Boolean = showsSummary(view) && view.goal == null
+
+    /** Under the summary's place: the view's own sentence only while it isn't said by the blank card ([blank]). */
+    fun summaryShown(view: ReadingView): Boolean = showsSummary(view) && !blank(view)
+
+    const val BLANK_LINE = "Nothing on your reading list yet. Add a book, podcast or course, or a goal for the year."
+
+    /** The blank card's one button: it opens + Add's sheet ([ADD_TITLE]) with both choices. */
+    const val ADD_FIRST = ADD_TITLE
+
     /** On the go's empty line: the pointer to Up next only while Up next has something to start. */
     fun goEmpty(view: ReadingView): String = if (view.upNext.isNotEmpty()) GO_EMPTY else GO_NONE
     const val NEXT_EMPTY = "Nothing up next. Tap + Add and pick “A book, podcast or course”."
@@ -99,6 +116,7 @@ object ReadingPageRules {
     private fun ended(view: ReadingView): List<ReadingRow> = view.finished + view.putDown
 
     fun page(view: ReadingView): LifePageView {
+        if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val go = view.onTheGo.size
         val next = view.upNext.size
         val goTile = PageTile(if (go > 0) "$go" else "None", "on the go", false)

@@ -57,7 +57,20 @@ object PeoplePageRules {
      * anyone on the page no line sits under the header ([LifePageRules.headerLine]); what an add did still says itself
      * there, with its Undo. With no one yet the view's own line stays.
      */
-    fun headerLine(view: PeopleView): String? = LifePageRules.headerLine(view.summary, view.rows.isNotEmpty(), false)
+    fun headerLine(view: PeopleView): String? = LifePageRules.headerLine(view.summary, view.rows.isNotEmpty(), blank(view))
+
+    /**
+     * Found and fixing, week 10, A10 (g22 4): with no one yet the page said it three times, the line under the header,
+     * the tiles ("No birthdays", "Nothing owed", "0 people") and both cards' "… show here". Now a blank page is one raised
+     * card under the header saying it once, with its one gold [ADD_FIRST] opening + Add's sheet; no line, tiles or
+     * cards over nothing, and + Add steps aside ([LifePageRules.addShown]).
+     */
+    fun blank(view: PeopleView): Boolean = view.rows.isEmpty()
+
+    const val BLANK_LINE = "No one here yet. Add a birthday, something you promised or something you're waiting for."
+
+    /** The blank card's one button: it opens + Add's sheet ([ADD_TITLE]) with its three choices. */
+    const val ADD_FIRST = ADD_TITLE
 
     /** The key a person's row carries ("person:theo"); [personKey] gives it back. */
     fun rowKey(personKey: String): String = "person:$personKey"
@@ -74,6 +87,7 @@ object PeoplePageRules {
     private fun dueCount(r: PersonRow): Int = r.promised.count { it.due } + r.waiting.count { it.due }
 
     fun page(view: PeopleView, today: Long): LifePageView {
+        if (blank(view)) return LifePageView(TITLE, INFO, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val rows = view.rows
         val nextBirthday = rows.filter { it.birthdayDay != null }.minByOrNull { it.birthdayDay!! }
         val birthdayTile = nextBirthday?.let { r ->
