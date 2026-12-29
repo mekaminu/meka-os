@@ -815,7 +815,7 @@ class MoneyFacadeTest {
         val f = fold.moneyView.value.shared!!
         assertEquals("Jordan paid £80 · 1 payment", f.partnerLine)
         assertEquals("You owe Jordan £8", f.balanceLine)
-        assertEquals("Split 60/40 · your share £108", f.splitLine)
+        assertEquals("Your share £108", f.splitLine)
         fold.deleteAllMoney()
         assertNull(fold.moneyView.value.shared)
     }

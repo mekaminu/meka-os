@@ -99,6 +99,11 @@ object MoneyShared {
     const val INFO_SPOKEN = "About shared costs"
     const val INFO_NEVER = "Your own numbers: Navilife never moves money or asks anyone to pay."
     const val INFO_SETTLE = "Settled up starts the count again from today."
+    /**
+     * Week 10 A11 (g05 5): the sheet says each figure once: no "You paid £0", no share amount that is the balance
+     * again (the chips say the split), no month line with the running sums. For the Mac's bridge test.
+     */
+    const val FIGURES_SAID_ONCE = true
 
     /** How a payment becomes shared: said in the ⓘ, not on the sheet. */
     fun infoHow(partner: String): String =
@@ -197,10 +202,17 @@ object MoneyShared {
             sinceDay != null -> "Since ${CivilDate.shortLabel(sinceDay)}"
             else -> null
         }
-        val youLine = "You paid ${fmt(you.coerceAtLeast(0))} · ${n(mine.count { it.pence < 0 }, "payment")}"
-        val partnerLine = "${cap(partner)} paid ${fmt(them)} · ${n(theirs.size, "payment")}"
-        val splitLine = if (setting.myPct == 50) "Split half each · ${fmt(yourShare.coerceAtLeast(0))} each"
-            else "Split ${setting.myPct}/${100 - setting.myPct} · your share ${fmt(yourShare.coerceAtLeast(0))}"
+        // Week 10 A11 (g05 5): each figure is said once. A side that paid nothing since has no "£0 · 0 payments" line
+        // (who owes whom says it; just settled, "All square" alone); the share's amount shows only when both paid (otherwise it is
+        // the balance again, and the chips already say the split); the month's line only when it isn't the same sums.
+        val youPaid = mine.count { it.pence < 0 }
+        val youLine = if (youPaid == 0) null
+            else "You paid ${fmt(you.coerceAtLeast(0))} · ${n(youPaid, "payment")}"
+        val partnerLine = if (theirs.isEmpty()) null
+            else "${cap(partner)} paid ${fmt(them)} · ${n(theirs.size, "payment")}"
+        val splitLine = if (youPaid == 0 || theirs.isEmpty()) null
+            else if (setting.myPct == 50) "${fmt(yourShare.coerceAtLeast(0))} each"
+            else "Your share ${fmt(yourShare.coerceAtLeast(0))}"
         val balanceLine = when {
             kotlin.math.abs(diff) < 100 -> "All square"
             diff > 0 -> "${cap(partner)} owes you ${fmt(diff)}"
@@ -210,12 +222,14 @@ object MoneyShared {
         val month = MoneyRules.monthOf(today)
         val mMine = -shared.filter { MoneyRules.monthOf(it.day) == month }.sumOf { it.pence }
         val mThem = entries.filter { MoneyRules.monthOf(it.day) == month }.sumOf { it.pence }
-        val monthLine = if (mMine + mThem <= 0L) null else
+        val monthRepeats = mMine == you && mThem == them
+        val monthLine = if (mMine + mThem <= 0L || monthRepeats) null else
             "${CivilDate.MONTH_LONG[month % 12]} so far · ${fmt(mMine + mThem)} shared · ${fmt(mMine.coerceAtLeast(0))} by you, ${fmt(mThem)} by $partner"
         val rows = theirs.sortedWith(compareByDescending<MoneySharedEntry> { it.day }.thenByDescending { it.addedAtMs }).take(SHOWN_ROWS).map { e ->
             MoneySharedRow(e.id, e.name, fmt(e.pence), CivilDate.shortLabel(e.day), "${cap(partner)} paid ${fmt(e.pence)} for ${e.name}, ${CivilDate.shortLabel(e.day)}")
         }
-        val spoken = listOfNotNull("Shared costs", sinceLine, youLine, partnerLine, splitLine, balanceLine).joinToString(". ")
+        val spoken = listOfNotNull("Shared costs", sinceLine, balanceLine, youLine, partnerLine, splitLine,
+            "Your share ${setting.myPct}%").joinToString(". ")
         return MoneySharedView(head, partner, null, sinceLine, youLine, partnerLine, splitLine, balanceLine, !square, chips,
             monthLine, rows, merchantsLine, hint(partner), if (square) null else SETTLE, FOOT, spoken)
     }

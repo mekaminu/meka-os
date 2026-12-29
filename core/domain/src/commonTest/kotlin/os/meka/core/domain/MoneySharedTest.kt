@@ -40,16 +40,17 @@ class MoneySharedTest {
         assertEquals("Since Fri 2 Oct", v.sinceLine)
         assertEquals("You paid £120 · 3 payments", v.youLine)
         assertEquals("Alex paid £30 · 1 payment", v.partnerLine)
-        assertEquals("Split half each · £75 each", v.splitLine)
+        assertEquals("£75 each", v.splitLine)
         assertEquals("Alex owes you £45", v.balanceLine)
         assertTrue(v.balanceLit)
         assertEquals(MoneyShared.SETTLE, v.settle)
-        assertEquals("October so far · £150 shared · £120 by you, £30 by Alex", v.monthLine)
+        // Everything since is October's, so the month line would say the same sums again.
+        assertNull(v.monthLine)
         assertEquals("Always shared: Tesco", v.merchantsLine)
         assertEquals("Big shop", v.rows.single().name)
         val more = MoneyShared.view(true, lines, mapOf("t3" to true), mapOf("tesco" to true), entries,
             MoneySharedSetting(myPct = 70), "Alex", today)!!
-        assertEquals("Split 70/30 · your share £112", more.splitLine)
+        assertEquals("Your share £112", more.splitLine)
         assertEquals("Alex owes you £18", more.balanceLine)
     }
 
@@ -69,6 +70,30 @@ class MoneySharedTest {
         assertEquals("All square", v.balanceLine)
         assertFalse(v.balanceLit)
         assertNull(v.settle)
+        // October's sums reach before the settle-up, so they're new figures and stay.
+        assertEquals("October so far · £230 shared · £100 by you, £130 by Alex", v.monthLine)
+    }
+
+    /** Week 10 A11 (g05 5): one payment by his partner is said once as a sum, once as who owes whom; no £0, no repeats. */
+    @Test
+    fun onlyTheirPaymentSaysEachFigureOnce() {
+        val entries = listOf(MoneySharedEntry("s1", "Tesco", 4_250, CivilDate.toEpochDay(2026, 10, 12), 1L))
+        val v = MoneyShared.view(true, emptyList(), emptyMap(), emptyMap(), entries, MoneySharedSetting(), "Alex", today)!!
+        assertEquals("You owe Alex £21.25", v.balanceLine)
+        assertEquals("Alex paid £42.50 · 1 payment", v.partnerLine)
+        assertNull(v.youLine, "a £0 line for him")
+        assertNull(v.splitLine, "the share's amount is the balance again")
+        assertNull(v.monthLine, "October's line repeats the sums")
+        assertTrue(MoneyShared.FIGURES_SAID_ONCE)
+        val said = listOfNotNull(v.sinceLine, v.balanceLine, v.youLine, v.partnerLine, v.splitLine, v.monthLine).joinToString(" ")
+        assertEquals(1, Regex("£21\\.25").findAll(said).count(), said)
+        assertEquals(1, Regex("£42\\.50").findAll(said).count(), said)
+        assertTrue(v.spoken.contains("Your share 50%"), v.spoken)
+        // Just settled with nothing since: "All square" alone, no £0 lines.
+        val settled = MoneyShared.view(true, emptyList(), emptyMap(), emptyMap(), entries,
+            MoneySharedSetting(50, today, 2L), "Alex", today)!!
+        assertEquals("All square", settled.balanceLine)
+        assertNull(settled.youLine); assertNull(settled.partnerLine); assertNull(settled.splitLine)
     }
 
     @Test

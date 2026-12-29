@@ -326,6 +326,11 @@ class MoneyAccountsScreensTest {
         tap("money-more-sheet-done")
         tap("money-more-shared_costs")
         assertTrue(shows("money-shared-chip-50") && showsText(MoneyShared.SETTLE), "no split or Settled up on the shared costs")
+        // Week 10 A11 (g05 5): each figure is said once: who owes whom's amount appears on one line only, no £0 line.
+        val owed = Regex("£[0-9.,]+").find(core.moneyView.value.shared!!.balanceLine!!)!!.value
+        val saying = compose.onAllNodesWithText(owed, substring = true, useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(1, saying, "the shared costs say $owed on $saying lines")
+        assertFalse(showsText("You paid £0"), "a £0 line for what he paid")
         assertDataSheetGold("cover-dark-shared-costs-sheet", "money-more-sheet-done", inInk = 6)
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("money", "cover-dark-shared-costs-sheet"))
         ScreenShots.assertNoBrokenWords(compose, "cover-dark-shared-costs-sheet")

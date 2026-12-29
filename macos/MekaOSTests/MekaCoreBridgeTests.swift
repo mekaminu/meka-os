@@ -6228,6 +6228,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyMoreGold.shared.anyGoldBesideLead())
         XCTAssertTrue(MoneyMoreGold.shared.saveIsGold(name: "Treats"))
         XCTAssertFalse(MoneyMoreGold.shared.saveIsGold(name: " "))
+        // Found and fixing, week 10, A11 (g05 5): the shared costs say each figure once (no £0 line, no repeated sums).
+        XCTAssertTrue(MoneyShared.shared.FIGURES_SAID_ONCE)
         // Found and fixing, week 8, A15: a payment's sheet keeps gold to Done, or to Create once a new category has a name.
         XCTAssertFalse(MoneyPaymentGold.shared.anyGoldBesideLead())
         XCTAssertTrue(MoneyPaymentGold.shared.createIsGold(making: true, name: "Treats"))

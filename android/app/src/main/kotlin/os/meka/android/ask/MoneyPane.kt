@@ -2398,7 +2398,9 @@ private fun SharedBlock(
                     Text(l, style = MekaType.itemTitle, color = spendInk(sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD),
                         modifier = Modifier.semantics { litGold = sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD })
                 }
-                Crossfade(listOfNotNull(sh.youLine, sh.partnerLine, sh.splitLine).joinToString("\n"), animationSpec = MekaMotion.appear(reduced), label = "money-shared-lines") { l ->
+                // Week 10 A11 (g05 5): just settled with nothing since, there are no lines here, so no empty one.
+                val paid = listOfNotNull(sh.youLine, sh.partnerLine, sh.splitLine).joinToString("\n")
+                if (paid.isNotEmpty()) Crossfade(paid, animationSpec = MekaMotion.appear(reduced), label = "money-shared-lines") { l ->
                     Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary)
                 }
             }
