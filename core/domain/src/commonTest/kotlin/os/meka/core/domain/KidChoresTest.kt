@@ -82,6 +82,34 @@ class KidChoresTest {
     }
 
     @Test
+    fun theDotsSayTheWeeksCountSoThePageSaysItNowhereElse() {
+        // Found and fixing, week 10, A11 (g22 5): the dot, "1 this week" and "1 chore done" said one count three times.
+        assertTrue(KidChoreRules.COUNT_SAID_BY_DOTS)
+        val r = KidRecord("c-alex", emptyMap(), null, pocketPence = 500)
+        val ticks = setOf(KidChoreRules.tickId(tidy.id, mon + 2))
+        val m = KidChoreRules.money(listOf(tidy, cat), ticks, r, thu)
+        assertEquals(listOf(null, "£1 each"), m.chores.map { it.shownLine })
+        assertEquals("This week · £5 pocket money + £1 for chores = £6", m.weekShownLine)
+        // The spoken lines and Ask keep the counts.
+        assertEquals("This week · £5 pocket money + £1 for chores = £6 · 1 chore done", m.weekLine)
+        assertEquals("Tidy room. £1 each · 1 this week", m.chores[1].spoken)
+        // With no money at all, the count was all the week's line said: the card has none.
+        assertNull(KidChoreRules.money(listOf(cat), setOf(KidChoreRules.tickId(cat.id, mon)), null, thu).weekShownLine)
+        // No shown line anywhere repeats a count.
+        val shown = m.chores.mapNotNull { it.shownLine } + listOfNotNull(m.weekShownLine)
+        assertTrue(shown.none { "this week" in it.lowercase().removePrefix("this week · ") || "done" in it }, shown.toString())
+    }
+
+    @Test
+    fun aTickThatWentThroughIsSaidByItsDotAlone() {
+        // Found and fixing, week 10, A11 (g22 5): no loose "Tidy room · done today" under the add field.
+        assertTrue(KidChoreRules.TICK_SAID_BY_DOT)
+        assertNull(KidChoreRules.tickShown(KidSaved("Tidy room · done today")))
+        val refused = KidSaved(KidChoreRules.NOT_THIS_WEEK, refused = true)
+        assertEquals(refused, KidChoreRules.tickShown(refused))
+    }
+
+    @Test
     fun theSheetsChoresSitInOneCardOnlyWhenThereIsSomethingInIt() {
         // Found and fixing, week 9, A11 (g19 9): the sheet's chores, sum and Paid are one card, never an empty one.
         assertTrue(KidChoreRules.ALONE_IN_CARD)

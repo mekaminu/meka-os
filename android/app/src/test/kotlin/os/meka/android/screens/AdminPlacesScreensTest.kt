@@ -564,8 +564,16 @@ class AdminPlacesScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-chores-sheet"))
         // Slice 31: the week's sum wraps at a dot, so "1 chore done" stays whole.
         ScreenShots.assertNumbersWhole(compose, "$name, Sam's chores")
-        val week = core.kidsView.value.kids.first { it.name == "Sam" }.money.weekLine ?: fail("$name: no week line for Sam")
-        if (!shows(ScreenShots.laidText(week))) fail("$name: Sam's chores don't show \"$week\"")
+        val samMoney = core.kidsView.value.kids.first { it.name == "Sam" }.money
+        samMoney.weekShownLine?.let { week -> if (!shows(ScreenShots.laidText(week))) fail("$name: Sam's chores don't show \"$week\"") }
+        // Found and fixing, week 10, A11 (g22 5): the dots say the week's count, so no line says it again ("1 this week",
+        // "1 chore done"), and the tick isn't said as a loose "… · done today" under the add field.
+        listOf(Regex("""(?<![£.\d])\d+ this week"""), Regex("""\d+ chores? done"""), Regex(""" · done today""")).forEach { said ->
+            val n = compose.onAllNodes(SemanticsMatcher("says $said") { node ->
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { said.containsMatchIn(it.text) } == true
+            }, useUnmergedTree = true).fetchSemanticsNodes().size
+            if (n > 0) fail("$name: Sam's chores still say \"$said\" ($n)")
+        }
         // Found and fixing, week 9, A11 (g19 9): the chores, the week's sum and Paid sit in one raised card; the field
         // that adds a chore is under it, not in it.
         // Measured by bounds, as Review's section cards are.

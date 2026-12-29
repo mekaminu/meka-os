@@ -2511,6 +2511,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(chores.ALONE_IN_CARD)
         XCTAssertFalse(chores.cardShown(money: KidMoney.companion.NONE))
         XCTAssertFalse(KidMoney.companion.NONE.shown)
+        // Found and fixing, week 10, A11 (g22 5): the dots say the week's count; a tick that went through says nothing more.
+        XCTAssertTrue(chores.COUNT_SAID_BY_DOTS && chores.TICK_SAID_BY_DOT)
+        XCTAssertNil(KidMoney.companion.NONE.weekShownLine)
+        XCTAssertNil(chores.tickShown(r: KidSaved(line: "Tidy room · done today", refused: false, undo: nil, feeUndo: nil, moneyUndo: nil)))
+        XCTAssertNotNil(chores.tickShown(r: KidSaved(line: chores.NOT_THIS_WEEK, refused: true, undo: nil, feeUndo: nil, moneyUndo: nil)))
         // Week 8, A15: the help is all behind the ⓘ; on a child's card only what waits for him is gold.
         XCTAssertTrue(KidsPageRules.shared.INFO.contains("Lists → Renewals"))
         let fee = KidFeeRow(id: "f1", title: "Football", line: "£35", due: true, dueDay: 20_742, spoken: "Football")

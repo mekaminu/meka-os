@@ -41,8 +41,12 @@ data class KidChoreDraft(val title: String, val rewardPence: Long?)
 /** One day's dot on a chore: [letter] "M", ticked ([done]), tappable ([canTick]: this week up to today), [today]. */
 data class KidChoreDay(val day: Long, val letter: String, val done: Boolean, val canTick: Boolean, val today: Boolean, val spoken: String)
 
-/** One chore on a child's card: [line] "£1 each · 3 this week", seven [days] Mon–Sun. */
-data class KidChoreRow(val id: String, val title: String, val line: String, val days: List<KidChoreDay>, val spoken: String)
+/**
+ * One chore on a child's card: [line] "£1 each · 3 this week" (said and asked), seven [days] Mon–Sun. [shownLine] is
+ * what the page draws under the title ("£1 each", or nothing for a chore with no money): the day dots already show how
+ * many times it was done this week ([KidChoreRules.COUNT_SAID_BY_DOTS]).
+ */
+data class KidChoreRow(val id: String, val title: String, val line: String, val days: List<KidChoreDay>, val spoken: String, val shownLine: String? = null)
 
 /**
  * A child's chores and pocket money this week. [shown] false when he hasn't set any (the card then offers only the two
@@ -61,6 +65,12 @@ data class KidMoney(
     val lit: Boolean,
     /** What this week's ticked chores add on top of the pocket money, so the page's row can say "£6 + £1 for chores" beside "£7 to pay". */
     val earnedPence: Long = 0,
+    /**
+     * Found and fixing, week 10, A11 (g22 5): [weekLine] as the card draws it, the week's money only ("This week · £5
+     * pocket money + £1 for chores = £6"), without "· 1 chore done", which the day dots already show; null when the
+     * count was all it said. [weekLine] keeps the count for Ask and the voice.
+     */
+    val weekShownLine: String? = null,
 ) {
     companion object {
         val NONE = KidMoney(false, null, emptyList(), null, null, null, 0, false)
@@ -77,6 +87,24 @@ object KidChoreRules {
      * child's own card they stay as they are, already inside that card.
      */
     const val ALONE_IN_CARD = true
+
+    /**
+     * Found and fixing, week 10, A11 (g22 5): the chores sheet gave the week's count three times (the ticked dot, "1 this
+     * week" under the chore, "1 chore done" in the week's sum). The dots say it: the chore's line on the page is only
+     * its money ([KidChoreRow.shownLine]) and the week's sum only money ([KidMoney.weekShownLine]); the spoken lines and
+     * Ask keep the counts.
+     */
+    const val COUNT_SAID_BY_DOTS = true
+
+    /**
+     * Found and fixing, week 10, A11 (g22 5): a tick said "Tidy room · done today" as a loose line under the add field,
+     * outside the card, while the dot it filled already said it. A tick that went through says nothing on the page (the
+     * dot fills and its spoken state changes); a refused tick still says why.
+     */
+    const val TICK_SAID_BY_DOT = true
+
+    /** What the page shows after a tick: nothing once it went through ([TICK_SAID_BY_DOT]), the refusal otherwise. */
+    fun tickShown(r: KidSaved): KidSaved? = if (TICK_SAID_BY_DOT && !r.refused) null else r
 
     /** Whether the sheet's chores card has anything in it: a chore, the week's sum, what was paid, or Paid. */
     fun cardShown(money: KidMoney): Boolean =
@@ -181,7 +209,8 @@ object KidChoreRules {
             count += n
             earned += (c.rewardPence ?: 0L) * n
             val line = choreLine(c.rewardPence, n)
-            KidChoreRow(c.id, c.title, line, days, "${c.title}. $line")
+            val shown = if (COUNT_SAID_BY_DOTS) c.rewardPence?.let { "${fmt(it)} each" } else line
+            KidChoreRow(c.id, c.title, line, days, "${c.title}. $line", shown)
         }
         val parts = listOfNotNull(
             pocket?.let { "${fmt(it)} pocket money" },
@@ -195,6 +224,8 @@ object KidChoreRules {
             else -> "This week · " + parts.joinToString(" + ") + (if (parts.size > 1) " = ${fmt(total)}" else "") +
                 (doneWord?.let { " · $it" } ?: "")
         }
+        val moneyLine = if (parts.isEmpty()) null
+            else "This week · " + parts.joinToString(" + ") + (if (parts.size > 1) " = ${fmt(total)}" else "")
         val paid = if (record?.paidWeek == start) record.paidPence ?: 0L else 0L
         val toPay = (total - paid).coerceAtLeast(0)
         val paidLine = when {
@@ -212,6 +243,7 @@ object KidChoreRules {
             toPayPence = toPay,
             lit = toPay > 0 && CivilDate.isoDayOfWeek(today) == PAY_DAY,
             earnedPence = earned,
+            weekShownLine = if (COUNT_SAID_BY_DOTS) moneyLine else weekLine,
         )
     }
 

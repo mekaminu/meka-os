@@ -242,7 +242,14 @@ fun KidsPane(core: MekaCore, onClose: () -> Unit, onAboutYou: () -> Unit) {
                             if (r.refused) choreTexts[k.name] = typed else choreTexts.remove(k.name)
                         }
                     },
-                    onTick = { id, day -> scope.launch { runCatching { core.tickKidChore(id, day) }.getOrNull()?.let(say) } },
+                    // Week 10 A11 (g22 5): a tick that went through is said by its dot alone; a refusal says why.
+                    onTick = { id, day ->
+                        scope.launch {
+                            val r = runCatching { core.tickKidChore(id, day) }.getOrNull() ?: return@launch
+                            val shown = KidChoreRules.tickShown(r)
+                            if (shown != null) say(shown) else { haptics.light(); moneySaid.remove(k.name) }
+                        }
+                    },
                     onRemove = { id -> scope.launch { runCatching { core.removeKidChore(id) }.getOrNull()?.let(say) } },
                     onPaid = { scope.launch { runCatching { core.kidPocketMoneyPaid(k.name) }.getOrNull()?.let(say) } },
                     said = moneySaid[k.name],
@@ -561,7 +568,7 @@ private fun KidMoneyView(
 @Composable
 private fun KidMoneyWeek(name: String, money: KidMoney, payIsGold: Boolean, onPaid: () -> Unit, onRaised: Boolean) {
     val reduced = Meka.reducedMotion
-    money.weekLine?.let { w ->
+    money.weekShownLine?.let { w ->
         Crossfade(w, animationSpec = MekaMotion.appear(reduced), label = "kid-money-week-$name") { l ->
             DotListText(l, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
@@ -580,7 +587,7 @@ private fun KidMoneyWeek(name: String, money: KidMoney, payIsGold: Boolean, onPa
     }
 }
 
-/** Slice 5: one chore — title and line ("£1 each · 3 this week"), Remove, and a dot per day of this week to tick. */
+/** Slice 5: one chore — title and its money ("£1 each"; the dots say the count), Remove, and a dot per day of this week to tick. */
 @Composable
 private fun KidChoreRowView(chore: KidChoreRow, onRaised: Boolean = false, onTick: (Long) -> Unit, onRemove: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
@@ -588,8 +595,11 @@ private fun KidChoreRowView(chore: KidChoreRow, onRaised: Boolean = false, onTic
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = chore.spoken },
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Text(chore.title, style = MekaType.body, color = Meka.colors.textPrimary)
-                Crossfade(chore.line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "kid-chore-${chore.id}") { l ->
-                    Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
+                // Week 10 A11 (g22 5): only the chore's money; the dots say how often it was done.
+                chore.shownLine?.let { shown ->
+                    Crossfade(shown, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "kid-chore-${chore.id}") { l ->
+                        Text(l, style = MekaType.caption, color = Meka.colors.textSecondary)
+                    }
                 }
             }
             RemovePill("Remove ${chore.title}", compact = true, fill = if (onRaised) Meka.colors.surface else Meka.colors.surfaceRaised, onClick = onRemove)

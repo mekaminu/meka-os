@@ -503,7 +503,7 @@ struct KidsSheet: View {
     private func moneyWeek(_ kid: KidCard, alone: Bool, onRaised: Bool) -> some View {
         let name = kid.name
         let m = kid.money
-        if let week = m.weekLine {
+        if let week = m.weekShownLine {
             Text(week).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: week)
@@ -539,9 +539,12 @@ struct KidsSheet: View {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(chore.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    Text(chore.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                        .contentTransition(.opacity)
-                        .animation(MekaMotion.appear(reduced: reduceMotion), value: chore.line)
+                    // Week 10 A11 (g22 5): only the chore's money; the dots say how often it was done.
+                    if let shown = chore.shownLine {
+                        Text(shown).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .contentTransition(.opacity)
+                            .animation(MekaMotion.appear(reduced: reduceMotion), value: shown)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(chore.spoken)
@@ -555,7 +558,11 @@ struct KidsSheet: View {
                 ForEach(chore.days, id: \.day) { d in
                     let day = d.day
                     Button {
-                        Task { if let r = await model.tickKidChore(id: id, day: day) { moneySaid[name] = r } }
+                        // Week 10 A11 (g22 5): a tick that went through is said by its dot alone; a refusal says why.
+                        Task {
+                            guard let r = await model.tickKidChore(id: id, day: day) else { return }
+                            moneySaid[name] = (r.refused || !KidChoreRules.shared.TICK_SAID_BY_DOT) ? r : nil
+                        }
                     } label: {
                         Text(d.letter).font(MekaType.caption)
                             .foregroundStyle(dotLetter(d))

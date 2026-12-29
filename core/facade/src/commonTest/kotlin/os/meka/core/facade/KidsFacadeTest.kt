@@ -176,6 +176,9 @@ class KidsFacadeTest {
         fold.syncNow(); mac.syncNow()
         val m = mac.kidsView.value.kids.single().money
         assertEquals("This week · £5 pocket money + £1 for chores = £6 · 1 chore done", m.weekLine)
+        // Week 10 A11 (g22 5): the card's sum is money only; the dots say the count.
+        assertEquals("This week · £5 pocket money + £1 for chores = £6", m.weekShownLine)
+        assertEquals("£1 each", m.chores.single().shownLine)
         assertEquals("Paid £6", m.payLabel)
 
         // Paid on the Mac, with Undo.
