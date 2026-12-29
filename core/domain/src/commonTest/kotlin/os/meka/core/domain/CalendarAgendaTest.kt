@@ -93,6 +93,10 @@ class CalendarAgendaTest {
         val free = CalendarAgenda.build(emptyList(), emptyList(), at(tue6, 10), cal)
         assertEquals("Nothing planned", free.sections.last().subtitle)
         assertEquals(3, free.sections.size)
+        // A work-from-home day stands as its own day between two stretches.
+        val home = CalendarAgenda.build(emptyList(), emptyList(), at(tue6, 10), cal, work = WorkHours(WorkSchedule.DEFAULT, homeDays = setOf(tue6 + 6)))
+        assertEquals(listOf("Today", "Tomorrow", "Thu 8 – Sun 11 Oct", "Mon 12 Oct", "Tue 13 Oct – Wed 4 Nov"), home.sections.map { it.title })
+        assertTrue(home.sections[3].workLine.orEmpty().startsWith("Work from home"))
         // One task later in the month: the days come back, work days named as before.
         val busy = CalendarAgenda.build(listOf(task("milk", at(tue6 + 9, 18))), emptyList(), at(tue6, 10), cal, work = work)
         assertTrue(busy.sections.size > 3)

@@ -156,6 +156,8 @@ class MessageRequestFacadeTest {
         val thu = c.calendarView.value.sections.first { it.title == "Thu 15 Oct" }
         assertEquals("Work from home 09:00–15:30", thu.workLine) // Thursday is the short day
         assertTrue(c.undoRequest(done))
-        assertEquals("Work 09:00–15:30", c.calendarView.value.sections.first { it.title == "Thu 15 Oct" }.workLine)
+        // Undone: no home day left (an emptied window folds Thursday into the stretch after tomorrow, week 10 A10).
+        assertTrue(c.calendarView.value.sections.none { it.workLine.orEmpty().startsWith("Work from home") })
+        assertTrue(c.calendarView.value.sections.firstOrNull { it.title == "Thu 15 Oct" }?.workLine.let { it == null || it == "Work 09:00–15:30" })
     }
 }

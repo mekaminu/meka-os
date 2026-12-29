@@ -301,18 +301,24 @@ object CalendarAgenda {
         // Found and fixing week 10, A10 (g09 7): with nothing in the whole window (no event, hidden event or task), the
         // Agenda was a column of day headings each with only its work hours under them, and only the weekends said
         // "Nothing planned". Today and Tomorrow still stand as days; every day after them folds into one quiet stretch,
-        // "Work days only" when work days are in it (the Week grid still draws the hours).
+        // "Work days only" when work days are in it (the Week grid still draws the hours). A home or away work day
+        // still stands as its own day between stretches, so "Work from home" is never folded away.
         val nothingAhead = dayData.all { it.count == 0 && it.hidden.isEmpty() }
         val sections = buildList {
             var i = 0
             while (i < dayData.size) {
                 val day = dayData[i]
                 val d = day.epochDay
-                if (nothingAhead && d > today + 1) {
-                    val last = dayData.last().epochDay
+                // A day that isn't his usual work day (from home, away on a trip) still stands as its own day.
+                fun special(e: Long) = work != null && work.isWorkDay(e) && (e in work.homeDays || e in work.away)
+                if (nothingAhead && d > today + 1 && !special(d)) {
+                    var j = i
+                    while (j + 1 < dayData.size && !special(dayData[j + 1].epochDay)) j++
+                    val last = dayData[j].epochDay
                     val workDays = work != null && (d..last).any { work.line(it) != null }
                     add(AgendaSection("f-$d", AgendaKind.FREE, d, last, spanLabel(d, last), if (workDays) NOTHING_BUT_WORK else "Nothing planned", emptyList(), emptyList(), emptyList(), null))
-                    break
+                    i = j + 1
+                    continue
                 }
                 val workLine = work?.line(d)
                 val workNow = if (d == today) work?.blocks(d, calendar)?.firstOrNull { it.startMs <= nowMs && it.endMs > nowMs } else null
