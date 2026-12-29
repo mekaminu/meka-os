@@ -57,6 +57,12 @@ data class HabitBoardRow(
     val reminderLine: String = HabitBoardRules.NO_REMINDER,
     /** Slice 3: the last four weeks, shown when the row unfolds. */
     val history: HabitHistory = HabitHistory.EMPTY,
+    /** Goals with habits, step 2: its last day; null for none ([HabitUntilRules]). */
+    val untilDay: Long? = null,
+    /** Goals with habits, step 2: the goal's number it runs until (×100); null for none. */
+    val untilX100: Long? = null,
+    /** Goals with habits, step 2: its goal's number, when it sits under a goal with one (the "Runs until" sheet's choice). */
+    val untilGoal: HabitUntilGoal? = null,
 )
 
 /** One square of a habit's history: a day and its mark; [mark] null for a day before it was added or still to come. */
@@ -286,6 +292,9 @@ object HabitBoardRules {
             else -> "$done of ${counted.size} done$on"
         }
         val best = shown.maxByOrNull { it.streak }?.takeIf { it.streak >= 2 }
+        val goalNumbers = view.goals.mapNotNull { g ->
+            g.metric?.let { m -> g.id to HabitUntilGoal(g.title, m.targetX100, m.unit, m.currentX100) }
+        }.toMap()
         val groups = lists.filter { chosen == ALL || it == chosen }.mapNotNull { name ->
             val rows = shown.filter { listName(it) == name }
                 .sortedWith(compareBy<HabitItem> { it.createdDay }.thenBy { it.title.lowercase() }.thenBy { it.id })
@@ -303,6 +312,7 @@ object HabitBoardRules {
                         week = (0 until DAYS).map { markOn(h, it) }, selectedIndex = sel,
                         mark = m, markLabel = markLabel(m), list = name,
                         remindAt = h.remindAt, reminderLine = reminderLine(h.remindAt), history = history(h, today),
+                        untilDay = h.untilDay, untilX100 = h.untilX100, untilGoal = h.goalId?.let { goalNumbers[it] },
                     )
                 },
             )

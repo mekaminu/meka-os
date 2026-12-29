@@ -95,6 +95,7 @@ import os.meka.core.domain.HabitHistory
 import os.meka.core.domain.HabitMark
 import os.meka.core.domain.HabitSettingChoiceRules
 import os.meka.core.domain.HabitShowChoiceRules
+import os.meka.core.domain.HabitUntilRules
 import os.meka.core.facade.MekaCore
 
 const val HABITS_LIST_TAG = "habits-list"
@@ -276,6 +277,8 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
         // A17: the open habit's Reminder, Do or avoid or List sheet; a choice saves as the chip did and closes it.
         val sheetRow = sheet?.let { (id, _) -> b.groups.flatMap { it.rows }.firstOrNull { it.id == id } }
         val sheetKind = sheet?.second
+        // The strip's last day is today.
+        val untilToday = b.days.lastOrNull()?.day ?: 0L
         if (sheetRow != null && sheetKind != null) {
             val r = sheetRow
             NotifyChoiceSheetView(
@@ -283,6 +286,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                     HabitSheet.REMINDER -> HabitSettingChoiceRules.reminderSheet(r)
                     HabitSheet.KIND -> HabitSettingChoiceRules.kindSheet(r)
                     HabitSheet.LIST -> HabitSettingChoiceRules.listSheet(r, b.lists)
+                    HabitSheet.UNTIL -> HabitUntilRules.sheet(r, untilToday)
                 },
                 onChoose = { name ->
                     when (sheetKind) {
@@ -295,6 +299,10 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
                         }
                         HabitSheet.LIST -> HabitSettingChoiceRules.listNamed(r, b.lists, name)?.let { l ->
                             scope.launch { runCatching { core.setHabitList(r.id, l) } }
+                        }
+                        HabitSheet.UNTIL -> HabitUntilRules.named(r, name, untilToday)?.let { pick ->
+                            toast = HabitUntilRules.savedLine(pick, r.untilGoal)
+                            scope.launch { runCatching { core.setHabitUntil(r.id, pick.day, pick.x100) } }
                         }
                     }
                 },
@@ -374,7 +382,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
 }
 
 /** Which of an open habit's settings has its sheet up (walk-through week 5, A17). */
-internal enum class HabitSheet { REMINDER, KIND, LIST }
+internal enum class HabitSheet { REMINDER, KIND, LIST, UNTIL }
 
 /** The list a new habit goes in: the list showing, else All day. */
 private fun defaultList(list: String): String = if (list == HabitBoardRules.ALL) HabitBoardRules.ALL_DAY else list
@@ -410,6 +418,8 @@ private fun GroupCard(
                     r.remindAt?.let { m -> TimeStepper("Remind me at", m, Modifier.testTag("habits-row-remind-time-${r.id}")) { onRemind(r, it) } }
                     NotifyChoiceRowView(HabitSettingChoiceRules.kindRow(r), Modifier.testTag("habits-row-kind-${r.id}"), raised = true) { onSheet(r.id, HabitSheet.KIND) }
                     NotifyChoiceRowView(HabitSettingChoiceRules.listRow(r), Modifier.testTag("habits-row-list-${r.id}"), raised = true) { onSheet(r.id, HabitSheet.LIST) }
+                    // Goals with habits, step 2: a habit may run until a day or its goal's number, then finish by itself.
+                    NotifyChoiceRowView(HabitUntilRules.row(r), Modifier.testTag("habits-row-until-${r.id}"), raised = true) { onSheet(r.id, HabitSheet.UNTIL) }
                     val asking = removing == r.id
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         SmallPill(

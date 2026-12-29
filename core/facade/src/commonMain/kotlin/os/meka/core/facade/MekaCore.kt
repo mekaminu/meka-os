@@ -6987,6 +6987,14 @@ class MekaCore(
     suspend fun setHabitList(id: String, list: String) = onCore { goals.setHabitList(id, list) }
     /** Habits screen, slice 3: a habit's daily reminder at [minute] after midnight; null turns it off. */
     suspend fun setHabitReminder(id: String, minute: Int?) = onCore { goals.setHabitReminder(id, minute) }
+    /**
+     * Goals with habits, step 2: the habit runs until [untilDay] (its last day) or until its goal's number reaches
+     * [untilX100] (×100), or for good with both null. Reached, it finishes by itself with a line in Activity.
+     */
+    suspend fun setHabitUntil(id: String, untilDay: Long?, untilX100: Long?) = onCore {
+        goals.setHabitUntil(id, untilDay, untilX100)
+        finishReachedHabits()
+    }
     /** The Habits screen for the habits as shown ([view], with any taps on their way), [selected] 0–6 and a [list] chip. Pure. */
     fun habitBoard(view: GoalsView = _goals.value, selected: Int = 6, list: String = os.meka.core.domain.HabitBoardRules.ALL): os.meka.core.domain.HabitBoard =
         os.meka.core.domain.HabitBoardRules.board(view, selected, list)
@@ -10035,6 +10043,15 @@ class MekaCore(
                 activity.recordScamTaskRemoved(s)
             }
         }
+    }
+
+    /**
+     * Goals with habits, step 2: habits whose end is reached (past their last day, or their goal's number there) finish,
+     * each with one line in Activity. Caller is on the core. Runs on every refresh, so a tick, an update to the goal's
+     * number or a new day finishes it at once.
+     */
+    private fun finishReachedHabits() {
+        replica.batched { goals.finishReachedHabits().forEach { activity.recordHabitFinished(it) } }
     }
 
     private fun liveTask(id: String?): Boolean {
@@ -15072,6 +15089,8 @@ class MekaCore(
         lastRefreshAtMs = nowMs()
         // Week board (11) part 2: the Stretched hold is read once, so the Fold's call notes can ask from any thread.
         if (!alertHoldLoaded) loadAlertHold()
+        // Goals with habits, step 2: a habit whose end is reached finishes before the views are built.
+        timed("Habit ends") { finishReachedHabits() }
         // Rule 13, release 2: the children and clubs the rules name come from About you, never the code.
         if (os.meka.core.domain.Household.use(aboutYou.profile()) && _family.value != null) familyNow(_family.value?.problem)
         // Mail finds, slice 3: with "Renewals and promises from mail" on, new finds add themselves first.

@@ -73,6 +73,10 @@ data class HabitItem(
     val history: List<HabitMark> = emptyList(),
     /** Habits screen, slice 3: the longest run of days in a row it was done (kept off, for Avoid), ever. */
     val bestRun: Int = 0,
+    /** Goals with habits, step 2: its last day ([HabitUntilRules]); null for no end. */
+    val untilDay: Long? = null,
+    /** Goals with habits, step 2: it runs until its goal's number reaches this (×100); null for none. */
+    val untilX100: Long? = null,
 ) {
     /**
      * Walk-through week 5, A18 (g4b 8): Goals' dots for a daily habit are the Habits screen's seven days ending today
@@ -623,6 +627,74 @@ class Goals(
         replica.commitLocal(EntityTypes.HABIT, id, mapOf(ActionableFields.GOAL_ID to (goalId?.fv() ?: FieldValue.Null)))
     }
 
+    /**
+     * Goals with habits, step 2: the habit runs until [untilDay] (its last day, today or later) or until its goal's
+     * number reaches [untilX100] (×100; the habit must sit under a goal with a number), or for good with both null.
+     * Setting one clears the other.
+     */
+    fun setHabitUntil(id: String, untilDay: Long?, untilX100: Long?) {
+        val s = live(EntityTypes.HABIT, id) ?: throw ValidationException("Habit not found")
+        if (untilDay != null && untilX100 != null) throw ValidationException("Pick a date or the goal's number")
+        if (untilDay != null && untilDay < today()) throw ValidationException("Pick today or a later day")
+        if (untilX100 != null) {
+            if (untilX100 <= 0) throw ValidationException("Pick a number above zero")
+            val goal = s[ActionableFields.GOAL_ID].textOrNull?.let { live(EntityTypes.GOAL, it) }
+            if (goal?.get(GoalFields.METRIC_TARGET)?.longOrNull?.takeIf { it > 0 } == null) throw ValidationException("Put it towards a goal with a number first")
+        }
+        replica.commitLocal(
+            EntityTypes.HABIT, id,
+            mapOf(
+                HabitFields.UNTIL_DAY to (untilDay?.fv() ?: FieldValue.Null),
+                HabitFields.UNTIL_X100 to (untilX100?.fv() ?: FieldValue.Null),
+            ),
+        )
+    }
+
+    /**
+     * Goals with habits, step 2: every running habit whose end is reached (past its last day, or its goal's number at
+     * its end) finishes: lifecycle DONE with why, in one commit each. Returns them for Activity's lines (the facade
+     * writes one each, once, whichever device finishes it first).
+     */
+    fun finishReachedHabits(): List<HabitFinished> {
+        val today = today()
+        val out = mutableListOf<HabitFinished>()
+        for (s in replica.entities(EntityTypes.HABIT)) {
+            if (s.deleted || s[ActionableFields.LIFECYCLE].textOrNull == Lifecycle.DONE.name) continue
+            val untilDay = s[HabitFields.UNTIL_DAY].longOrNull
+            val untilX100 = s[HabitFields.UNTIL_X100].longOrNull?.takeIf { it > 0 }
+            if (untilDay == null && untilX100 == null) continue
+            val id = s.ref.entityId
+            val title = TaskTitleRules.display(s[ActionableFields.TITLE].textOrNull ?: "")
+            val finished = when {
+                untilX100 != null -> {
+                    val goalId = s[ActionableFields.GOAL_ID].textOrNull
+                    val goal = goalId?.let { live(EntityTypes.GOAL, it) }
+                    if (goal != null && HabitUntilRules.numberReached(untilX100, metricCurrent(goal.ref.entityId))) {
+                        HabitFinished(
+                            id, title, true,
+                            HabitUntilRules.numberDetail(
+                                goal[ActionableFields.TITLE].textOrNull?.trim().orEmpty(), untilX100,
+                                goal[GoalFields.METRIC_UNIT].textOrNull ?: "",
+                            ),
+                        )
+                    } else null
+                }
+                HabitUntilRules.dateReached(untilDay, today) -> HabitFinished(id, title, false, HabitUntilRules.dateDetail(untilDay!!))
+                else -> null
+            } ?: continue
+            replica.commitLocal(
+                EntityTypes.HABIT, id,
+                mapOf(
+                    ActionableFields.LIFECYCLE to Lifecycle.DONE.name.fv(),
+                    ActionableFields.COMPLETED_AT to nowMs().fv(),
+                    HabitFields.ENDED_BY to (if (finished.byNumber) HabitUntilRules.BY_NUMBER else HabitUntilRules.BY_DATE).fv(),
+                ),
+            )
+            out += finished
+        }
+        return out
+    }
+
     /** Ticks (or unticks) a habit for a local day, today by default. Days in the future can't be ticked. */
     fun setHabitDone(id: String, done: Boolean, day: Long = today()) {
         requireHabit(id)
@@ -1135,7 +1207,8 @@ class Goals(
         val ws = GoalRules.weekStart(today)
         val doneByHabit = completedDays()
         val missed = missedDays()
-        return replica.entities(EntityTypes.HABIT).map { s ->
+        // Goals with habits, step 2: a habit that finished by itself (its end reached) leaves every list.
+        return replica.entities(EntityTypes.HABIT).filter { it[ActionableFields.LIFECYCLE].textOrNull != Lifecycle.DONE.name }.map { s ->
             val id = s.ref.entityId
             val target = (s[HabitFields.TARGET_PER_WEEK].longOrNull?.toInt() ?: 7).coerceIn(1, 7)
             val createdDay = calendar.epochDayOf(s[ActionableFields.CREATED_AT].longOrNull ?: nowMs())
@@ -1192,6 +1265,8 @@ class Goals(
                     }
                 },
                 bestRun = HabitBoardRules.bestRun(days.filter { it <= today }),
+                untilDay = s[HabitFields.UNTIL_DAY].longOrNull,
+                untilX100 = s[HabitFields.UNTIL_X100].longOrNull?.takeIf { it > 0 },
             )
         }.sortedWith(
             compareBy<HabitItem> { paceOrder(it.pace) }

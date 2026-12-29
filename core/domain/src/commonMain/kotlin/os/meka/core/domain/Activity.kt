@@ -951,6 +951,16 @@ class ActivityLog(
         write(id, ActivityKind.CHANGED, MailScamTaskRules.summary(s), null, MailScamTaskRules.WHY, MailScamTaskRules.SOURCE)
     }
 
+    /**
+     * Goals with habits, step 2: a habit finished by itself, its end reached ([HabitUntilRules]); written once, whichever
+     * device finished it first. Nothing to undo (the end can be moved and the habit added again).
+     */
+    fun recordHabitFinished(f: HabitFinished) {
+        val id = HabitUntilRules.activityId(f.habitId)
+        if (replica.entity(EntityTypes.AGENT_ACTION, id) != null) return
+        write(id, ActivityKind.CHANGED, HabitUntilRules.summary(f.title), f.detail, HabitUntilRules.WHY, HabitUntilRules.SOURCE)
+    }
+
     /** A digest this device just posted. */
     fun recordDigest(d: Digest) {
         val now = nowMs()

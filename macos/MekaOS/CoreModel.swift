@@ -3711,6 +3711,13 @@ final class CoreModel {
         run { _ = try await $0.setHabitReminder(id: id, minute: minute.map { KotlinInt(int: Int32($0)) }) }
     }
 
+    /// Goals with habits, step 2: the habit runs until `day` (its last day) or until its goal's number reaches `x100`;
+    /// both nil for no end. The Kotlin boxes are made inside the closure so nothing non-Sendable crosses isolation.
+    func setHabitUntil(_ id: String, day: Int64?, x100: Int64?) {
+        MekaHaptics.tick()
+        run { _ = try await $0.setHabitUntil(id: id, untilDay: day.map { KotlinLong(longLong: $0) }, untilX100: x100.map { KotlinLong(longLong: $0) }) }
+    }
+
     /// + Add on the Habits sheet: a name, Do or Avoid, its list and days a week. Returns nil when added, else why not.
     func addHabitToList(_ title: String, avoid: Bool, list: String, perWeek: Int32, remindAt: Int? = nil) async -> String? {
         guard let core else { return "Navilife is still starting" }

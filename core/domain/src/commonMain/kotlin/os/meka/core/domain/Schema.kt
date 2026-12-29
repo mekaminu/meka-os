@@ -419,6 +419,12 @@ object HabitFields {
     const val LIST = "list"
     /** Habits screen, slice 3 (additive, LWW): the daily reminder, minutes after local midnight (0–1439); absent or Null for none. */
     const val REMIND_AT = "remindAt"
+    /** Goals with habits, step 2 (2026-12-29, additive, LWW): the last local epoch day it runs; absent or Null for no end. */
+    const val UNTIL_DAY = "untilDay"
+    /** Goals with habits, step 2 (additive, LWW): it runs until its goal's number reaches this (×100); absent or Null for none. */
+    const val UNTIL_X100 = "untilX100"
+    /** Goals with habits, step 2 (additive, LWW): why it finished by itself, "date" or "number"; absent while it runs. */
+    const val ENDED_BY = "endedBy"
 }
 
 /** One habit on one local day. Id `<habitId>.d<epochDay>` so two devices ticking the same day write one entity. */

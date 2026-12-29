@@ -97,7 +97,7 @@ struct HabitsSheet: View {
                 showing(b).staggeredAppear(3)
             }
             ForEach(b.groups, id: \.title) { g in
-                group(g, lists: b.lists, day: b.selectedDay).staggeredAppear(4)
+                group(g, lists: b.lists, day: b.selectedDay, today: b.days.last?.day ?? b.selectedDay).staggeredAppear(4)
             }
             if !b.empty {
                 Text(HabitBoardRules.shared.HINT + " · click a habit to change it")
@@ -189,7 +189,7 @@ struct HabitsSheet: View {
 
     // MARK: A list's box
 
-    private func group(_ g: HabitBoardGroup, lists: [String], day: Int64) -> some View {
+    private func group(_ g: HabitBoardGroup, lists: [String], day: Int64, today: Int64) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: MekaSpace.xs) {
                 Text(g.title).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary)
@@ -215,7 +215,7 @@ struct HabitsSheet: View {
                     if let said = model.markHabit(r.id, day: day, from: r.mark) { show(said) }
                 })
                 if open == r.id {
-                    settings(r, lists: lists)
+                    settings(r, lists: lists, today: today)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
@@ -227,7 +227,7 @@ struct HabitsSheet: View {
 
     /// A habit's settings: its four weeks, the reminder, Do or Avoid, its list, and Remove (a second click removes it
     /// and its days).
-    private func settings(_ r: HabitBoardRow, lists: [String]) -> some View {
+    private func settings(_ r: HabitBoardRow, lists: [String], today: Int64) -> some View {
         let rules = HabitSettingChoiceRules.shared
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HabitHistoryGrid(history: r.history, palette: palette)
@@ -253,6 +253,13 @@ struct HabitsSheet: View {
             settingRow(rules.listRow(r: r), sheet: rules.listSheet(r: r, lists: lists)) { name in
                 guard let l = rules.listNamed(r: r, lists: lists, name: name) else { return }
                 model.setHabitList(r.id, l)
+            } trailing: { EmptyView() }
+            // Goals with habits, step 2: a habit may run until a day or its goal's number, then finish by itself.
+            let until = HabitUntilRules.shared
+            settingRow(until.row(r: r), sheet: until.sheet(r: r, today: today)) { name in
+                guard let pick = until.named(r: r, name: name, today: today) else { return }
+                model.setHabitUntil(r.id, day: pick.day?.int64Value, x100: pick.x100?.int64Value)
+                show(until.savedLine(pick: pick, goal: r.untilGoal))
             } trailing: { EmptyView() }
             let asking = removing == r.id
             HStack(spacing: MekaSpace.xs) {
