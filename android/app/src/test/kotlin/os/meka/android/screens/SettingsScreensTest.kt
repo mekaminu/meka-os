@@ -570,6 +570,10 @@ class SettingsScreensTest {
         until { core.doneTodayChoice.value.show == shown }
         if (core.doneTodayChoice.value.show != shown) fail("$name: ${shown.label} didn't take back")
         assertTouchTargets(name)
+        // Week 10 A9 (g20 5): Topics › is the strong ink, never a gold thing beside the Motion check's fix.
+        fun goldSaid(text: String) = compose.onAllNodes(hasText(text) and SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config[os.meka.android.ask.LitGoldKey] }
+        if (goldSaid("Topics ›") != listOf(false)) fail("$name: Topics › should be the strong ink (${goldSaid("Topics ›")})")
         tap(t, name, "Topics ›", hasText("Topics ›"))
         until(300) { topics == 1 }
         if (topics != 1) fail("$name: Topics › opened nothing")
@@ -603,6 +607,9 @@ class SettingsScreensTest {
                 fail("$name: the Motion check still draws \"$label\" as a table's lone label")
         }
         assertTouchTargets(name)
+        // Week 10 A9 (g20 5): Play the opening is the strong ink on the raised fill, not a filled gold pill.
+        if (goldSaid(MotionCheckRules.PLAY_OPENING) != listOf(false))
+            fail("$name: ${MotionCheckRules.PLAY_OPENING} should be the strong ink (${goldSaid(MotionCheckRules.PLAY_OPENING)})")
         tap(t, name, MotionCheckRules.PLAY_OPENING, hasText(MotionCheckRules.PLAY_OPENING))
         until(300) { opening == 1 }
         if (opening != 1) fail("$name: ${MotionCheckRules.PLAY_OPENING} played nothing")

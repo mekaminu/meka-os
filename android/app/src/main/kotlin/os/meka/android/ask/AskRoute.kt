@@ -815,8 +815,11 @@ internal fun AppearanceRow(
                             os.meka.android.designsystem.DotListText(line, style = MekaType.caption, color = Meka.colors.textTertiary,
                                 modifier = Modifier.testTag(APPEARANCE_TICKER_LINE_TAG), glue = os.meka.core.domain.LoneWordGlue::kept)
                         }
-                        Text("Topics ›", style = MekaType.caption, color = Meka.colors.accent,
-                            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openTopics)
+                        // Week 10 A9 (g20 5): Topics › is the strong ink; gold stays for the Motion check's fix (SettingsGold).
+                        Text("Topics ›", style = MekaType.caption,
+                            color = if (os.meka.core.domain.SettingsGold.TOPICS_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
+                            modifier = Modifier.semantics { litGold = os.meka.core.domain.SettingsGold.TOPICS_IS_GOLD }
+                                .clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = openTopics)
                                 // Works by hand (quality gate (3)): a 48 dp touch, the word drawn as before.
                                 .minTouch().padding(horizontal = MekaSpace.xxs))
                     }
@@ -957,11 +960,15 @@ private fun MotionCheckSection(motion: MotionControl, playOpening: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(MotionCheckRules.PLAY_OPENING_LINE, style = MekaType.caption, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f))
-        Text(MotionCheckRules.PLAY_OPENING, style = MekaType.caption, color = Meka.colors.onAccent,
+        // Week 10 A9 (g20 5): Play the opening is the strong ink on the raised fill, so nothing is gold with nothing to fix.
+        val openingGold = os.meka.core.domain.SettingsGold.PLAY_OPENING_IS_GOLD
+        Text(MotionCheckRules.PLAY_OPENING, style = MekaType.caption,
+            color = if (openingGold) Meka.colors.onAccent else Meka.colors.textPrimary,
             // Works by hand (quality gate (3)): the touch is 48 dp tall round the pill, the pill drawn as before.
-            modifier = Modifier.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
+            modifier = Modifier.semantics { litGold = openingGold }.padding(start = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.pill))
                 .clickable(role = Role.Button) { haptics.light(); playOpening() }
-                .minTouch().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
+                .minTouch().clip(RoundedCornerShape(MekaRadius.pill))
+                .background(if (openingGold) Meka.colors.accent else Meka.colors.surfaceRaised)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs))
     }
 }

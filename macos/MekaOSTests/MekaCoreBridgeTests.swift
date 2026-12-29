@@ -6265,6 +6265,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Week 10 A9 slice 15 (g22 2): Reading's and People's Undo is the strong ink, so + Add is the one gold after an add.
         XCTAssertFalse(ReadingPeopleGold.shared.UNDO_IS_GOLD)
         XCTAssertEqual(ReadingPeopleGold.shared.goldAfterAdd(undoShown: true), 1)
+        // Week 10 A9 (g20 5): Settings' Topics… and Play the opening are the strong ink; only the Motion check's fix is gold.
+        XCTAssertFalse(SettingsGold.shared.TOPICS_IS_GOLD)
+        XCTAssertFalse(SettingsGold.shared.PLAY_OPENING_IS_GOLD)
+        XCTAssertEqual(SettingsGold.shared.goldCount(fixShown: false), 0)
+        XCTAssertEqual(SettingsGold.shared.goldCount(fixShown: true), 1)
         let pageLead = NeedsYouPageGold.shared.lead(decideLeads: false, fyiLeads: true, mailLeads: true)
         XCTAssertTrue(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .fyi))
         XCTAssertFalse(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .mail))

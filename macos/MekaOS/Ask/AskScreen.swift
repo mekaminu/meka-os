@@ -609,8 +609,10 @@ private struct AppearanceRow: View {
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: ticker)
                 }
                 Spacer()
+                // Week 10 A9 (g20 5): Topics… is the strong ink; gold stays for the Motion check's fix (SettingsGold).
                 Button("Topics…") { model.showNews = true }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.caption).foregroundStyle(palette.accent)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.caption)
+                    .foregroundStyle(SettingsGold.shared.TOPICS_IS_GOLD ? palette.accent : palette.textPrimary)
                 choiceMenu(choices.tickerSheet(mode: NewsTickerChoice.mode(ticker))) { name in
                     if let m = choices.tickerNamed(mode: NewsTickerChoice.mode(ticker), name: name) { ticker = m.id }
                 }
@@ -739,8 +741,9 @@ private struct MotionCheckView: View {
                     MekaHaptics.light()
                     model.playOpening(reduced: reduceMotion)
                 }
-                .buttonStyle(MekaPressStyle())
-                .font(MekaType.caption).foregroundStyle(palette.accent)
+                // Week 10 A9 (g20 5): the strong ink on the raised fill, so nothing is gold with nothing to fix.
+                .font(MekaType.caption)
+                .mekaSlimPill(SettingsGold.shared.PLAY_OPENING_IS_GOLD ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
                 .help(MotionCheckRules.shared.PLAY_OPENING_LINE)
             }
             .contentTransition(.opacity)
