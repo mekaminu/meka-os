@@ -84,8 +84,16 @@ struct FastingSheet: View {
             mainBlock(v, s).staggeredAppear(2)
             if let n = s.now { nowCard(n).staggeredAppear(3).transition(.opacity) }
             stages(s).staggeredAppear(4)
-            week(s).staggeredAppear(5)
-            history(s).staggeredAppear(5)
+            // Walk-through 2026-12-27 A10 (g10 3): nothing this week and nothing kept is one card, said once; otherwise
+            // each section shows only with something in it, never a heading over a help sentence.
+            if s.blank {
+                LifeEmptyNote(line: FastingScreenRules.shared.BLANK_LINE, how: FastingScreenRules.shared.BLANK_HOW, palette: palette)
+                    .padding(.top, MekaSpace.xs)
+                    .staggeredAppear(5)
+                    .transition(.opacity)
+            }
+            if s.weekShown { week(s).staggeredAppear(5).transition(.opacity) }
+            if s.historyShown { history(s).staggeredAppear(5).transition(.opacity) }
         }
     }
 
@@ -354,14 +362,10 @@ struct FastingSheet: View {
                     Text(line).font(MekaType.caption).foregroundStyle(palette.goalsInk(FastingGold.shared.LINE_IS_GOLD))
                 }
             }
-            if s.weekShown {
-                HStack(spacing: MekaSpace.xxs) {
-                    ForEach(s.week, id: \.day) { d in
-                        FastWeekRing(ring: d, palette: palette).frame(maxWidth: .infinity)
-                    }
+            HStack(spacing: MekaSpace.xxs) {
+                ForEach(s.week, id: \.day) { d in
+                    FastWeekRing(ring: d, palette: palette).frame(maxWidth: .infinity)
                 }
-            } else {
-                Text(FastingScreenRules.shared.WEEK_EMPTY).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             }
         }
         .padding(.top, MekaSpace.xs)
@@ -370,9 +374,6 @@ struct FastingSheet: View {
     private func history(_ s: FastingScreen) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             SectionLabel("History", palette)
-            if s.history.isEmpty {
-                Text(FastingScreenRules.shared.HISTORY_EMPTY).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
-            }
             ForEach(s.history, id: \.id) { h in
                 // One line as in the mockup: span · length · goal (beside the mockup, 2026-10-30, FastingBesideRules).
                 HStack(spacing: MekaSpace.xs) {

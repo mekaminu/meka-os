@@ -6429,4 +6429,10 @@ final class MekaCoreBridgeTests: XCTestCase {
     func testEmptyAgendaFoldsAfterTomorrowOnTheMac() {
         XCTAssertEqual(CalendarAgenda.shared.NOTHING_BUT_WORK, "Work days only")
     }
+
+    /// Week 10 A10 (g10 3): an empty Fasting page says it once in one card on the Mac too, no headings over help lines.
+    func testBlankFastingIsOneCardOnTheMac() {
+        XCTAssertEqual(FastingScreenRules.shared.BLANK_LINE, "No fasts yet.")
+        XCTAssertFalse(FastingScreenRules.shared.BLANK_HOW.isEmpty)
+    }
 }

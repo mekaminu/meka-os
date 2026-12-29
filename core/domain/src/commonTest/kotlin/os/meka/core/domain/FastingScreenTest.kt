@@ -243,12 +243,17 @@ class FastingScreenTest {
         // Nothing this week: no seven empty rings, a line instead; the Goals tile says so.
         val idle = screen()
         assertFalse(idle.weekShown)
+        // Walk-through 2026-12-27 A10 (g10 3): nothing this week and nothing kept is one card, no headings over help.
+        assertFalse(idle.historyShown)
+        assertTrue(idle.blank)
         assertNull(idle.undoEndId)
         assertEquals("Not fasting", idle.tileTitle)
         // A running fast fills today's ring, so the week shows; the tile carries the time.
         val id = f.start(); hours(2)
         val running = screen()
         assertTrue(running.weekShown)
+        assertFalse(running.blank)
+        assertFalse(running.historyShown) // nothing finished yet: no HISTORY heading over a sentence
         assertEquals("Fasting · 2:00", running.tileTitle)
         hours(15)
         assertEquals("Goal reached · 17:00", screen().tileTitle)
@@ -257,8 +262,16 @@ class FastingScreenTest {
         val ended = screen()
         assertEquals(id, ended.undoEndId)
         assertTrue(ended.weekShown)
+        assertTrue(ended.historyShown)
+        assertFalse(ended.blank)
         hours(1)
         assertNull(screen().undoEndId)
+        // A week on, last week's fast is in History only: no THIS WEEK, and no blank card over it.
+        hours(8 * 24)
+        val nextWeek = screen()
+        assertFalse(nextWeek.weekShown)
+        assertTrue(nextWeek.historyShown)
+        assertFalse(nextWeek.blank)
     }
 
     @Test

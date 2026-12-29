@@ -87,9 +87,17 @@ data class FastingScreen(
     val history: List<FastingHistoryRow>,
     /**
      * This week's rings are drawn only once there's something in them (a fast this week, or one running): seven empty
-     * rings read as broken (the quality gate's re-shot of Goals); otherwise [FastingScreenRules.WEEK_EMPTY].
+     * rings read as broken (the quality gate's re-shot of Goals). Without them THIS WEEK isn't drawn at all (walk-through
+     * 2026-12-27 A10, g10 3: never a heading over a help sentence).
      */
     val weekShown: Boolean = true,
+    /** History is drawn only with a fast in it: no HISTORY heading over a help sentence (A10, g10 3). */
+    val historyShown: Boolean = true,
+    /**
+     * A page with no fast this week and none kept says so once, in one raised card in place of THIS WEEK and HISTORY
+     * ([FastingScreenRules.BLANK_LINE] over [FastingScreenRules.BLANK_HOW]); Start fast above stays its one button.
+     */
+    val blank: Boolean = false,
     /** The fast just ended, while "Undo end" can still bring it back; null otherwise. */
     val undoEndId: String? = null,
     /** Goals and habits' small Fasting tile: "Fasting · 13:30" · "Goal reached · 16:40" · "Not fasting". */
@@ -152,13 +160,12 @@ object FastingScreenRules {
     /** Shown before a fast over [GP_NOTE_OVER_HOURS] can be started (More options). */
     const val GP_NOTE = "Fasts over 72 hours: check with your GP first, especially if you take medication or have a health condition."
     const val GP_NOTE_OVER_HOURS = 72
-    /** Where this week's rings go before there's a fast in them. */
-    const val WEEK_EMPTY = "Each day you fast this week fills a ring here."
+    /** A Fasting page with nothing this week and nothing kept: one card, said once (walk-through 2026-12-27 A10, g10 3). */
+    const val BLANK_LINE = "No fasts yet."
+    const val BLANK_HOW = "Each day you fast fills a ring for this week here, and every fast you finish is kept."
 
     /** A ring for a day of this week after today, read aloud. */
     const val STILL_TO_COME = "still to come"
-    /** History with nothing in it yet (never a heading over an empty space). */
-    const val HISTORY_EMPTY = "Every fast you finish is kept here."
     const val UNDO_END = "Undo end"
     /** The ring's markers for a daily fast. */
     val DAILY_MARKS = listOf(4, 8, 12)
@@ -258,7 +265,9 @@ object FastingScreenRules {
             history = v.history.fasts.map { f ->
                 FastingHistoryRow(f.id, f.span, length(f.actualMs), goalWord(f.plannedMs, f.actualMs), f.reachedGoal)
             },
-            weekShown = cur != null || v.week.any { it.hours > 0 },
+            weekShown = weekShown(v),
+            historyShown = v.history.fasts.isNotEmpty(),
+            blank = !weekShown(v) && v.history.fasts.isEmpty(),
             undoEndId = v.last?.takeIf { cur == null && it.canResume }?.id,
             tileTitle = if (cur == null) top else "$top · ${hm(elapsed)}",
             todayCard = cur?.let { f ->
@@ -271,6 +280,9 @@ object FastingScreenRules {
             },
         )
     }
+
+    /** This week's rings have something in them: a fast this week, or one running. */
+    fun weekShown(v: FastingView): Boolean = v.current != null || v.week.any { it.hours > 0 }
 
     /** "13 hours 30 minutes" for screen readers (never "13:30", which reads as a time of day). */
     fun spokenLength(ms: Long): String {

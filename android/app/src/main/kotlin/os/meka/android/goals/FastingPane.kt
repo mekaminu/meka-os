@@ -404,13 +404,18 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
                 }
             }
         }
-        item(key = "week") { WeekSection(s, Modifier.padding(top = MekaSpace.xs)) }
-        item(key = "history") {
+        // Walk-through 2026-12-27 A10 (g10 3): nothing this week and nothing kept is one card, said once; otherwise each
+        // section shows only with something in it, never a heading over a help sentence.
+        if (s.blank) item(key = "blank") {
+            os.meka.android.ask.LifeEmptyNote(
+                FastingScreenRules.BLANK_LINE, FastingScreenRules.BLANK_HOW,
+                Modifier.padding(top = MekaSpace.xs).animateItem(),
+            )
+        }
+        if (s.weekShown) item(key = "week") { WeekSection(s, Modifier.padding(top = MekaSpace.xs)) }
+        if (s.historyShown) item(key = "history") {
             Column(Modifier.padding(top = MekaSpace.xs).animateContentSize(MekaMotion.replan(Meka.reducedMotion)), verticalArrangement = Arrangement.spacedBy(FastingBesideRules.ROW_GAP_DP.dp)) {
                 SectionLabel("History")
-                if (s.history.isEmpty()) {
-                    Text(FastingScreenRules.HISTORY_EMPTY, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-                }
                 s.history.forEach { h -> key(h.id) { HistoryLine(h) } }
             }
         }
@@ -605,12 +610,8 @@ private fun WeekSection(s: FastingScreen, modifier: Modifier = Modifier) {
             Text("THIS WEEK", style = MekaType.sectionLabel, color = Meka.colors.textTertiary, modifier = Modifier.weight(1f).semantics { heading() })
             s.weekLine?.let { Text(it, style = MekaType.caption, color = goalsInk(FastingGold.LINE_IS_GOLD), modifier = Modifier.goalsMark(FastingGold.LINE_IS_GOLD)) }
         }
-        if (s.weekShown) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                s.week.forEach { d -> WeekRing(d, Modifier.weight(1f)) }
-            }
-        } else {
-            Text(FastingScreenRules.WEEK_EMPTY, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+            s.week.forEach { d -> WeekRing(d, Modifier.weight(1f)) }
         }
     }
 }

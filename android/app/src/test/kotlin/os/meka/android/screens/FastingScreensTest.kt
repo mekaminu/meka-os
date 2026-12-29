@@ -135,7 +135,7 @@ class FastingScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(top.path)
         // Walk-through A20 ("fasting one = many above the fold"): One and Many run the same fast, and differ only in This
         // week and History; with neither on screen One's top is Many's byte for byte, so only its -below shot is kept.
-        val topIsMany = fill == Fill.ONE && !ScreenShots.anyOnScreen(compose, listOf("THIS WEEK", "History", "HISTORY", FastingScreenRules.HISTORY_EMPTY))
+        val topIsMany = fill == Fill.ONE && !ScreenShots.anyOnScreen(compose, listOf("THIS WEEK", "History", "HISTORY"))
         check(name)
         assertOneGold(name, fasting = fill != Fill.EMPTY)
         ScreenShots.assertShows(compose, name, "Fasting")
@@ -165,8 +165,8 @@ class FastingScreensTest {
         }
         // Down the screen: the stages, this week and History, each read the same way.
         val last = when (fill) {
-            Fill.EMPTY -> FastingScreenRules.HISTORY_EMPTY
-            Fill.ONE -> FastingScreenRules.HISTORY_EMPTY
+            Fill.EMPTY -> FastingScreenRules.BLANK_HOW
+            Fill.ONE -> "THIS WEEK"
             Fill.MANY -> "16 h 40"
         }
         var swipes = 0
@@ -183,9 +183,20 @@ class FastingScreensTest {
         if (shown("Timings are typical")) fail("$name: the stages' timings caveat is on the page, not behind its ⓘ")
         if (shown("Timing varies")) fail("$name: a stage repeats the timings caveat")
         when (fill) {
-            // No fast this week: a line where the rings go, never seven empty rings.
-            Fill.EMPTY -> ScreenShots.assertShows(compose, name, FastingScreenRules.WEEK_EMPTY)
-            Fill.ONE -> ScreenShots.assertShows(compose, name, "Wed, fasting now")
+            // Walk-through 2026-12-27 A10 (g10 3): no fast yet is one raised card, said once, never seven empty rings or
+            // a THIS WEEK or HISTORY heading over a help sentence.
+            Fill.EMPTY -> {
+                ScreenShots.assertShows(compose, name, FastingScreenRules.BLANK_LINE)
+                if (compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+                    fail("$name: an empty Fasting page isn't one card")
+                }
+                if (shown("THIS WEEK") || shown("History")) fail("$name: a heading over nothing on an empty Fasting page")
+            }
+            // A fast running and none finished: the week's rings, and no History heading over a sentence.
+            Fill.ONE -> {
+                ScreenShots.assertShows(compose, name, "Wed, fasting now")
+                if (shown("History")) fail("$name: a History heading over nothing")
+            }
             Fill.MANY -> {
                 ScreenShots.assertShows(compose, name, "2 of 2 on goal · 2-day streak")
                 ScreenShots.assertShows(compose, name, "short")
