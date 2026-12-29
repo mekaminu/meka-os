@@ -66,7 +66,8 @@ object WinRules {
 
     const val HINT_THIS_WEEK = "What went well this week?"
     const val HINT_PAST_WEEK = "What went well that week?"
-    const val NONE_THIS_WEEK = "Nothing yet. A line or two on Friday is enough: kept for your reviews."
+    /** Walk-through 2026-12-27 A11 (g07 5): "kept for your reviews" is said once, by the Add a win row under it. */
+    const val NONE_THIS_WEEK = "Nothing yet. A line or two on Friday is enough."
     const val NONE_PAST_WEEK = "No wins kept that week. Add one now and it's dated that Friday."
     const val NOT_READ = "Type what went well: “Shipped the Q3 report”."
     const val ALREADY = "Already in this week's wins"

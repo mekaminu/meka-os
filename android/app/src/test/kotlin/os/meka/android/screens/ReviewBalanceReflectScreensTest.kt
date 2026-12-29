@@ -385,7 +385,7 @@ class ReviewBalanceReflectScreensTest {
         ScreenShots.assertNumbersWhole(compose, name)
         ScreenShots.assertDatesWhole(compose, name)
         ScreenShots.assertDurationsWhole(compose, name)
-        val lines = listOfNotNull(b.line, b.sources, b.uncounted, r.line, r.facts) +
+        val lines = listOfNotNull(b.line, b.sources, BalanceCountChoiceRules.foot(b), r.line, r.facts) +
             b.rows.map { it.line } + b.rows.flatMap { it.items } + b.rows.mapNotNull { it.trendLine }
         ScreenShots.assertNoLoneWords(compose, name, lines)
         ScreenShots.assertNoDotStartingALine(compose, name, lines)
@@ -448,15 +448,21 @@ class ReviewBalanceReflectScreensTest {
         assertOneGold("$name-balance-foot")
         if (fill == Fill.MANY) {
             if (b.unclear.size < 3) fail("$name: the fixture should have events to count (${b.unclear.map { it.title }})")
-            if (!onScreen(BalanceCountChoiceRules.CAPTION)) fail("$name: no \"Count as\" rows under the events with no clear area")
+            val foot = BalanceCountChoiceRules.foot(b) ?: fail("$name: no not-counted line over the events to count")
+            if (!onScreen(foot)) fail("$name: no \"$foot\" over the Count as rows")
+            // Walk-through 2026-12-27 A11 (g07 5): the count and the tap hint are one line, not two saying it twice.
+            b.uncounted?.let { if (onScreen(it)) fail("$name: \"$it\" still sits over \"$foot\"") }
+            if (onScreen(BalanceCountChoiceRules.CAPTION)) fail("$name: \"${BalanceCountChoiceRules.CAPTION}\" repeats the count")
             // Walk-through week 5, A17: one row per event opening a sheet, no open chip row on the page.
             val rows = compose.onAllNodesWithTag(BALANCE_COUNT_ROW_TAG).fetchSemanticsNodes().size
             if (rows != b.unclear.size) fail("$name: ${b.unclear.size} events to count but $rows rows")
             if (onScreen("Don't count")) fail("$name: Count as's chips are still open on the page")
         }
-        scrollTo("REFLECT")
+        scrollTo(r.title)
         ScreenShots.shootUnlessSame(compose, "review", "$name-reflect", last)
         if (!onScreen(r.title)) fail("$name: the reflection's title \"${r.title}\" isn't on screen")
+        // Walk-through 2026-12-27 A11 (g07 5): no REFLECT label over "Reflect on your week".
+        if (ScreenShots.texts(compose).any { it.trim().equals("Reflect", ignoreCase = true) }) fail("$name: a Reflect label sits over \"${r.title}\"")
         assertLines("$name-reflect", fill)
         assertOneGold("$name-reflect")
         when (fill) {
@@ -579,7 +585,7 @@ class ReviewBalanceReflectScreensTest {
         if (taps.targets != listOf(BalanceArea.FAMILY to 14 * 60)) fail("$name: Family's sheet didn't set the target (${taps.targets})")
         if (sheetOpen()) fail("$name: a target choice didn't close the sheet")
         if (!onScreen("Quiz night · Self")) fail("$name: his choice isn't listed under Targets")
-        scrollTo(BalanceCountChoiceRules.CAPTION)
+        scrollTo(BalanceCountChoiceRules.foot(counted) ?: fail("$name: no not-counted line"))
         val first = counted.unclear.first()
         if (onScreen("Don't count")) fail("$name: Count as's chips are open on the page")
         compose.onAllNodesWithTag(BALANCE_COUNT_ROW_TAG)[0].performSemanticsAction(SemanticsActions.OnClick)
@@ -671,7 +677,7 @@ class ReviewBalanceReflectScreensTest {
     private fun byHandFolded() {
         val name = "review-reflect-by-hand"
         draw(ThemeChoice.DARK, Fill.EMPTY)
-        scrollTo("REFLECT")
+        scrollTo(ReflectionRules.TITLE_THIS_WEEK)
         clickNode(hasText(ReflectionRules.TITLE_THIS_WEEK), "$name: Reflect now")
         if (!onScreen(ReflectionRules.WENT_WELL)) fail("$name: Reflect now didn't open the questions")
     }

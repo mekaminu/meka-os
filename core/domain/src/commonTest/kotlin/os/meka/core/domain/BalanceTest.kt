@@ -298,6 +298,9 @@ class BalanceTest {
         val twice = week + listOf(ev("Choir", mon, 19, 0, 20), ev("Choir", mon + 3, 19, 0, 20))
         val v = BalanceRules.view(mon, end, cal, work, twice, habits, emptyMap(), childOf)
         assertEquals("3 events not counted · no clear area", v.uncounted)
+        // Walk-through 2026-12-27 A11 (g07 5): over the rows it's said once, with the tap hint.
+        assertEquals(3, v.uncountedEvents)
+        assertEquals("3 events not counted · tap one to say where it goes", BalanceCountChoiceRules.foot(v))
         assertEquals(listOf("Choir" to "2 events · Mon, Thu · 2 h", "Pick up parcel" to "Mon · 1 h"), v.unclear.map { it.title to it.line })
         assertEquals(3, v.unclear.sumOf { u -> Regex("^(\\d+) events").find(u.line)?.groupValues?.get(1)?.toInt() ?: 1 })
     }

@@ -178,9 +178,9 @@ class WeeklyReviewTest {
         fa.start(0)
         world.clock.nowMs = at(monday + 2, 17)
         val v = view(offset = 0)
-        assertEquals(ReviewTile("Fasts", 1, "1 reached the goal"), v.tiles.single { it.label == "Fasts" })
+        assertEquals(ReviewTile("Fasts", 1, "Reached the goal"), v.tiles.single { it.label == "Fasts" })
         assertEquals("1 fast · average 17 h 10 · 1 reached the goal", v.fastingLine)
-        assertEquals(ReviewTile("Fasts", 1, "1 reached the goal"), view(offset = -1).tiles.single { it.label == "Fasts" })
+        assertEquals(ReviewTile("Fasts", 1, "Reached the goal"), view(offset = -1).tiles.single { it.label == "Fasts" })
         assertNull(ReviewRules.fastsTile(emptyList()))
     }
 

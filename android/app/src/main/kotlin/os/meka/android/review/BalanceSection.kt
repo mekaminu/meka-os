@@ -106,7 +106,6 @@ internal fun LazyListScope.balanceItems(
     items(balance.rows, key = { "bal-" + it.area.name }) { r -> BalanceLine(r, Modifier.appear(rememberAppearance(index))) }
     item(key = "balance-foot") {
         Column(Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(index)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            balance.uncounted?.let { Text(shown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
             CountAs(balance, countSaid, onCountAs, onUndoCount)
             Text(shown(balance.sources), style = MekaType.caption, color = Meka.colors.textTertiary)
             Targets(balance, said, onTarget, onToggle, onCountAs)
@@ -212,9 +211,8 @@ private fun CountAs(balance: BalanceView, said: String?, onCountAs: (String, Str
     val reduced = Meka.reducedMotion
     var open by remember { mutableStateOf<String?>(null) }
     Column(Modifier.animateContentSize(MekaMotion.expand(reduced)), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        if (balance.unclear.isNotEmpty()) {
-            Text(BalanceCountChoiceRules.CAPTION, style = MekaType.caption, color = Meka.colors.textTertiary)
-        }
+        // Walk-through 2026-12-27 A11 (g07 5): the not-counted count and the tap hint are one line, said once.
+        BalanceCountChoiceRules.foot(balance)?.let { Text(shown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
         balance.unclear.forEachIndexed { i, u ->
             androidx.compose.runtime.key(u.key) {
                 NotifyChoiceRowView(

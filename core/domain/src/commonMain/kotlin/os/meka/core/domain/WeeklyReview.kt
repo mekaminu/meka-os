@@ -315,7 +315,18 @@ object ReviewRules {
      * 3 reached the goal" was Fasting's rolling seven days, not the week). Null with none.
      */
     fun fastsTile(weekFasts: List<EndedFast>): ReviewTile? =
-        if (weekFasts.isEmpty()) null else ReviewTile("Fasts", weekFasts.size, "${weekFasts.count { it.reachedGoal }} reached the goal")
+        if (weekFasts.isEmpty()) null else ReviewTile("Fasts", weekFasts.size, fastsMet(weekFasts.size, weekFasts.count { it.reachedGoal }))
+
+    /**
+     * Walk-through 2026-12-27 A11 (g07 5): the tile read "Fasts 2 · 2 reached the goal", its number said twice. Under the
+     * count it says only how many of them reached the goal: "All reached the goal" (one: "Reached the goal"), "None
+     * reached the goal", else "3 reached the goal".
+     */
+    fun fastsMet(fasts: Int, met: Int): String = when {
+        met <= 0 -> "None reached the goal"
+        met >= fasts -> if (fasts == 1) "Reached the goal" else "All reached the goal"
+        else -> "$met reached the goal"
+    }
 
     /** "4 fasts · average 16 h 10 m · 3 reached the goal" */
     fun fastingLine(fasts: List<EndedFast>): String? {

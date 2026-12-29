@@ -3879,6 +3879,16 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertNil(rules.named(name: "CLEAR"))
     }
 
+    func testReviewSaysEachThingOnceReachesSwift() {
+        // Walk-through 2026-12-27 A11 (g07 5): Balance's not-counted count and tap hint are one line; no Reflect label.
+        let u = BalanceUnclear(key: "swim club", title: "Swim club", line: "Tue, Thu · 2 h", minutes: 120)
+        let v = BalanceView(weekStart: 0, isCurrent: true, rows: [], line: "", sources: "",
+            uncounted: "2 events not counted · no clear area", unclear: [u], choices: [], uncountedEvents: 2)
+        XCTAssertEqual(BalanceCountChoiceRules.shared.foot(v: v), "2 events not counted · tap one to say where it goes")
+        XCTAssertFalse(ReflectionRules.shared.LABEL_OVER_TITLE)
+        XCTAssertEqual(ReviewRules.shared.fastsMet(fasts: 2, met: 2), "All reached the goal")
+    }
+
     func testBalanceTargetMenuReachesSwift() {
         // Walk-through week 5, A17: Balance's targets are a menu per area built from the core's sheet; a pick sends back
         // only its minutes, as the chips did.

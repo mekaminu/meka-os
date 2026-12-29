@@ -46,9 +46,6 @@ struct BalanceSection: View {
                 .contentTransition(.opacity)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: balance.line)
             ForEach(balance.rows, id: \.area.name) { r in BalanceRowView(row: r, palette: palette) }
-            if let u = balance.uncounted {
-                Text(balanceShown(u)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-            }
             countAs
             Text(balanceShown(balance.sources)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -62,8 +59,9 @@ struct BalanceSection: View {
     /// week, as the Fold's row and sheet, not a row of chips.
     @ViewBuilder
     private var countAs: some View {
-        if !balance.unclear.isEmpty {
-            Text(BalanceCountChoiceRules.shared.CAPTION).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+        // Walk-through 2026-12-27 A11 (g07 5): the not-counted count and the tap hint are one line, said once.
+        if let foot = BalanceCountChoiceRules.shared.foot(v: balance) {
+            Text(balanceShown(foot)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
         }
         ForEach(Array(balance.unclear.enumerated()), id: \.element.key) { i, u in
             let rules = BalanceCountChoiceRules.shared

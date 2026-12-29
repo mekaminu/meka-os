@@ -112,6 +112,12 @@ data class ReflectionSaved(val line: String, val refused: Boolean)
 /** Pure rules, unit-tested without a replica. */
 object ReflectionRules {
     const val TITLE_THIS_WEEK = "Reflect on your week"
+
+    /**
+     * Walk-through 2026-12-27 A11 (g07 5): a REFLECT label sat over "Reflect on your week"; the card's title names it,
+     * so the apps draw no label over it.
+     */
+    const val LABEL_OVER_TITLE = false
     const val TITLE_PAST_WEEK = "Reflect on that week"
     const val INTRO = "Two minutes: what went well, what to drop, one thing that matters next week."
     const val WENT_WELL = "What went well?"

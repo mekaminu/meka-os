@@ -12,6 +12,17 @@ package os.meka.core.domain
  */
 object BalanceCountChoiceRules {
     const val CAPTION = "Not counted yet · tap one to say where it goes"
+
+    /**
+     * Walk-through 2026-12-27 A11 (g07 5): "5 events not counted · no clear area" sat straight over "Not counted yet ·
+     * tap one to say where it goes". Balance's foot says it once: over the rows, "5 events not counted · tap one to say
+     * where it goes"; with no rows to tap, the plain not-counted line; with nothing uncounted, nothing.
+     */
+    fun foot(v: BalanceView): String? = when {
+        v.unclear.isEmpty() -> v.uncounted
+        v.uncountedEvents > 0 -> ShutdownRules.count(v.uncountedEvents, "event") + " not counted · tap one to say where it goes"
+        else -> CAPTION
+    }
     const val NOTE = "Every event with this title counts this way from now on, past weeks too, on both devices. Undo puts it back."
     const val DONT_COUNT_LINE = "Left out of Balance, now and later"
 

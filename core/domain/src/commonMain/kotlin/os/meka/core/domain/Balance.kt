@@ -192,6 +192,8 @@ data class BalanceView(
     val unclear: List<BalanceUnclear> = emptyList(),
     /** Slice 5: his choices (newest first), listed under Targets with Forget. */
     val choices: List<BalanceChoiceRow> = emptyList(),
+    /** How many events [uncounted] counts (0 with none); [BalanceCountChoiceRules.foot] says it once over the rows. */
+    val uncountedEvents: Int = 0,
 ) {
     companion object {
         val EMPTY = BalanceView(0, true, emptyList(), "", BalanceRules.SOURCES, null)
@@ -616,7 +618,7 @@ object BalanceRules {
         ).joinToString(" · ")
         val notCounted = uncounted.takeIf { it > 0 }?.let { ShutdownRules.count(it, "event") + " not counted · no clear area" }
         val unclear = unclear(weekStart, nowMs, cal, events, childOf, chosen).take(MAX_UNCLEAR)
-        return BalanceView(weekStart, isCurrent, rows, line, SOURCES, notCounted, unclear, choiceRows(chosen))
+        return BalanceView(weekStart, isCurrent, rows, line, SOURCES, notCounted, unclear, choiceRows(chosen), uncounted)
     }
 
     /**

@@ -113,7 +113,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
             .padding(MekaSpace.m),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        SectionLabel("Reflect")
+        if (ReflectionRules.LABEL_OVER_TITLE) SectionLabel("Reflect")
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
                 .then(if (!r.saved && !r.skipped && !r.asking) Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Fold the reflection" else "Reflect now") {

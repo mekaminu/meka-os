@@ -36,7 +36,7 @@ struct ReflectionSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                SectionLabel("Reflect", palette)
+                if ReflectionRules.shared.LABEL_OVER_TITLE { SectionLabel("Reflect", palette) }
                 header
                 Text(LoneWordGlue.shared.kept(line: r.line)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                     .contentTransition(.opacity)
