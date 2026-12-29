@@ -424,6 +424,7 @@ private struct GoalRowView: View {
                         Text("Progress counts itself from the habits, tasks and goals linked to this goal.")
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
+                    GoalTodayView(goal: goal, palette: palette)
                     GoalDetailsView(goal: goal, all: all, palette: palette)
                     GoalNumberView(goal: goal, palette: palette)
                     MilestonesView(goal: goal, palette: palette)

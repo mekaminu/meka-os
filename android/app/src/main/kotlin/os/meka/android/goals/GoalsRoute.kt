@@ -154,6 +154,9 @@ fun GoalsRoute(core: MekaCore) {
     var adding by rememberSaveable { mutableStateOf<Adding?>(null) }
     // Goals with habits, step 3: what Plan my goals just kept, for its Undo.
     var planKept by remember { mutableStateOf<os.meka.core.facade.GoalPlanKept?>(null) }
+    // Goals with habits, step 4: the goal whose "+ Habit towards this" sheet is open, and Today, so a goal's day reads again.
+    var towardsGoal by rememberSaveable { mutableStateOf<String?>(null) }
+    val todayNow by core.today.collectAsState()
     // Study plan, slice 1: a course opens as a pane like Fasting; a removed course offers Undo here.
     val study by core.studyView.collectAsState()
     var studyOpen by rememberSaveable { mutableStateOf<String?>(null) }
@@ -359,6 +362,12 @@ fun GoalsRoute(core: MekaCore) {
                         undo = { kept -> act { core.undoBreakdown(kept) } },
                     ),
                     goalTitles = view.goals.associate { it.id to it.title },
+                    day = GoalTodayActions(
+                        load = { core.goalTodayShown(g.id, view.habits) },
+                        key = view to todayNow,
+                        tick = { id, done -> haptics.light(); HabitTaps.tick(scope, core, id, done) },
+                        addHabit = { towardsGoal = g.id },
+                    ),
                 ),
             )
         }
@@ -413,6 +422,14 @@ fun GoalsRoute(core: MekaCore) {
         null -> Unit
     }
     MekaPane(visible = fastingOpen) { FastingPane(core, onClose = { fastingOpen = false }) }
+    towardsGoal?.let { gid ->
+        val title = view.goals.firstOrNull { it.id == gid }?.title.orEmpty()
+        HabitTowardsSheetView(
+            title,
+            onAdd = { name, avoid, list, perWeek -> haptics.light(); act { core.addHabitTowards(gid, name, avoid, list, perWeek) } },
+            onClose = { towardsGoal = null },
+        )
+    }
     MekaPane(visible = habitsOpen) { HabitsPage(core, onClose = { habitsOpen = false }) }
     MekaPane(visible = studyOpen != null) {
         studyShown?.let { id -> StudyPane(core, id, onClose = { studyOpen = null }, onRemoved = { studyRemoved = it }) }
@@ -539,7 +556,7 @@ private fun AppLinkRow(h: HabitItem, save: (String, (Boolean) -> Unit) -> Unit) 
 
 /** The tick: the ring sweeps round, fills and draws the check, and the circle pops ([TickRing]; Off: at once). */
 @Composable
-private fun TickCircle(done: Boolean, title: String, onClick: () -> Unit) {
+internal fun TickCircle(done: Boolean, title: String, onClick: () -> Unit) {
     // Walk-through 2026-12-01 A21: the 28 dp ring is drawn inside a whole 48 × 48 tap that bleeds evenly round it, so
     // the row keeps its layout.
     Box(
@@ -552,12 +569,12 @@ private fun TickCircle(done: Boolean, title: String, onClick: () -> Unit) {
 
 /** Monday to Sunday: a filled dot where ticked. */
 @Composable
-private fun WeekDots(dots: List<HabitMark>, label: String, id: String) {
+internal fun WeekDots(dots: List<HabitMark>, label: String, id: String, tag: String = "goals") {
     // Walk-through week 5, A18: the Habits screen's seven days ending today, kept green and missed red as there, so
     // the same habit reads the same on both pages (it was Monday to Sunday in gold here).
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp), // rhythm: ok (the week's dots are one 6 dp mark, not rows)
-        modifier = Modifier.testTag("goals-dots-$id").semantics { contentDescription = label },
+        modifier = Modifier.testTag("$tag-dots-$id").semantics { contentDescription = label },
     ) {
         dots.forEachIndexed { i, m ->
             val target = when (m) {
@@ -566,7 +583,7 @@ private fun WeekDots(dots: List<HabitMark>, label: String, id: String) {
                 HabitMark.CLEAR -> os.meka.android.designsystem.LightInk.emptyDot(Meka.colors, Meka.theme.isDark) // A14 (2026-12-06), A11 (2026-12-13): seen in Light
             }
             val c by animateColorAsState(target, MekaMotion.complete(Meka.reducedMotion), label = "dot")
-            Box(Modifier.size(6.dp).clip(CircleShape).background(c).testTag("goals-dot-$id-$i-${m.name}"))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(c).testTag("$tag-dot-$id-$i-${m.name}"))
         }
     }
 }
@@ -658,6 +675,8 @@ internal class GoalDetails(
     val breakdown: BreakdownActions,
     /** Open goals' titles by id, so Link a task can say a task sits on another goal. */
     val goalTitles: Map<String, String> = emptyMap(),
+    /** Goals with habits, step 4: what the goal asks of today, and + Habit towards this. */
+    val day: GoalTodayActions? = null,
 )
 
 @Composable
@@ -730,6 +749,7 @@ private fun GoalRowBody(
                     Action("Delete", critical = true, compact = true) { delete() }
                 }
                 if (g.counted) Text("Progress counts itself from the habits, tasks and goals linked to this goal.", style = MekaType.caption, color = Meka.colors.textTertiary)
+                details.day?.let { GoalTodaySection(g, it) }
                 // Walk-through week 5, A17: one card row per setting ("Horizon" · "This month" ›) opening its sheet, each
                 // choice saying what it does, not open chip rows under the goal.
                 val R = GoalSettingChoiceRules

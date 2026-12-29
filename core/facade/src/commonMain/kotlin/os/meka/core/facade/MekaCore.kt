@@ -6981,6 +6981,22 @@ class MekaCore(
     suspend fun addHabitTowards(goalId: String, title: String, avoid: Boolean, list: String, perWeek: Int): String = onCore {
         goals.addHabitToList(title, avoid, list, perWeek, remindAt = null, goalId = goalId)
     }
+    /**
+     * Goals with habits, step 4: what [goalId] asks of today, for its page: its habits with today's mark and the
+     * week's dots, its open tasks (today's first) and "Today for this goal: 3 habits · 1 task". Read again whenever
+     * the goals or Today change.
+     */
+    suspend fun goalToday(goalId: String): os.meka.core.domain.GoalToday = goalTodayShown(goalId, _goals.value.habits)
+
+    /** [goalToday] for the habits as shown (the Fold passes its view with any ticks still on their way). */
+    suspend fun goalTodayShown(goalId: String, habits: List<os.meka.core.domain.HabitItem>): os.meka.core.domain.GoalToday {
+        val cal = ZoneCalendar(timeZone)
+        val today = cal.epochDayOf(nowMs())
+        val t = _today.value
+        val onToday = (listOfNotNull(t.upNext) + t.yourDay).map { it.id }.toSet()
+        val all = onCore { tasks.all() }
+        return os.meka.core.domain.GoalTodayRules.view(goalId, habits, all, onToday, today) { cal.epochDayOf(it) }
+    }
     /** The circle on the Habits screen: [day] (one of the last seven) marked done, missed or clear. */
     suspend fun setHabitMark(id: String, day: Long, mark: os.meka.core.domain.HabitMark) = onCore { goals.setHabitMark(id, day, mark) }
     suspend fun setHabitAvoid(id: String, avoid: Boolean) = onCore { goals.setHabitAvoid(id, avoid) }

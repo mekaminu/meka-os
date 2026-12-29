@@ -4134,6 +4134,25 @@ final class CoreModel {
             return nil
         }
     }
+    /// Goals with habits, step 4: what a goal asks of today (its habits with today's mark and the week's dots, its open
+    /// tasks, "Today for this goal: …"). Only the id crosses to the core.
+    func goalToday(_ goalID: String) async -> GoalToday? {
+        guard let core else { return nil }
+        return try? await core.goalToday(goalId: goalID)
+    }
+    /// "+ Habit towards this": the habit made under the goal in one commit (Strings and numbers only cross to the
+    /// core). Returns nil when added, else why not.
+    func addHabitTowards(_ goalID: String, title: String, avoid: Bool, list: String, perWeek: Int32) async -> String? {
+        guard let core else { return "Navilife is still starting" }
+        do {
+            _ = try await core.addHabitTowards(goalId: goalID, title: title, avoid: avoid, list: list, perWeek: perWeek)
+            MekaHaptics.light()
+            return nil
+        } catch {
+            MekaHaptics.tick()
+            return error.localizedDescription
+        }
+    }
     /// Undo on a kept plan: sent to the core once.
     func undoGoalPlan(_ kept: GoalPlanKept) {
         MekaHaptics.tick()

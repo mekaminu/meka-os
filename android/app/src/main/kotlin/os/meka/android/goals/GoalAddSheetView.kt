@@ -122,6 +122,28 @@ internal fun HabitAddSheetView(onAdd: (String, Int, HabitTiming) -> Unit, onClos
     }
 }
 
+/**
+ * Goals with habits, step 4: "+ Habit towards this" on a goal's card. New habit's sheet naming the goal, with Do or
+ * keep off, How often and Which list as chips; Add makes the habit already counting towards the goal (one commit).
+ */
+@Composable
+internal fun HabitTowardsSheetView(goalTitle: String, onAdd: (String, Boolean, String, Int) -> Unit, onClose: () -> Unit) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var avoid by rememberSaveable { mutableStateOf(false) }
+    var perWeek by rememberSaveable { mutableStateOf(GoalAddRules.DEFAULT_PER_WEEK) }
+    var list by rememberSaveable { mutableStateOf(os.meka.core.domain.GoalTodayRules.DEFAULT_LIST) }
+    val R = os.meka.core.domain.GoalTodayRules
+    GoalAddSheetFrame(
+        R.towardsSheet(goalTitle), title, { title = it },
+        add = { GoalAddRules.cleaned(title)?.let { onAdd(it, avoid, list, if (avoid) 7 else perWeek) } },
+        onClose = onClose,
+    ) {
+        Chips(R.KIND, listOf(R.DO to !avoid, R.AVOID to avoid)) { i -> avoid = i == 1 }
+        if (!avoid) Chips(GoalAddRules.HOW_OFTEN, GoalRules.TARGET_CHOICES.map { it.label to (it.perWeek == perWeek) }) { i -> perWeek = GoalRules.TARGET_CHOICES[i].perWeek }
+        Chips(R.LIST, R.LISTS.map { it to (it == list) }) { i -> list = R.LISTS[i] }
+    }
+}
+
 /** A goal's add sheet: the name, what done looks like (optional), By when as chips, the note, Close · Add. */
 @Composable
 internal fun GoalAddSheetView(onAdd: (String, String?, GoalHorizon) -> Unit, onClose: () -> Unit) {

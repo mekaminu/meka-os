@@ -436,6 +436,68 @@ class GoalsScreensTest {
         waitFor("Undo left the plan") { core.goalsView.value.goals.isEmpty() && core.goalsView.value.habits.isEmpty() }
     }
 
+    /**
+     * Goals with habits, step 4, by hand: a goal's open card says "Today for this goal: …", lists its habit with today's
+     * tick and dots and its open task; ticking the habit there marks it kept; "+ Habit towards this" adds a keep-off
+     * habit already counting towards the goal.
+     */
+    @Test @Config(qualifiers = ScreenShots.INNER)
+    fun goalsDayByHand() {
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, ThemeChoice.DARK)
+        val core = core()
+        context.useCoreForScreens(core)
+        clock = now
+        val (goal, habit) = runBlocking {
+            core.tick()
+            val goal = core.addGoal("Get fitter", null, GoalHorizon.YEAR)
+            val habit = core.addHabitTowards(goal, "Stretch", avoid = false, list = os.meka.core.domain.HabitBoardRules.MORNING, perWeek = 7)
+            val task = core.addTask("Buy running shoes")
+            core.setTaskGoal(task, goal)
+            core.tick()
+            goal to habit
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MekaTheme {
+                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) { GoalsRoute(core) }
+            }
+        }
+        turns()
+        compose.onNodeWithTag(GOALS_LIST_TAG).performScrollToKey("g-$goal")
+        turns()
+        val open = compose.onAllNodes(hasText("Get fitter") and hasClickAction())
+        if (open.fetchSemanticsNodes().isEmpty()) fail("Goals: the goal has nothing to tap to open it")
+        open[0].performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        waitFor("the goal's card has no Today line") {
+            compose.onAllNodes(hasText("Today for this goal: 1 habit · 1 task"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitFor("the goal's card doesn't list its task") {
+            compose.onAllNodes(hasText("Buy running shoes"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        val ticks = compose.onAllNodes(hasContentDescription("Tick Stretch for today") and hasClickAction(), useUnmergedTree = true)
+        if (ticks.fetchSemanticsNodes().isEmpty()) fail("Goals: the goal's habit has no tick")
+        ticks[ticks.fetchSemanticsNodes().size - 1].performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("the tick under the goal didn't mark the habit") { core.goalsView.value.habits.first { it.id == habit }.doneToday }
+        waitFor("the habit under the goal doesn't say Kept today") {
+            compose.onAllNodes(hasText("Kept today"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        compose.onNodeWithTag(os.meka.android.goals.GOAL_TODAY_ADD_HABIT_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (!sheetOpen()) fail("Goals: + Habit towards this opened no sheet")
+        val sheet = os.meka.core.domain.GoalTodayRules.towardsSheet("Get fitter")
+        typeInto(sheet.spokenHint, "No takeaway")
+        tapText(os.meka.core.domain.GoalTodayRules.AVOID)
+        tapText(os.meka.core.domain.HabitBoardRules.NIGHT)
+        tapSaid("Add, ${sheet.title}")
+        waitFor("the habit towards the goal wasn't added") { core.goalsView.value.habits.any { it.title == "No takeaway" } }
+        val h = core.goalsView.value.habits.first { it.title == "No takeaway" }
+        if (h.goalId != goal || !h.avoid || h.list != null && h.list != os.meka.core.domain.HabitBoardRules.NIGHT) fail("Goals: added as goal ${h.goalId}, avoid ${h.avoid}, list ${h.list}")
+        waitFor("the sheet stayed open after Add") { !sheetOpen() }
+    }
+
     private fun choiceSheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /**
