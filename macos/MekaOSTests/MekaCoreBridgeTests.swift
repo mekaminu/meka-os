@@ -5309,6 +5309,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         let waits = try await core.followUpWaitsPanel()
         XCTAssertEqual(waits.title, FollowUpWaitsRules.shared.TITLE)
         XCTAssertTrue(waits.rows.isEmpty)
+        // Found and fixing week 10, A10 (g03 5): with nobody set and nothing just changed, the card is its head alone.
+        XCTAssertFalse(FollowUpWaitsRules.shared.bodyShown(panel: waits, said: nil, canUndo: false))
+        XCTAssertTrue(FollowUpWaitsRules.shared.bodyShown(panel: waits, said: nil, canUndo: true))
+        XCTAssertTrue(FollowUpWaitsRules.shared.HEAD_IS_CARD_TOP)
         let unknownWait = try await core.changeFollowUpWait(waitId: "fwnobody", days: 7)
         XCTAssertEqual(unknownWait, MailRenewalRules.shared.UNKNOWN)
         let noWaitUndo = try await core.undoFollowUpWaitChange()

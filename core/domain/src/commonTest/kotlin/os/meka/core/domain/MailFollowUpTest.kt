@@ -234,6 +234,20 @@ class MailFollowUpTest {
     }
 
     @Test
+    fun chaseWaitsCardIsItsHeadAloneWhileNothingSitsUnderIt() {
+        // Found and fixing week 10, A10 (g03 5): no empty band under "For everyone, before a chase".
+        val empty = FollowUpWaitsRules.panel(emptyList(), cal)
+        assertEquals(FollowUpWaitsRules.EMPTY_LINE, empty.line)
+        assertFalse(FollowUpWaitsRules.bodyShown(empty, null, false))
+        assertFalse(FollowUpWaitsRules.bodyShown(empty, "  ", false))
+        assertTrue(FollowUpWaitsRules.bodyShown(empty, "Waiting 1 week for everyone's replies from now on", false))
+        assertTrue(FollowUpWaitsRules.bodyShown(empty, null, true))
+        val sam = FollowUpWait(MailFollowUpRules.waitId("Sam Taylor"), "Sam Taylor", 7, cal.toEpochMs(sentDay, 600))
+        assertTrue(FollowUpWaitsRules.bodyShown(FollowUpWaitsRules.panel(listOf(sam), cal), null, false))
+        assertTrue(FollowUpWaitsRules.HEAD_IS_CARD_TOP)
+    }
+
+    @Test
     fun chaseWaitsHeadIsARowThatSetsTheUsualWaitForEveryone() {
         // Found and fixing week 9, A14 (g02 11): Chase waits looked like a row with no ›; it is one now.
         val empty = FollowUpWaitsRules.panel(emptyList(), cal)

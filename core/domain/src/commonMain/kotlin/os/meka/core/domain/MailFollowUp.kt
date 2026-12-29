@@ -351,6 +351,19 @@ object FollowUpWaitsRules {
     const val HELP = "Navilife offers a chase when someone hasn't replied after the usual wait, which you set under " +
         "Chase waits. To wait longer or shorter for one person, tap the “Wait” pill on their No reply yet row in Needs you."
 
+    /**
+     * Found and fixing week 10, A10 (g03 5): with nobody's own wait set and nothing just changed, the card was its head
+     * row drawn inside a padded card, a ~70 px empty band under "For everyone, before a chase" and its words ~37 px in
+     * from every other row's. The head now is the card's top edge to edge (its words in line with the sibling rows'),
+     * and the card grows a body under it only while it has something to hold: a person's own wait, what the last change
+     * did, or its Undo.
+     */
+    fun bodyShown(panel: FollowUpWaitsPanel, said: String?, canUndo: Boolean): Boolean =
+        panel.rows.isNotEmpty() || !said.isNullOrBlank() || canUndo
+
+    /** Week 10, A10/A15 (g03 5): the head row is the card's own top, not a row inset inside it. */
+    const val HEAD_IS_CARD_TOP = true
+
     /** The card's head: "Chase waits" · "3 days" ›; [people] is how many he set his own wait for. */
     fun usualRow(days: Int, people: Int): NotifyChoiceRow {
         val label = usualLabel(days)

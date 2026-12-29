@@ -612,17 +612,20 @@ private fun WaitsCard(
     onUndo: () -> Unit,
 ) {
     val reduced = Meka.reducedMotion
+    // Found and fixing week 10, A10 (g03 5): the card is its head row edge to edge (the head's own padding puts its words
+    // in line with the sibling rows'), and it grows a padded body only while something sits under the head; before, a
+    // padded card round an inset head left a ~70 px empty band under "For everyone, before a chase".
+    val body = FollowUpWaitsRules.bodyShown(panel, said, canUndo)
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m)
-            .animateContentSize(MekaMotion.expand(reduced)),
-        verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
+            .animateContentSize(MekaMotion.expand(reduced)).testTag(MAIL_WAITS_CARD_TAG),
     ) {
         // Found and fixing week 9, A14 (g02 11): the head read like a row with no ›. It is one now, "Chase waits" · "3 days"
         // ›, opening the usual wait for everyone he hasn't set his own for; the line under it says whom it covers.
         var usualOpen by remember { mutableStateOf(false) }
         NotifyChoiceRowView(panel.usualRow, raised = true, under = {
             Crossfade(panel.line, animationSpec = MekaMotion.appear(reduced), label = "waits-line") {
-                Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
+                Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag(MAIL_WAITS_LINE_TAG))
             }
         }) { usualOpen = true }
         if (usualOpen) NotifyChoiceSheetView(
@@ -630,16 +633,25 @@ private fun WaitsCard(
             onChoose = { n -> FollowUpWaitsRules.usualNamed(n)?.takeIf { it != panel.usualDays }?.let(onUsual) },
             onClose = { usualOpen = false },
         )
-        panel.rows.forEach { r -> key(r.id) { WaitRow(r, onPick) } }
-        // Week 8, A13: what the last change did and its Undo (slice 4, light haptic) sit inside the card.
-        if (said != null) Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "waits-said") {
-            Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
-        }
-        AnimatedVisibility(canUndo, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
-            UndoPill(Modifier.semantics { litGold = MailPageGold.UNDO_IS_GOLD }, "Undo the last chase wait change", Meka.colors.textPrimary, Meka.colors.surface) { onUndo() }
+        if (body) Column(
+            Modifier.fillMaxWidth().padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.xxs, bottom = MekaSpace.m),
+            verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+        ) {
+            panel.rows.forEach { r -> key(r.id) { WaitRow(r, onPick) } }
+            // Week 8, A13: what the last change did and its Undo (slice 4, light haptic) sit inside the card.
+            if (said != null) Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "waits-said") {
+                Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary)
+            }
+            AnimatedVisibility(canUndo, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
+                UndoPill(Modifier.semantics { litGold = MailPageGold.UNDO_IS_GOLD }, "Undo the last chase wait change", Meka.colors.textPrimary, Meka.colors.surface) { onUndo() }
+            }
         }
     }
 }
+
+/** The Chase waits card and the line under its head, for the screen tests (week 10, A10). */
+const val MAIL_WAITS_CARD_TAG = "mail-waits-card"
+const val MAIL_WAITS_LINE_TAG = "mail-waits-line"
 
 @Composable
 private fun WaitRow(r: FollowUpWaitRow, onPick: (String, Int) -> Unit) {

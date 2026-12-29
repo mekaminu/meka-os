@@ -330,6 +330,7 @@ class MailScreensTest {
         ScreenShots.assertReadable(compose, name, v.rows.map { it.title }, mustShow = false)
         switchRows(name, v)
         noChoiceChips(name, core)
+        waitsCardTight(name, core)
         // Found and fixing week 5, A8: the Life audit counts the emails Needs you lists (its own rule), never the all-clear
         // over them.
         if (fill == Fill.ONE || fill == Fill.MANY) {
@@ -532,6 +533,26 @@ class MailScreensTest {
         // Week 9, A14 (g02 11): the card's head is a row with its ›, reading the usual wait (the card shows once Autopilot runs).
         if (runBlocking { core.mailAccounts() }?.autopilot != null && compose.onAllNodes(hasContentDescription(panel.usualRow.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
             fail("$name: Chase waits' head isn't a row reading \"${panel.usualRow.value}\"")
+    }
+
+    /**
+     * Found and fixing week 10, A10 (g03 5): with nothing under its head, Chase waits ends right under "For everyone,
+     * before a chase" (no ~70 px band), and its words sit 16 dp in from the card's edge like every sibling row's, not ~37 px.
+     */
+    private fun waitsCardTight(name: String, core: MekaCore) {
+        val cards = compose.onAllNodes(hasTestTag(os.meka.android.mail.MAIL_WAITS_CARD_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        if (runBlocking { core.mailAccounts() }?.autopilot == null) {
+            if (cards.isNotEmpty()) fail("$name: a Chase waits card with Autopilot not running")
+            return
+        }
+        val card = cards.singleOrNull()?.let(::unclipped) ?: fail("$name: ${cards.size} Chase waits cards")
+        val line = compose.onAllNodes(hasTestTag(os.meka.android.mail.MAIL_WAITS_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .singleOrNull()?.let(::unclipped) ?: fail("$name: no line under Chase waits' head")
+        val d = compose.density.density
+        if (line.left - card.left > 17f * d) fail("$name: Chase waits' line starts ${(line.left - card.left) / d} dp into its card (16 dp, like its siblings)")
+        val panel = runBlocking { core.followUpWaitsPanel() }
+        if (!FollowUpWaitsRules.bodyShown(panel, null, false) && card.bottom - line.bottom > 14f * d)
+            fail("$name: ${(card.bottom - line.bottom) / d} dp of empty card under \"${panel.line}\"")
     }
 
     /** Works by hand (A17): Riley Hughes's Chase waits row opens its sheet; 2 weeks saves, closes it and the row says so; Back to usual takes him off. */

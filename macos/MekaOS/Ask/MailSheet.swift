@@ -401,6 +401,8 @@ private struct MailChoicePanelView: View {
     let palette: MekaPalette
     /// A line inside the card, under the row (what the last choice did, or paused Autopilot's reason), or nil.
     var under: String? = nil
+    /// The panel's own fill: the page's surface, or the raised card's when it is that card's head (Chase waits, week 10 A10).
+    var raised: Bool = false
     let onPick: (String) -> Void
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
@@ -417,7 +419,7 @@ private struct MailChoicePanelView: View {
         // Week 8, A13: the line sits inside the row's card, not loose under it.
         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surface))
+        .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(raised ? palette.surfaceRaised : palette.surface))
         .animation(MekaMotion.appear(reduced: reduceMotion), value: under)
     }
 
@@ -454,41 +456,51 @@ private struct WaitsPanelView: View {
     @Environment(\.mekaReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+        // Found and fixing week 10, A10 (g03 5): the head is the card's top edge to edge, its words in line with the
+        // sibling rows'; a padded body under it only while it holds a person's wait, what the last change did or Undo
+        // (before, a padded card round an inset head left an empty band under "For everyone, before a chase").
+        let hasBody = FollowUpWaitsRules.shared.bodyShown(panel: panel, said: said, canUndo: canUndo)
+        VStack(alignment: .leading, spacing: 0) {
             // Found and fixing week 9, A14 (g02 11): the head read like a row with nothing to choose. It is one now:
             // "Chase waits" · a menu of the usual wait for everyone he hasn't set his own for, with whom it covers under it.
             let usual = panel.usualDays
-            MailChoicePanelView(row: panel.usualRow, sheet: panel.usualSheet, palette: palette, under: panel.line) { name in
+            MailChoicePanelView(row: panel.usualRow, sheet: panel.usualSheet, palette: palette, under: panel.line, raised: true) { name in
                 guard let days = FollowUpWaitsRules.shared.usualNamed(name: name)?.int32Value, days != usual else { return }
                 onUsual(days)
             }
-            ForEach(panel.rows, id: \.id) { r in
-                let id = r.id, current = r.days
-                MailChoicePanelView(row: r.choiceRow, sheet: r.sheet, palette: palette) { name in
-                    guard let days = FollowUpWaitsRules.shared.daysNamed(name: name)?.int32Value, days != current else { return }
-                    onPick(id, days)
+            if hasBody {
+                VStack(alignment: .leading, spacing: MekaSpace.xs) {
+                    ForEach(panel.rows, id: \.id) { r in
+                        let id = r.id, current = r.days
+                        MailChoicePanelView(row: r.choiceRow, sheet: r.sheet, palette: palette) { name in
+                            guard let days = FollowUpWaitsRules.shared.daysNamed(name: name)?.int32Value, days != current else { return }
+                            onPick(id, days)
+                        }
+                        .transition(.opacity)
+                    }
+                    if let said {
+                        Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                            .transition(.opacity)
+                    }
+                    if canUndo {
+                        Button("Undo", action: onUndo)
+                            .mekaSlimPill(palette.textPrimary, fill: palette.surface)
+                            .accessibilityLabel("Undo the last chase wait change")
+                            .transition(.opacity)
+                    }
                 }
+                .padding(.horizontal, MekaSpace.m).padding(.top, MekaSpace.xxs).padding(.bottom, MekaSpace.m)
                 .transition(.opacity)
             }
-            if let said {
-                Text(LoneWordGlue.shared.kept(line: said)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .transition(.opacity)
-            }
-            if canUndo {
-                Button("Undo", action: onUndo)
-                    .mekaSlimPill(palette.textPrimary, fill: palette.surface)
-                    .accessibilityLabel("Undo the last chase wait change")
-                    .transition(.opacity)
-            }
         }
-        .padding(MekaSpace.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
         .lightCardEdge(palette)
         .animation(MekaMotion.appear(reduced: reduceMotion), value: panel.rows.map { $0.choiceRow.value })
         .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
+        .animation(MekaMotion.expand(reduced: reduceMotion), value: canUndo)
     }
 }
 
