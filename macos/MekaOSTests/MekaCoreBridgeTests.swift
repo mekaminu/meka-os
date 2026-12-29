@@ -4366,6 +4366,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(core.tripsView.value.pastLabel, "")
         let gone = try await core.removeTripBooking(id: line.bookingId)
         XCTAssertTrue(gone.boolValue)
+        // Week 10 A10 (g21 7): "None booked for Lisbon" has no empty Booked card under it on the Mac either.
+        let bare = core.tripsPage(view: core.tripsView.value)
+        XCTAssertEqual(bare.tileAt(index: 1).number, "None")
+        XCTAssertFalse((0..<Int(bare.cardCount)).contains { bare.cardAt(index: Int32($0)).key == page.BOOKED })
         let removed = try await core.removeTrip(id: row.id)
         XCTAssertTrue(removed.boolValue)
         XCTAssertTrue(core.tripsView.value.rows.isEmpty)

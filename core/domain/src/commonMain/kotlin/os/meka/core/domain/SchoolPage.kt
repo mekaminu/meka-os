@@ -218,7 +218,11 @@ object SchoolPageRules {
         return if (n == 0) PageTile("None", "weekly yet", false) else PageTile("$n", "every week", false)
     }
 
-    /** The page; a blank one has no tiles and keeps only a council card with something to fill in. */
+    /**
+     * The page; a blank one has no tiles and keeps only a council card with something to fill in. Found and fixing week
+     * 10, A10 (g21 7): "None · weekly yet" sat over an empty Every week card, "No · school dates ahead" over an empty
+     * Dates card; a card whose tile already says there's none is left out, so it's said once and + Add is the way in.
+     */
     fun page(view: SchoolView, today: Long): LifePageView {
         if (blank(view)) {
             val council = councilRows(view.terms)
@@ -226,9 +230,12 @@ object SchoolPageRules {
             return LifePageView(TITLE, INFO, emptyList(), cards, ADD_TITLE, ADD_CHOICES)
         }
         val cards = buildList {
-            add(LifePageRules.card(OFF, cardTitle(OFF), allRows(view, OFF, today), empty = OFF_EMPTY))
-            add(LifePageRules.card(DATES, cardTitle(DATES), allRows(view, DATES, today), empty = DATES_EMPTY))
-            add(LifePageRules.card(WEEKLY, cardTitle(WEEKLY), allRows(view, WEEKLY, today), empty = WEEKLY_EMPTY))
+            val off = allRows(view, OFF, today)
+            if (off.isNotEmpty() || view.nextOffDay != null) add(LifePageRules.card(OFF, cardTitle(OFF), off, empty = OFF_EMPTY))
+            val dates = allRows(view, DATES, today)
+            if (dates.isNotEmpty() || view.toCover > 0) add(LifePageRules.card(DATES, cardTitle(DATES), dates, empty = DATES_EMPTY))
+            val weekly = allRows(view, WEEKLY, today)
+            if (weekly.isNotEmpty()) add(LifePageRules.card(WEEKLY, cardTitle(WEEKLY), weekly, empty = WEEKLY_EMPTY))
             view.terms?.let { add(LifePageRules.card(COUNCIL, cardTitle(COUNCIL), councilRows(it), empty = COUNCIL_EMPTY)) }
         }
         return LifePageView(TITLE, INFO, listOf(offTile(view, today), middleTile(view, today), weeklyTile(view)), cards, ADD_TITLE, ADD_CHOICES)

@@ -41,8 +41,14 @@ class SchoolPageTest {
         val q = SchoolPageRules.page(one, sat)
         assertEquals(listOf("No", "No", "1"), q.tiles.map { it.number })
         assertTrue(q.tiles.all(LifePageRules::readsWhole))
-        assertEquals(listOf("Days off", "Dates", "Every week"), q.cards.map { it.title }.take(3))
-        assertEquals(listOf(SchoolPageRules.OFF_EMPTY, SchoolPageRules.DATES_EMPTY), q.cards.take(2).map { it.empty })
+        // Week 10 A10 (g21 7): "No · days off" and "No · school dates" say none once; no empty cards under them.
+        assertEquals(listOf("Every week"), q.cards.map { it.title }.filter { it != SchoolTerms.CARD_TITLE })
+        assertTrue(q.cards.all { it.rows.isNotEmpty() || it.key == SchoolPageRules.COUNCIL })
+        // A day off in and nothing weekly: "None · weekly yet" has no empty Every week card under it.
+        val dayOff = SchoolPageRules.page(view(item(SchoolKind.OFF, "INSET day", sat + 10)), sat)
+        assertEquals("None", dayOff.tileAt(2).number)
+        assertTrue(dayOff.cards.none { it.key == SchoolPageRules.WEEKLY })
+        assertTrue(dayOff.cards.any { it.key == SchoolPageRules.OFF })
         assertEquals(SchoolPageRules.ADD_CHOICES, p.addChoices)
         assertEquals("Add to School", p.addTitle)
     }

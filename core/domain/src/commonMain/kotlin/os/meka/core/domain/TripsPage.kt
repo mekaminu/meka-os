@@ -195,14 +195,25 @@ object TripsPageRules {
     /** The third tile's label when no document needs checking: about validity, never "set" (which reads as packed). */
     const val DOCS_LAST = "documents last the trip"
 
+    /**
+     * Found and fixing week 10, A10 (g21 7): "None booked for Seville" sat over an empty "Booked for Seville" card holding
+     * only "Tap + Add and pick “A booking”" (about 50 px under its heading). When the tile already says there's none, the
+     * card is left out: the tile says it once and + Add (A trip · A booking) is the way in. The same for Your trips with
+     * only past trips ("No trips · coming up"). Travel documents keeps its card: its line points somewhere + Add doesn't
+     * (Settings → Vault).
+     */
+    fun bookedCardLeftOut(next: TripRow): Boolean = bookingCount(next) == 0
+
     /** The page; a blank one (no trips at all) has no tiles and no cards: the header's one line and button say it all. */
     fun page(view: TripsView, today: Long): LifePageView {
         if (blank(view)) return LifePageView(TITLE, info, emptyList(), emptyList(), ADD_TITLE, ADD_CHOICES)
         val next = nextTrip(view, today)
         val cards = buildList {
-            add(LifePageRules.card(TRIPS, cardTitle(view, TRIPS, today), allRows(view, TRIPS, today), empty = TRIPS_EMPTY))
+            if (view.rows.isNotEmpty()) add(LifePageRules.card(TRIPS, cardTitle(view, TRIPS, today), allRows(view, TRIPS, today), empty = TRIPS_EMPTY))
             if (next != null) {
-                add(LifePageRules.card(BOOKED, cardTitle(view, BOOKED, today), allRows(view, BOOKED, today), empty = BOOKED_EMPTY))
+                if (!bookedCardLeftOut(next)) {
+                    add(LifePageRules.card(BOOKED, cardTitle(view, BOOKED, today), allRows(view, BOOKED, today), empty = BOOKED_EMPTY))
+                }
                 if (next.documents != null) {
                     add(LifePageRules.card(DOCS, cardTitle(view, DOCS, today), allRows(view, DOCS, today), empty = DOCS_EMPTY))
                 }

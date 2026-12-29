@@ -221,6 +221,11 @@ class PlansPlacesScreensTest {
                     listOf("Nothing booked yet", "None in the Vault", "No trips yet").forEach { w ->
                         if (drawn.any { it.contains(w) }) fail("$name: \"$w\" under a tile that says it already")
                     }
+                    // Walk-through 2026-12-27 A10 (g21 7): "None booked for Seville" over an empty Booked card; a tile
+                    // that says none has no card under it saying only what to tap.
+                    if (page.tiles.any { it.number == "None" } && drawn.any { it.contains(TripsPageRules.BOOKED_EMPTY) })
+                        fail("$name: an empty Booked card under \"None booked\"")
+                    page.cards.filter { it.rows.isEmpty() && it.key != TripsPageRules.DOCS }.forEach { fail("$name: the ${it.title} card is empty under its tile") }
                 }
                 if (page.tiles.size != (if (fill == Fill.EMPTY) 0 else 3)) fail("$name: ${page.tiles.size} number tiles")
                 // Found and fixing week 9, A12 (g19 10): the typed-times note is behind the title's ⓘ, never a footer.

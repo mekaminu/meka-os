@@ -59,32 +59,31 @@ class TripsPageTest {
         assertFalse(TripsPageRules.blank(TripRules.view(listOf(rome), today, docs)))
         assertEquals(3, p.tileCount)
         assertEquals("No trips", p.tileAt(0).number)
-        assertEquals(TripsPageRules.TRIPS, p.cardAt(0).key)
-        assertEquals(TripsPageRules.TRIPS_EMPTY, p.cardAt(0).empty)
-        assertTrue(p.cards.any { it.key == TripsPageRules.PAST })
+        // Week 10 A10: the tile says none are coming; no empty Your trips card under it.
+        assertEquals(listOf(TripsPageRules.PAST), p.cards.map { it.key })
     }
 
     @Test
-    fun aTileAndTheEmptyCardUnderItSayNoneOnce() {
-        // Walk-through 2026-12-01 A17 (g6e 8): "None booked for Seville" sat over "Booked for Seville · Nothing booked
-        // yet", and "No documents in the Vault" over "Travel documents · None in the Vault". The tile says there's none;
-        // the card says only what to tap.
-        val p = page(listOf(rome.copy(startDay = d(11, 20), endDay = d(11, 22))), withDocs = emptyList())
+    fun aTileThatSaysNoneHasNoEmptyCardUnderIt() {
+        // Walk-through 2026-12-01 A17 (g6e 8) left a card saying only what to tap; walk-through 2026-12-27 A10 (g21 7):
+        // "None booked for Seville" still sat over an empty "Booked for Seville" card. The tile says it once and + Add is
+        // the way in, so the card is left out. Travel documents keeps its card: it points to Settings → Vault.
+        val soon = rome.copy(startDay = d(11, 20), endDay = d(11, 22))
+        val p = page(listOf(soon), withDocs = emptyList())
         assertEquals(PageTile("None", "booked for Rome", false), p.tileAt(1))
         assertEquals(PageTile("No", "travel documents", false), p.tileAt(2))
-        val booked = p.cards.first { it.key == TripsPageRules.BOOKED }
-        assertEquals(0, booked.rows.size)
-        assertEquals("Tap + Add and pick “A booking”.", booked.empty)
+        assertTrue(p.cards.none { it.key == TripsPageRules.BOOKED })
+        assertTrue(p.cards.all { it.rows.isNotEmpty() || it.key == TripsPageRules.DOCS })
         val docsCard = p.cards.firstOrNull { it.key == TripsPageRules.DOCS }
         if (docsCard != null) assertEquals("Add passports and travel cards in Settings → Vault.", docsCard.empty)
-        val said = listOf("none", "nothing", "no ")
-        for (empty in listOfNotNull(booked.empty, docsCard?.empty, TripsPageRules.TRIPS_EMPTY)) {
-            for (w in said) assertFalse(empty.lowercase().startsWith(w), "\"$empty\" says none again under its tile")
-        }
-        // Only past trips: the tile says "No trips coming up"; Your trips' line says what to tap, not "No trips yet".
+        assertTrue(TripsPageRules.bookedCardLeftOut(TripRules.view(listOf(soon), today, docs).rows.single()))
+        // Only past trips: "No trips · coming up" and no empty Your trips card.
         val past = page(listOf(rome))
         assertEquals(PageTile("No trips", "coming up", false), past.tileAt(0))
-        assertEquals("Tap + Add and pick “A trip” with its dates.", past.cardAt(0).empty)
+        assertTrue(past.cards.none { it.key == TripsPageRules.TRIPS })
+        // A booking in brings the card back with its row.
+        val booked = page(listOf(bcn))
+        assertTrue(booked.cards.any { it.key == TripsPageRules.BOOKED && it.rows.isNotEmpty() })
     }
 
     @Test

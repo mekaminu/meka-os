@@ -290,6 +290,14 @@ class AdminPlacesScreensTest {
                     ScreenShots.assertShows(compose, name, half.line)
                 }
                 ScreenShots.assertReadable(compose, name, page.cards.flatMap { c -> c.rows.flatMap { listOf(it.name, it.line) } }, mustShow = false)
+                // Week 10 A10 (g21 7): "None · weekly yet" over an empty Every week card; a tile that says none has no
+                // empty card under it.
+                page.cards.filter { it.rows.isEmpty() && it.key != SchoolPageRules.COUNCIL }.forEach { fail("$name: the ${it.title} card is empty under its tile") }
+                ScreenShots.texts(compose).map { DateGlue.plain(it) }.let { drawn ->
+                    listOf(SchoolPageRules.WEEKLY_EMPTY, SchoolPageRules.DATES_EMPTY, SchoolPageRules.OFF_EMPTY).forEach { w ->
+                        if (drawn.any { it.contains(w) }) fail("$name: \"$w\" under a tile that says it already")
+                    }
+                }
                 if (fill == Fill.EMPTY) {
                     // Week 8 A12: said once, in one raised card with its one button; no "No …" tiles, no card saying "None coming up".
                     ScreenShots.assertShows(compose, name, SchoolPageRules.ADD_FIRST)
