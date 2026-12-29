@@ -459,6 +459,13 @@ class AskScreensTest {
         assertTouchTargets(name)
         val seeAll = hasText("See all", substring = true) and hasClickAction()
         if (!shows(seeAll)) fail("$name: seven matches for \"milk\" and no See all")
+        // Week 10 A9 (g19 6): while the matches show, See all is the one gold thing; the chosen tab is the strong ink.
+        val goldSeeAll = compose.onAllNodes(hasText("See all", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(os.meka.android.ask.LitGoldKey) }
+        if (goldSeeAll != listOf(true)) fail("$name: See all should be the one gold thing ($goldSeeAll)")
+        val goldTabs = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected), useUnmergedTree = true).fetchSemanticsNodes()
+            .count { it.config.getOrNull(os.meka.android.ask.LitGoldKey) == true }
+        if (goldTabs != 0) fail("$name: $goldTabs gold tab(s) beside See all")
         // Week 5's walk-through (A22): with the matches showing, the empty hint's room is gone, so the tabs follow
         // "See all" at the list's own spacing, not 40 dp further down.
         val seeAllFoot = compose.onAllNodes(seeAll)[0].fetchSemanticsNode().boundsInRoot.bottom

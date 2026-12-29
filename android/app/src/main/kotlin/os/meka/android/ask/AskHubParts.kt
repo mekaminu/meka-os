@@ -57,6 +57,7 @@ import os.meka.android.shell.MoreItem
 import os.meka.android.shell.ShellNav
 import os.meka.core.domain.AiStatusView
 import os.meka.core.domain.AskHubRules
+import os.meka.core.domain.AskSearchGold
 import os.meka.core.domain.AskTab
 import os.meka.core.domain.SettingsBox
 import os.meka.core.facade.MekaCore
@@ -102,17 +103,20 @@ internal fun AskTabSwitch(tab: AskTab, modifier: Modifier = Modifier, onPick: (A
         Box(
             Modifier.offset(x = x).width(third).height(MekaSpace.touch).padding(MekaSpace.xxs)
                 .clip(RoundedCornerShape(MekaRadius.pill))
-                .background(Meka.colors.accent.copy(alpha = 0.16f).compositeOver(Meka.colors.surface)),
+                // Week 10 A9 (g19 6): the lit pill is the raised fill, its label the strong ink (AskSearchGold), so
+                // See all under the field's matches is the one gold thing while searching.
+                .background(if (AskSearchGold.TAB_IS_GOLD) Meka.colors.accent.copy(alpha = 0.16f).compositeOver(Meka.colors.surface) else Meka.colors.surfaceRaised),
         )
         Row(Modifier.fillMaxWidth().height(MekaSpace.touch).selectableGroup()) {
             tabs.forEach { t ->
                 val lit = t == tab
-                val ink by animateColorAsState(if (lit) Meka.colors.accent else Meka.colors.textSecondary,
+                val strong = AskSearchGold.tabInk(lit) == os.meka.core.domain.PageInk.STRONG
+                val ink by animateColorAsState(if (lit && AskSearchGold.TAB_IS_GOLD) Meka.colors.accent else if (strong) Meka.colors.textPrimary else Meka.colors.textSecondary,
                     MekaMotion.appear(reduced), label = "ask-tab-ink-${t.name}")
                 Box(
                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(MekaRadius.pill))
                         .clickable(role = Role.Tab) { if (!lit) { haptics.tick(); onPick(t) } }
-                        .semantics { selected = lit },
+                        .semantics { selected = lit; litGold = lit && AskSearchGold.TAB_IS_GOLD },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(t.label, style = if (lit) MekaType.metaStrong else MekaType.itemMeta, color = ink, maxLines = 1)

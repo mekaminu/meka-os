@@ -62,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.testTag
 import os.meka.android.shell.OpenItem
+import os.meka.core.domain.AskSearchGold
 import os.meka.core.domain.AskFieldRules
 import os.meka.core.domain.AskMatch
 import os.meka.core.domain.AskMatches
@@ -628,8 +629,10 @@ internal fun AskMatchList(m: AskMatches, onOpen: (AskMatch) -> Unit, onSeeAll: (
             }
         }
         m.seeAll?.let { line ->
-            Text(line, style = MekaType.itemMeta, color = Meka.colors.accent,
+            // Week 10 A9 (g19 6): See all is the one gold thing while the matches show (AskSearchGold).
+            Text(line, style = MekaType.itemMeta, color = if (AskSearchGold.SEE_ALL_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onSeeAll)
+                    .semantics { litGold = AskSearchGold.SEE_ALL_IS_GOLD }
                     .minTouch().padding(horizontal = MekaSpace.xxs))
         }
         m.empty?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary,

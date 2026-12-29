@@ -6256,6 +6256,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(MoneyTabGold.shared.TAB_IS_GOLD || MoneyTabGold.shared.QUESTION_IS_GOLD)
         XCTAssertEqual(MoneyTabGold.shared.tabInk(chosen: true), PageInk.strong)
         XCTAssertEqual(MoneyTabGold.shared.goldBesideLead(), 0)
+        // Week 10 A9 slice 14 (g19 6): Ask's chosen hub tab is the strong ink, so See all is the one gold while searching.
+        XCTAssertFalse(AskSearchGold.shared.TAB_IS_GOLD)
+        XCTAssertEqual(AskSearchGold.shared.tabInk(chosen: true), PageInk.strong)
+        XCTAssertEqual(AskSearchGold.shared.strongTabs(chosen: AskTab.life), 1)
+        XCTAssertEqual(AskSearchGold.shared.goldWhileSearching(seeAll: true), 1)
         let pageLead = NeedsYouPageGold.shared.lead(decideLeads: false, fyiLeads: true, mailLeads: true)
         XCTAssertTrue(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .fyi))
         XCTAssertFalse(NeedsYouPageGold.shared.isGold(lead: pageLead, group: .mail))

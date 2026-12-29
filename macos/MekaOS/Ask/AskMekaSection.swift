@@ -556,7 +556,7 @@ private struct AskMatchList: View {
             if let line = matches.seeAll {
                 Button(line, action: onSeeAll)
                     .buttonStyle(MekaPressStyle())
-                    .font(MekaType.itemMeta).foregroundStyle(palette.accent)
+                    .font(MekaType.itemMeta).foregroundStyle(AskSearchGold.shared.SEE_ALL_IS_GOLD ? palette.accent : palette.textPrimary)
                     .padding(.vertical, MekaSpace.xs).padding(.leading, MekaSpace.xxs)
                     .help("Search everything (⌘F)")
             }

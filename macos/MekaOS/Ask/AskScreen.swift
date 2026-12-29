@@ -778,11 +778,14 @@ private struct AskTabSwitch: View {
                 Button { pick(t) } label: {
                     Text(t.label)
                         .font(lit ? MekaType.metaStrong : MekaType.itemMeta)
-                        .foregroundStyle(lit ? palette.accent : palette.textSecondary)
+                        // Week 10 A9 (g19 6): the chosen tab is the strong ink on the raised fill (AskSearchGold), so
+                        // See all under the field's matches is the one gold thing while searching.
+                        .foregroundStyle(lit && AskSearchGold.shared.TAB_IS_GOLD ? palette.accent
+                            : (AskSearchGold.shared.tabInk(chosen: lit) == PageInk.strong ? palette.textPrimary : palette.textSecondary))
                         .frame(maxWidth: .infinity, minHeight: 30)
                         .background {
                             if lit {
-                                Capsule().fill(palette.accent.opacity(0.16))
+                                Capsule().fill(AskSearchGold.shared.TAB_IS_GOLD ? palette.accent.opacity(0.16) : palette.surfaceRaised)
                                     .matchedGeometryEffect(id: "ask-tab-pill", in: pill)
                             }
                         }
