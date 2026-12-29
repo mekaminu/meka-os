@@ -211,6 +211,9 @@ class CalendarScreensTest {
                 // summary doesn't say it a second time.
                 ScreenShots.assertShows(compose, name, os.meka.core.domain.CalendarNoneRules.CONNECT)
                 if (shows(hasText(core.calendarView.value.summary))) fail("$name: the summary repeats the no-calendar card")
+                // Week 10, A10 (g09 7): Today, Tomorrow and one quiet stretch, not a column of day headings.
+                val kinds = core.calendarView.value.sections.map { it.kind }
+                if (kinds.size > 3 || kinds.drop(2).any { it != os.meka.core.domain.AgendaKind.FREE }) fail("$name: the empty Agenda has ${kinds.size} sections: $kinds")
             }
             Fill.ONE -> {
                 ScreenShots.assertShows(compose, name, "Swimming lesson")

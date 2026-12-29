@@ -126,7 +126,9 @@ class WorkHoursTest {
 
     @Test
     fun theCalendarTabSaysWorkOnEachWorkDayAndNeverFoldsOne() {
-        val v = CalendarAgenda.build(emptyList(), emptyList(), at(thu8, 7, 57), cal, days = 7, work = weekdays)
+        // One thing this evening, so the window isn't empty (an empty one folds after tomorrow, week 10 A10).
+        val evening = listOf(Task("swim", "swim", null, Lifecycle.ACTIVE, null, at(thu8, 19), null, 0, null, null, 0, null, false))
+        val v = CalendarAgenda.build(evening, emptyList(), at(thu8, 7, 57), cal, days = 7, work = weekdays)
         // Thu (today), Fri (tomorrow), Sat–Sun folded, Mon–Wed each a work day.
         assertEquals(listOf("Today", "Tomorrow", "Sat 10 – Sun 11 Oct", "Mon 12 Oct", "Tue 13 Oct", "Wed 14 Oct"), v.sections.map { it.title })
         val tomorrow = v.sections[1]
@@ -140,7 +142,7 @@ class WorkHoursTest {
         assertEquals(0, v.weeks[0].days.first { it.epochDay == thu8 + 1 }.dots)
         assertEquals("Friday 9 October, work 09:00–17:30", v.weeks[0].days.first { it.epochDay == thu8 + 1 }.accessibilityLabel)
         // Without work hours the old behaviour stands.
-        val plain = CalendarAgenda.build(emptyList(), emptyList(), at(thu8, 7, 57), cal, days = 7)
+        val plain = CalendarAgenda.build(evening, emptyList(), at(thu8, 7, 57), cal, days = 7)
         assertEquals("Nothing planned", plain.sections[1].emptyLine)
         assertNull(plain.sections[1].workLine)
     }

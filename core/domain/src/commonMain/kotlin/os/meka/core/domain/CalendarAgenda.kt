@@ -195,6 +195,9 @@ object CalendarTones {
 object CalendarAgenda {
     const val DAYS = 30
     const val MAX_DOTS = 3
+
+    /** A folded stretch with nothing in it but work days (week 10 A10). */
+    const val NOTHING_BUT_WORK = "Work days only"
     private const val MIN_MS = 60_000L
 
     fun build(
@@ -295,11 +298,22 @@ object CalendarAgenda {
             )
         }
 
+        // Found and fixing week 10, A10 (g09 7): with nothing in the whole window (no event, hidden event or task), the
+        // Agenda was a column of day headings each with only its work hours under them, and only the weekends said
+        // "Nothing planned". Today and Tomorrow still stand as days; every day after them folds into one quiet stretch,
+        // "Work days only" when work days are in it (the Week grid still draws the hours).
+        val nothingAhead = dayData.all { it.count == 0 && it.hidden.isEmpty() }
         val sections = buildList {
             var i = 0
             while (i < dayData.size) {
                 val day = dayData[i]
                 val d = day.epochDay
+                if (nothingAhead && d > today + 1) {
+                    val last = dayData.last().epochDay
+                    val workDays = work != null && (d..last).any { work.line(it) != null }
+                    add(AgendaSection("f-$d", AgendaKind.FREE, d, last, spanLabel(d, last), if (workDays) NOTHING_BUT_WORK else "Nothing planned", emptyList(), emptyList(), emptyList(), null))
+                    break
+                }
                 val workLine = work?.line(d)
                 val workNow = if (d == today) work?.blocks(d, calendar)?.firstOrNull { it.startMs <= nowMs && it.endMs > nowMs } else null
                 if (day.count > 0 || day.hidden.isNotEmpty() || workLine != null || d <= today + 1) {

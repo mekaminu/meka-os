@@ -80,6 +80,26 @@ class CalendarAgendaTest {
     }
 
     @Test
+    fun anEmptyWindowIsTodayTomorrowAndOneStretchNotAColumnOfWorkDays() {
+        // Found and fixing week 10, A10 (g09 7): nothing on the calendar was a column of day headings with only work
+        // hours under them; the days after tomorrow fold into one stretch that says work days are all there is.
+        val work = WorkHours(WorkSchedule.DEFAULT)
+        val v = CalendarAgenda.build(emptyList(), emptyList(), at(tue6, 10), cal, work = work)
+        assertEquals(listOf("Today", "Tomorrow", "Thu 8 Oct – Wed 4 Nov"), v.sections.map { it.title })
+        assertEquals(listOf(AgendaKind.DAY, AgendaKind.DAY, AgendaKind.FREE), v.sections.map { it.kind })
+        assertEquals(CalendarAgenda.NOTHING_BUT_WORK, v.sections[2].subtitle)
+        for (d in tue6 until tue6 + 30) assertEquals(1, v.sections.count { d in it.firstDay..it.lastDay }, "day $d")
+        // No work hours: the same stretch says plainly nothing is planned.
+        val free = CalendarAgenda.build(emptyList(), emptyList(), at(tue6, 10), cal)
+        assertEquals("Nothing planned", free.sections.last().subtitle)
+        assertEquals(3, free.sections.size)
+        // One task later in the month: the days come back, work days named as before.
+        val busy = CalendarAgenda.build(listOf(task("milk", at(tue6 + 9, 18))), emptyList(), at(tue6, 10), cal, work = work)
+        assertTrue(busy.sections.size > 3)
+        assertTrue(busy.sections.none { it.subtitle == CalendarAgenda.NOTHING_BUT_WORK })
+    }
+
+    @Test
     fun freeStretchesInOneMonthNameTheMonthOnce() {
         assertEquals("Thu 8 – Sat 10 Oct", CalendarAgenda.spanLabel(tue6 + 2, tue6 + 4))
         assertEquals("Thu 8 Oct", CalendarAgenda.spanLabel(tue6 + 2, tue6 + 2))

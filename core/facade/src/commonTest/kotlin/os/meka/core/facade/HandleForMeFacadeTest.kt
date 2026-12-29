@@ -99,7 +99,8 @@ class HandleForMeFacadeTest {
         assertTrue(c.briefView.value.story.doneForYou.isEmpty(), "Undo: nothing to say")
         assertTrue(c.today.value.alsoToday.none { it.kind == os.meka.core.domain.AlsoKind.DONE_FOR_YOU }, "Undo: no tile")
         assertTrue(titles(c, row.taskIds).isEmpty())
-        assertFalse(c.calendarView.value.sections.first { it.title == "Mon 12 Oct" }.workLine.orEmpty().startsWith("Work from home"))
+        // An emptied window folds Monday into the stretch after tomorrow (week 10 A10): no section, no home-day line.
+        assertFalse(c.calendarView.value.sections.firstOrNull { it.title == "Mon 12 Oct" }?.workLine.orEmpty().startsWith("Work from home"))
         assertFalse(c.undoDoneForYou(row.id), "only once")
     }
 

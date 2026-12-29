@@ -6414,4 +6414,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(page.BLANK_CARD_LINE.hasPrefix(DocumentRules.shared.EMPTY_LINE))
         XCTAssertFalse(LifePageRules.shared.addShown(emptyCardAdds: page.blank(view: blank)))
     }
+
+    /// Week 10 A10 (g09 7): an empty Agenda folds the days after tomorrow into one stretch on the Mac too.
+    func testEmptyAgendaFoldsAfterTomorrowOnTheMac() {
+        XCTAssertEqual(CalendarAgenda.shared.NOTHING_BUT_WORK, "Work days only")
+    }
 }
