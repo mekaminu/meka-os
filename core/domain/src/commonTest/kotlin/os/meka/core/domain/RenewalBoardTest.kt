@@ -92,7 +92,7 @@ class RenewalBoardTest {
         assertEquals("cancel in 24 days", c.badge)
         assertTrue(c.warn)
         assertEquals(
-            listOf("Renews" to "Wed 25 Nov", "Cancel by" to "Sun 22 Nov", "Repeats" to "Yearly"),
+            listOf("Renews" to "In 27 days", "Cancel by" to "Sun 22 Nov", "Repeats" to "Yearly"),
             c.tiles.map { it.label to it.value },
         )
         assertFalse(c.closed)
@@ -188,4 +188,24 @@ class RenewalBoardTest {
         leadDays = 28, costPence = null, repeats = RenewalRepeat.YEARLY, repeatLabel = "Every year", state = RenewalState.LATER,
         meta = "", doneLabel = "MOT done", stopLabel = "Stop tracking", hasConflict = false,
     )
+
+    @Test
+    fun anOpenCardSaysItsDateOnce() {
+        // Found and fixing week 10, A11 (g13 8): OCT 24, "Renews Sat 24 Oct" and "cancel in 2 days" by "Cancel by Fri 23 Oct".
+        r.add("Car insurance", ObligationKind.INSURANCE, today + 3, RenewalRepeat.YEARLY, cost = "552", cancelByDaysBefore = 1)
+        val c = RenewalBoardRules.board(r.view(), today, RenewalTab.ALL).cards.single()
+        assertEquals("In 3 days", c.tiles[0].value)
+        assertEquals(CivilDate.shortLabel(today + 2), c.tiles[1].value)
+        assertTrue(RenewalBoardRules.badgeShown(c, open = false))
+        assertFalse(RenewalBoardRules.badgeShown(c, open = true))
+        // The date tile's day appears nowhere else on the open card.
+        val dated = c.tiles.count { it.value.contains(CivilDate.shortLabel(today + 3)) }
+        assertEquals(0, dated)
+        assertEquals("Today", RenewalBoardRules.howFar(today, today))
+        assertEquals("Tomorrow", RenewalBoardRules.howFar(today + 1, today))
+        assertEquals("Yesterday", RenewalBoardRules.howFar(today - 1, today))
+        assertEquals("3 days ago", RenewalBoardRules.howFar(today - 3, today))
+        // A closed card keeps its badge open: "cancelled Thu 29 Oct" is said nowhere else.
+        assertTrue(RenewalBoardRules.badgeShown(c.copy(closed = true), open = true))
+    }
 }

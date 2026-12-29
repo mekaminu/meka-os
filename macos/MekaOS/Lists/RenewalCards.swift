@@ -5,7 +5,7 @@ import SwiftUI
 /// Renewals keep their email, slice 2, on the Mac (Meka 2026-10-28, the "Renewals" mockup approved 22:20): the
 /// Renewals list as cards. One line of numbers, a Showing menu (Coming up · All · Done; walk-through week 5, A17), and a card per renewal with
 /// its date tile, cost and "cancel in N days" badge. A click unfolds it (opacity + move; Reduce Motion: opacity) into
-/// Renews · Cancel by · Repeats tiles, the From the email box and Renewed · Cancelled it · Edit; Edit opens a sheet of
+/// Renews (how far off) · Cancel by · Repeats tiles (the badge going), the From the email box and Renewed · Cancelled it · Edit; Edit opens a sheet of
 /// rows (menus, a date field and fields: the Mac's simpler layout). Only Strings and numbers cross to the core.
 struct RenewalBoardView: View {
     @Environment(CoreModel.self) private var model
@@ -97,10 +97,14 @@ private struct RenewalCardView: View {
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: MekaSpace.xxs) {
                         if let cost = card.cost { Text(cost).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary) }
-                        Text(card.badge).font(MekaType.micro)
-                            .foregroundStyle(card.warn ? palette.listInk(ListsGold.shared.BADGE_IS_GOLD) : palette.textSecondary)
-                            .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                            .background(Capsule().fill(card.warn && ListsGold.shared.BADGE_IS_GOLD ? palette.accent.opacity(0.16) : palette.surfaceRaised))
+                        // Found and fixing week 10, A11 (g13 8): open, the tiles say the date and the cancel-by day.
+                        if RenewalBoardRules.shared.badgeShown(c: card, open: expanded) {
+                            Text(card.badge).font(MekaType.micro)
+                                .foregroundStyle(card.warn ? palette.listInk(ListsGold.shared.BADGE_IS_GOLD) : palette.textSecondary)
+                                .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
+                                .background(Capsule().fill(card.warn && ListsGold.shared.BADGE_IS_GOLD ? palette.accent.opacity(0.16) : palette.surfaceRaised))
+                                .transition(.opacity)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

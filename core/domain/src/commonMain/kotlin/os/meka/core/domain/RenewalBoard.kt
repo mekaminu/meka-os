@@ -3,7 +3,8 @@ package os.meka.core.domain
 /*
  * Renewals keep their email, slice 2 (Meka 2026-10-28, mockup "Renewals" approved 22:20): the Renewals list as cards.
  * Three tiles (next 30 days · to cancel · a year), the tabs Coming up · All · Done, and each renewal a card with a date
- * tile, its cost and a "cancel in N days" badge. An open card shows Renews · Cancel by · Repeats tiles, the From the
+ * tile, its cost and a "cancel in N days" badge. An open card shows Renews (how far off) · Cancel by · Repeats tiles
+ * (and no badge), the From the
  * email box and Renewed · Cancelled it · Edit; Edit is a sheet of rows (Renews, Repeats, Remind me, Cancel by, Kind,
  * Cost, Pay link), each opening its own choices. The disclaimer is said once, at the foot of the list.
  * Pure: both apps draw exactly these words.
@@ -203,7 +204,7 @@ object RenewalBoardRules {
         }
         val cost = i.costPence?.let { costShort(it, i.repeats) }
         val tiles = listOf(
-            RenewalTile(dueWord(i), RenewalRules.dayWord(i.dueDay, today).replaceFirstChar { it.uppercase() }, warn = !closed && i.dueDay < today),
+            RenewalTile(dueWord(i), howFar(i.dueDay, today), warn = !closed && i.dueDay < today),
             RenewalTile(MailSourceRules.CANCEL_BY, i.cancelByDay?.let { RenewalRules.dayWord(it, today).replaceFirstChar { c -> c.uppercase() } } ?: "—",
                 warn = !closed && i.state == RenewalState.CANCEL_BY),
             RenewalTile("Repeats", repeatShort(i.repeats, i.repeatLabel)),
@@ -211,6 +212,29 @@ object RenewalBoardRules {
         val spoken = listOfNotNull(i.title, sub, cost, badge).joinToString(", ")
         return RenewalCard(i.id, i.title, MONTHS[d.month - 1], d.day.toString().padStart(2, '0'), sub, cost, badge, warn, tiles, closed, spoken, i)
     }
+
+    /**
+     * Found and fixing week 10, A11 (g13 8): an open card said its date three ways, the OCT 24 tile, "RENEWS Sat 24 Oct"
+     * and "cancel in 2 days" beside "CANCEL BY Fri 23 Oct". The date tile keeps the day; the first tile says how far
+     * off it is ("In 3 days"), and the badge folds away while the card is open, since its Cancel by (or Renews) tile
+     * says the same. A closed card's badge ("cancelled Thu 29 Oct") is said nowhere else, so it stays.
+     */
+    const val DATE_SAID_ONCE = true
+
+    /** The open card's first tile: "Today", "Tomorrow", "In 3 days", "Yesterday", "3 days ago". */
+    fun howFar(day: Long, today: Long): String {
+        val n = day - today
+        return when {
+            n == 0L -> "Today"
+            n == 1L -> "Tomorrow"
+            n > 1L -> "In ${days(n)}"
+            n == -1L -> "Yesterday"
+            else -> "${days(-n)} ago"
+        }
+    }
+
+    /** Whether the card shows its badge: not while a live card is open (its tiles say it). */
+    fun badgeShown(c: RenewalCard, open: Boolean): Boolean = !open || c.closed
 
     /** "Renews", "Due", "Expires", "Ends" (the open card's first tile). */
     fun dueWord(i: RenewalItem): String = RenewalRules.verb(i.kind).replaceFirstChar { it.uppercase() }

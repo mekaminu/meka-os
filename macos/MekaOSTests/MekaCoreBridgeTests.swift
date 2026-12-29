@@ -212,6 +212,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(r.attention.first?.id, id)
         XCTAssertEqual(r.attention.first?.repeats, monthly)
         XCTAssertEqual(core.listsView.value.dueLine, "1 renewal due")
+        // Week 10, A11 (g13 8): an open card says its date once; the first tile is how far off, the badge folds away.
+        XCTAssertTrue(RenewalBoardRules.shared.DATE_SAID_ONCE)
+        XCTAssertEqual(RenewalBoardRules.shared.howFar(day: 10, today: 7), "In 3 days")
+        XCTAssertEqual(RenewalBoardRules.shared.howFar(day: 7, today: 7), "Today")
         try await core.renewalDone(id: id)
         XCTAssertNil(core.listsView.value.dueLine)
     }

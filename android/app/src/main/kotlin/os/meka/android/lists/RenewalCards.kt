@@ -86,7 +86,7 @@ import androidx.compose.animation.Crossfade
  * Renewals keep their email, slice 2 (Meka 2026-10-28, the "Renewals" mockup approved 22:20): the Renewals list as
  * cards. Three tiles, the tabs Coming up · All · Done (the lit pill cross-fades), and a card per renewal: date tile,
  * name, kind, cost and a "cancel in N days" badge. A tap unfolds it in place (the list's row motion; reduced motion:
- * a cross-fade) into Renews · Cancel by · Repeats tiles, the From the email box and Renewed · Cancelled it · Edit.
+ * a cross-fade) into Renews (how far off) · Cancel by · Repeats tiles (its badge folding away), the From the email box and Renewed · Cancelled it · Edit.
  * Edit rises a sheet of rows, each opening its own choices. The disclaimer is said once, at the foot.
  */
 
@@ -178,6 +178,8 @@ private fun RenewalCardView(
                     )
                 }
             }
+            // Found and fixing week 10, A11 (g13 8): open, the tiles say the date and the cancel-by day; the badge folds away.
+            val badgeShown = RenewalBoardRules.badgeShown(c, open)
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -193,11 +195,11 @@ private fun RenewalCardView(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     Text(c.title, style = titleStyle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(c.sub, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (badgeUnder) Badge(c.badge, c.warn)
+                    if (badgeUnder) AnimatedVisibility(badgeShown, enter = unfold(), exit = fold()) { Badge(c.badge, c.warn) }
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                     c.cost?.let { Text(it, style = MekaType.metaStrong, color = Meka.colors.textPrimary, maxLines = 1) }
-                    if (!badgeUnder) Badge(c.badge, c.warn)
+                    if (!badgeUnder) AnimatedVisibility(badgeShown, enter = unfold(), exit = fold()) { Badge(c.badge, c.warn) }
                 }
             }
         }

@@ -454,6 +454,12 @@ class ListsScreensTest {
         tap(name, "Car insurance", insurance)
         until { compose.onAllNodes(edit).fetchSemanticsNodes().isNotEmpty() }
         if (compose.onAllNodes(edit).fetchSemanticsNodes().isEmpty()) fail("$name: a tap didn't open Car insurance")
+        // Week 10, A11 (g13 8): open, the card says its date once: the OCT tile's day, "In 3 days" under Renews and the
+        // cancel-by day, with no "cancel in 2 days" badge beside them.
+        val badge = hasText("cancel in 2 days")
+        until { compose.onAllNodes(badge, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+        if (compose.onAllNodes(badge, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) fail("$name: the open card still says cancel in 2 days beside Cancel by")
+        if (compose.onAllNodes(hasText("In 3 days"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) fail("$name: the open card's Renews tile doesn't say In 3 days")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("lists", "cover-dark-renewal-open"))
         if (marked(true).isNotEmpty()) fail("$name: ${marked(true).size} gold things on an opened renewal beside + Add")
         assertTouchTargets(name)
