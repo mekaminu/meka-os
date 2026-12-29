@@ -40,11 +40,24 @@ object NotificationsPageRules {
     const val OFF_IS_RED = false
 
     /**
+     * Found and fixing, week 10, A11 (g16 6: "blocked" still said three ways in one card): while the system blocks
+     * Navilife, the Fold's Alerts card was a "Not allowed yet ›" row, the line saying why and Allow notifications, the
+     * row and the button both reading as the way to allow. The card is now the line and Allow alone; the Alerts row
+     * (Everything · Digests only · Off, which can't matter until notifications are allowed) comes back once they are.
+     * A phone set to Off keeps its row, the only way back from Off. The Mac's menu never said "Not allowed yet".
+     */
+    fun alertsRowShown(allowed: Boolean, deviceOff: Boolean): Boolean = allowed || deviceOff
+
+    /** "Blocked" is said once in the card: by its line; Allow is the fix, and no row says it again. */
+    const val BLOCKED_SAID_ONCE = true
+
+    /**
      * The Alerts card's line while nothing can reach this device, else null: blocked by the system first (Allow /
-     * Turn on is the fix), else this device set to Off in its own row. It says only what the row and button don't.
+     * Turn on is the fix), else this device set to Off in its own row. It says only what the row and button don't;
+     * with no row over it while blocked ([alertsRowShown]) it names notifications itself.
      */
     fun offCardLine(allowed: Boolean, deviceOff: Boolean, mac: Boolean): String? = when {
-        !allowed -> if (mac) "System Settings blocks them, so nothing reaches this Mac." else "Android's settings block them, so nothing reaches this phone."
+        !allowed -> if (mac) "System Settings blocks notifications, so nothing reaches this Mac." else "Android's settings block notifications, so nothing reaches this phone."
         deviceOff -> if (mac) "Navilife posts nothing on this Mac." else "Navilife posts nothing on this phone."
         else -> null
     }

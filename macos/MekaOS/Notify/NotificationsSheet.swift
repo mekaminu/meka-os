@@ -94,6 +94,9 @@ struct NotificationsSheet: View {
             .staggeredAppear(0)
 
             section("THIS MAC", 1)
+            // Week 10, A11 (g16 6): while macOS blocks Navilife the card under this label says so once, over Turn on;
+            // the menu (which can't matter until notifications are allowed) comes back once they are, or stays for Off.
+            if page.alertsRowShown(allowed: model.notificationsAllowed, deviceOff: model.macAlerts == .off) {
             Picker("This Mac", selection: Binding(get: { model.macAlerts }, set: { model.setMacAlerts($0) })) {
                 ForEach(Self.devices, id: \.self) { d in Text(NotifyRules.shared.deviceLabel(d: d)).tag(d) }
             }
@@ -101,6 +104,8 @@ struct NotificationsSheet: View {
             // sheet, not a row of three segments.
             .pickerStyle(.menu).fixedSize()
             .staggeredAppear(1)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            }
             // Notifications never seen, the Mac's half: say plainly when nothing can reach this Mac. Week 9, A11 (g14 3;
             // `NotificationsPageRules.OFF_IN_CARD`, as the Fold's): why is one raised card under This Mac's menu, its
             // line in the card's ink over Turn on, not a loose red sentence under the title.

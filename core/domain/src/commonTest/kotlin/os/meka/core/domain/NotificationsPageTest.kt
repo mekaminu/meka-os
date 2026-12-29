@@ -64,9 +64,9 @@ class NotificationsPageTest {
     fun whyNothingArrivesIsTheAlertsCardsLine() {
         assertTrue(NotificationsPageRules.OFF_IN_CARD)
         assertFalse(NotificationsPageRules.OFF_IS_RED)
-        assertEquals("Android's settings block them, so nothing reaches this phone.", NotificationsPageRules.offCardLine(false, false, mac = false))
-        assertEquals("Android's settings block them, so nothing reaches this phone.", NotificationsPageRules.offCardLine(false, true, mac = false))
-        assertEquals("System Settings blocks them, so nothing reaches this Mac.", NotificationsPageRules.offCardLine(false, false, mac = true))
+        assertEquals("Android's settings block notifications, so nothing reaches this phone.", NotificationsPageRules.offCardLine(false, false, mac = false))
+        assertEquals("Android's settings block notifications, so nothing reaches this phone.", NotificationsPageRules.offCardLine(false, true, mac = false))
+        assertEquals("System Settings blocks notifications, so nothing reaches this Mac.", NotificationsPageRules.offCardLine(false, false, mac = true))
         assertEquals("Navilife posts nothing on this phone.", NotificationsPageRules.offCardLine(true, true, mac = false))
         assertEquals("Navilife posts nothing on this Mac.", NotificationsPageRules.offCardLine(true, true, mac = true))
         assertNull(NotificationsPageRules.offCardLine(true, false, mac = false))
@@ -76,6 +76,22 @@ class NotificationsPageTest {
             assertFalse(NotifyRules.NOT_ALLOWED in line, line)
             assertFalse("Allow" in line, line)
             assertFalse("Off" in line, line)
+        }
+    }
+
+    /** Week 10, A11 (g16 6): while the system blocks Navilife the card is its line and Allow; no "Not allowed yet ›" row. */
+    @Test
+    fun blockedIsSaidOnceInTheAlertsCard() {
+        assertTrue(NotificationsPageRules.BLOCKED_SAID_ONCE)
+        assertFalse(NotificationsPageRules.alertsRowShown(allowed = false, deviceOff = false))
+        assertTrue(NotificationsPageRules.alertsRowShown(allowed = false, deviceOff = true)) // Off's only way back
+        assertTrue(NotificationsPageRules.alertsRowShown(allowed = true, deviceOff = false))
+        assertTrue(NotificationsPageRules.alertsRowShown(allowed = true, deviceOff = true))
+        // With no row over it, the line says what is blocked, and says it once.
+        listOf(true, false).forEach { mac ->
+            val line = NotificationsPageRules.offCardLine(allowed = false, deviceOff = false, mac = mac)!!
+            assertTrue("notifications" in line, line)
+            assertEquals(1, Regex("block").findAll(line).count(), line)
         }
     }
 

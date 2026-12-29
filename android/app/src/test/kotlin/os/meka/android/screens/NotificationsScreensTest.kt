@@ -202,7 +202,10 @@ class NotificationsScreensTest {
         // Week 8, A15 ("three versions of the same rule"): the rule is said once, behind the ⓘ.
         listOf(p.explainLine, NotificationsPageRules.DIGEST_IS, NotificationsPageRules.kinds(s.digestsOn), HELP_WORDS)
             .forEach { if (onScreen(it)) fail("$name: \"$it\" is open on the page; it belongs behind the ⓘ") }
-        ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(if (allowed) "Send a test" else "Allow notifications"))
+        // Week 10, A11 (g16 6): blocked, the Alerts card is its line and Allow with no row; allowed, the row's card.
+        val alertsCardTag = if (allowed) NOTIFY_CHOICE_UNDER_TAG else os.meka.android.notify.NOTIFY_BLOCKED_CARD_TAG
+        ScreenShots.assertInCard(compose, name, alertsCardTag, listOf(if (allowed) "Send a test" else "Allow notifications"))
+        if (!allowed && onScreen(NotifyRules.NOT_ALLOWED)) fail("$name: \"${NotifyRules.NOT_ALLOWED}\" says blocked again over the card's line and Allow")
         assertGold(name, allowed)
         // Walk-through week 6, A17 (g5b 5): the quiet hours are said once, by their row: not under the title (only while
         // they hold, "Quiet until …"), not by a heading over the row, not by open From / Until steppers under it.
@@ -219,7 +222,7 @@ class NotificationsScreensTest {
         NotificationsPageRules.offCardLine(canPost, false, mac = false)?.let {
             if (!onScreen(it)) fail("$name: notifications are off for Navilife (Health says nothing can reach you) but the page doesn't say so")
             // Week 9, A11 (g14 3): said once, as the Alerts card's line between its row and Allow, not loose in red.
-            ScreenShots.assertInCard(compose, name, NOTIFY_CHOICE_UNDER_TAG, listOf(it))
+            ScreenShots.assertInCard(compose, name, alertsCardTag, listOf(it))
             assertOffLineAboveAllow(name)
         }
         listOf(NotifyRules.phoneOffLine(false, false), NotifyRules.phoneOffLine(true, true)).forEach {
@@ -248,12 +251,13 @@ class NotificationsScreensTest {
         if (radios.isNotEmpty()) fail("$name: ${radios.size} open choice chips on the page; they belong in a sheet")
         val rows = compose.onAllNodesWithTag(NOTIFY_CHOICE_ROW_TAG).fetchSemanticsNodes()
         // Quiet hours and the two digests too: no switch rows left on the page.
-        if (rows.size != 4 + NoticeSource.ADJUSTABLE.size) fail("$name: ${rows.size} choice rows, not This phone, quiet hours, two digests and ${NoticeSource.ADJUSTABLE.size} kinds")
+        val alertsRows = if (NotificationsPageRules.alertsRowShown(canPost, false)) 1 else 0
+        if (rows.size != alertsRows + 3 + NoticeSource.ADJUSTABLE.size) fail("$name: ${rows.size} choice rows, not ${if (alertsRows == 1) "This phone, " else ""}quiet hours, two digests and ${NoticeSource.ADJUSTABLE.size} kinds")
         val switches = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).fetchSemanticsNodes()
         if (switches.isNotEmpty()) fail("$name: ${switches.size} open switches on the page; they belong in a sheet")
         val onOff = listOf(NotifyQuietChoiceRules.quietRow(s.quiet.enabled, s.quiet.summary)) +
             listOf(NotificationSettings.MIDDAY, NotificationSettings.EVENING).map { NotifyQuietChoiceRules.digestRow(it, s.hasDigest(it)) }
-        (listOf(NotifyRules.deviceRow(DeviceAlerts.ALL, allowed = canPost)) + onOff + NoticeSource.ADJUSTABLE.map { NotifyRules.tierRow(s, it) }).forEach { r ->
+        (listOfNotNull(NotifyRules.deviceRow(DeviceAlerts.ALL, allowed = canPost).takeIf { alertsRows == 1 }) + onOff + NoticeSource.ADJUSTABLE.map { NotifyRules.tierRow(s, it) }).forEach { r ->
             if (compose.onAllNodes(hasContentDescription(r.spoken) and hasClickAction()).fetchSemanticsNodes().isEmpty())
                 fail("$name: no row reading \"${r.title} · ${r.value}\"")
         }
@@ -297,7 +301,9 @@ class NotificationsScreensTest {
         val d = compose.density.density
         val alerts = NotifyRules.deviceRow(DeviceAlerts.ALL, allowed = allowed)
         val quiet = NotifyQuietChoiceRules.quietRow(s.quiet.enabled, s.quiet.summary)
-        val card = compose.onAllNodes(hasContentDescription(alerts.spoken) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
+        val cardTag = if (allowed) NOTIFY_CHOICE_UNDER_TAG else os.meka.android.notify.NOTIFY_BLOCKED_CARD_TAG
+        val card = (if (allowed) compose.onAllNodes(hasContentDescription(alerts.spoken) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
+            else compose.onAllNodesWithTag(cardTag).fetchSemanticsNodes().firstOrNull())
             ?: fail("$name: no Alerts card")
         val quietCard = compose.onAllNodes(hasContentDescription(quiet.spoken) and hasClickAction()).fetchSemanticsNodes().firstOrNull()
             ?: fail("$name: no quiet hours card")
@@ -305,7 +311,7 @@ class NotificationsScreensTest {
             ?: fail("$name: no \"${NotificationsPageRules.TIMING_LABEL.uppercase()}\" label over quiet hours")
         if (label.boundsInRoot.top < card.boundsInRoot.bottom || label.boundsInRoot.bottom > quietCard.boundsInRoot.top)
             fail("$name: the section label isn't in the gap between the Alerts card and quiet hours' card")
-        val pills = compose.onAllNodes(hasTestTag("touch-pill") and hasAnyAncestor(hasTestTag(NOTIFY_CHOICE_UNDER_TAG)), useUnmergedTree = true)
+        val pills = compose.onAllNodes(hasTestTag("touch-pill") and hasAnyAncestor(hasTestTag(cardTag)), useUnmergedTree = true)
             .fetchSemanticsNodes()
         val last = pills.maxByOrNull { it.boundsInRoot.bottom } ?: return
         if (os.meka.android.notify.NotifyTester.run.value != null) return // what a test came to ends the card on a line
@@ -468,5 +474,5 @@ class NotificationsScreensTest {
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerEmpty() { pane("inner-dark-empty", Fill.EMPTY) }
     @Test @Config(qualifiers = ScreenShots.INNER) fun innerMany() { pane("inner-dark-many", Fill.MANY) }
     @Test @Config(qualifiers = ScreenShots.COVER) fun help() { helpByHand() }
-    @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.EMPTY)) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun byHand() { byHand(pane("cover-dark-by-hand", Fill.EMPTY, allowed = true)) }
 }

@@ -12,7 +12,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +55,8 @@ import os.meka.android.ask.litGold
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaSpace
+import os.meka.android.designsystem.MekaRadius
+import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.TouchPill
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.MekaType
@@ -200,11 +205,24 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
         // Week 9, A10 (g14 4): ending on a pill, the card keeps its side padding under it (the pill's 48 dp tap already
         // holds 8 dp of its room); what a test came to ends on a line, which keeps the lines' own 4 dp.
         val linesLast = (canTest && testView != null) || (!canAllow && !canTest && offLine != null)
-        NotifyChoiceRowView(
-            NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1)),
-            under = under.takeIf { canAllow || canTest || offLine != null },
-            underBottom = if (linesLast) MekaSpace.xxs else PILL_LAST_BOTTOM,
-        ) { sheetFor = DEVICE_SHEET }
+        // Week 10, A11 (g16 6): while Android blocks Navilife, "blocked" was the row's "Not allowed yet ›", the line and
+        // Allow; the card is now the line and Allow alone, and the Alerts row comes back once notifications are allowed.
+        if (NotificationsPageRules.alertsRowShown(allowed, device == DeviceAlerts.OFF)) {
+            NotifyChoiceRowView(
+                NotifyRules.deviceRow(device, allowed = allowed), Modifier.appear(rememberAppearance(1)),
+                under = under.takeIf { canAllow || canTest || offLine != null },
+                underBottom = if (linesLast) MekaSpace.xxs else PILL_LAST_BOTTOM,
+            ) { sheetFor = DEVICE_SHEET }
+        } else {
+            val shape = RoundedCornerShape(MekaRadius.m)
+            Column(
+                Modifier.appear(rememberAppearance(1)).fillMaxWidth().clip(shape).lightCardEdge(shape)
+                    .background(Meka.colors.surface)
+                    .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = PILL_LAST_BOTTOM)
+                    .testTag(NOTIFY_BLOCKED_CARD_TAG),
+                verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
+            ) { under() }
+        }
 
         Spacer(Modifier.height(MekaSpace.m))
         // Week 9, A10 (g14 4): quiet hours share the digests' section, so no unlabelled band sits on either side of them.
@@ -277,6 +295,9 @@ private const val DEVICE_TITLE = "This phone"
 
 /** Why nothing reaches this phone, inside the Alerts card (week 9, A11, g14 3), for the screen tests. */
 const val NOTIFY_OFF_LINE_TAG = "notify-off-line"
+
+/** The Alerts card while Android blocks Navilife: its line and Allow, no row (week 10, A11). */
+const val NOTIFY_BLOCKED_CARD_TAG = "notify-blocked-card"
 
 /** The Alerts card's padding under a last pill: [NotificationsPageRules.CARD_PAD_DP] less the card's 8 dp and the pill's own 8 dp of tap. */
 private val PILL_LAST_BOTTOM = (NotificationsPageRules.CARD_PAD_DP.dp - MekaSpace.xs - (MekaSpace.touch - os.meka.core.domain.DonePillSpec.HEIGHT_DP.dp) / 2)
