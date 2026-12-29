@@ -37,7 +37,8 @@ import os.meka.core.domain.FeedDay
  * Week board item (5) part 4: **To a day…** under a school date (School) or a birthday (Gifts). The tap (tick haptic)
  * unfolds "Which day?" and the chips from today up to the date (expand spring; reduced motion: cross-fade); a chip's
  * tap (medium haptic) folds them away and makes the task on that day of the Board. What it did cross-fades in under
- * the row with Undo.
+ * the row with Undo. [gold] false draws To a day… and its Undo in the strong ink, when the sheet's one gold is another
+ * action (week 10, A9: School's cover answer).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,15 +49,16 @@ internal fun DateToDay(
     said: String?,
     onToDay: (Long) -> Unit,
     onUndo: (() -> Unit)?,
+    gold: Boolean = true,
 ) {
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
     var choosing by rememberSaveable(key) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
         Text(
-            BoardFeedRules.TO_DAY, style = MekaType.itemMeta, color = Meka.colors.accent,
+            BoardFeedRules.TO_DAY, style = MekaType.itemMeta, color = if (gold) Meka.colors.accent else Meka.colors.textPrimary,
             modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); choosing = !choosing }
-                .minTouch().semantics { contentDescription = BoardFeedRules.dateSpoken(title) },
+                .minTouch().semantics { contentDescription = BoardFeedRules.dateSpoken(title); litGold = gold },
         )
         AnimatedVisibility(choosing, enter = unfold(), exit = fold()) {
             Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
@@ -73,7 +75,7 @@ internal fun DateToDay(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     Text(line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
                     if (onUndo != null) {
-                        UndoPill { haptics.tick(); onUndo() }
+                        UndoPill(ink = if (gold) Meka.colors.accent else Meka.colors.textPrimary) { haptics.tick(); onUndo() }
                     }
                 }
             }

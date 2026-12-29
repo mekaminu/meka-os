@@ -140,7 +140,10 @@ struct SchoolSheet: View {
             }
             HStack {
                 Spacer()
+                // Week 10, A9 (g21 5): Done in the strong ink, not a filled default button beside the sheet's one gold.
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.captionStrong)
+                    .foregroundStyle(ink(SchoolPageGold.shared.SHEET_CLOSE_IS_GOLD))
             }
         }
         .padding(MekaSpace.l)
@@ -194,7 +197,10 @@ struct SchoolSheet: View {
                 }
                 // Week board item (5) part 4: getting ready for a school date as a task on a day of the Board.
                 if let date = row.day?.int64Value {
-                    DateToDayView(kind: .school, id: id, title: title, date: date, palette: palette)
+                    // Week 10, A9 (g21 5): gold only while no cover question is asked (then I'll work from home is).
+                    let asks = rules.cover(view: v, key: key) != nil
+                    DateToDayView(kind: .school, id: id, title: title, date: date, palette: palette,
+                                  gold: SchoolPageGold.shared.toDayGold(asksCover: asks))
                 }
                 Button("Remove") {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open = nil }
@@ -406,6 +412,8 @@ struct DateToDayView: View {
     let title: String
     let date: Int64
     let palette: MekaPalette
+    /// Week 10, A9: false draws To a day… and its Undo in the strong ink, when the sheet's one gold is another action.
+    var gold: Bool = true
     @State private var choosing = false
     @State private var said: String?
     @State private var undoable = false
@@ -413,7 +421,7 @@ struct DateToDayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Button(BoardFeedRules.shared.TO_DAY) { MekaHaptics.tick(); choosing.toggle() }
-                .buttonStyle(MekaPressStyle()).foregroundStyle(palette.accent).font(MekaType.itemMeta)
+                .buttonStyle(MekaPressStyle()).foregroundStyle(gold ? palette.accent : palette.textPrimary).font(MekaType.itemMeta)
                 .accessibilityLabel(BoardFeedRules.shared.dateSpoken(title: title))
             if choosing {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
@@ -447,7 +455,7 @@ struct DateToDayView: View {
                             said = nil
                             Task { await model.undoDateToDay() }
                         }
-                        .mekaSlimPill(palette.accent, fill: palette.surfaceRaised)
+                        .mekaSlimPill(gold ? palette.accent : palette.textPrimary, fill: palette.surfaceRaised)
                     }
                 }
                 .transition(.opacity)

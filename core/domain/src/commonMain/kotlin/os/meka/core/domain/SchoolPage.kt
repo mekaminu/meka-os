@@ -286,6 +286,24 @@ object SchoolPageGold {
     fun councilGold(card: SchoolTermCard): Int =
         card.choices.indices.count { fillInGold(card, it) } + (if (refreshActionGold(card)) 1 else 0) + (if (UNDO_IS_GOLD) 1 else 0)
 
+    /*
+     * Found and fixing, week 10, A9 (walk-through 2026-12-27, g21 5): a school date's sheet drew the bare "To a day…" in
+     * gold and ended on a gold Close (the Mac's Done a filled default button) over the page's dimmed gold + Add. The sheet's
+     * Close is the strong ink, as every page's; To a day… is the sheet's one gold only while no cover question is asked
+     * (then I'll work from home is), and its Undo the strong ink as every School Undo.
+     */
+
+    /** Close (Done on the Mac) on a row's sheet: the strong ink, as every page's Close. */
+    const val SHEET_CLOSE_IS_GOLD = false
+
+    /** Whether a school date's To a day… is gold: only when the sheet asks no cover question, so it is the one action. */
+    fun toDayGold(asksCover: Boolean): Boolean = !asksCover
+
+    /** How many gold things a row's sheet draws: at most one (I'll work from home, else To a day… on a dated row). */
+    fun rowSheetGold(asksCover: Boolean, dated: Boolean): Int =
+        (if (asksCover && HOME_IS_GOLD) 1 else 0) + (if (dated && toDayGold(asksCover)) 1 else 0) +
+            goldBesideHome() + (if (SHEET_CLOSE_IS_GOLD) 1 else 0)
+
     /** How many gold things a day off's sheet draws besides [HOME_IS_GOLD]. */
     fun goldBesideHome(): Int = listOf(NOTE_IS_GOLD, QUESTION_IS_GOLD, UNDO_IS_GOLD, NOT_READ_IS_GOLD).count { it }
 }

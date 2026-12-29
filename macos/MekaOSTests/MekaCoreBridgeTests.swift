@@ -6335,6 +6335,11 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(SchoolPageGold.shared.fillInGold(card: card, index: 0))
         XCTAssertFalse(SchoolPageGold.shared.fillInGold(card: card, index: 1))
         XCTAssertEqual(SchoolPageGold.shared.councilGold(card: card), 1)
+        // Week 10, A9 (g21 5): a date's sheet: Done in the strong ink, To a day… gold only with no cover question.
+        XCTAssertFalse(SchoolPageGold.shared.SHEET_CLOSE_IS_GOLD)
+        XCTAssertTrue(SchoolPageGold.shared.toDayGold(asksCover: false))
+        XCTAssertFalse(SchoolPageGold.shared.toDayGold(asksCover: true))
+        XCTAssertEqual(SchoolPageGold.shared.rowSheetGold(asksCover: true, dated: true), 1)
     }
 
     /// Tidied mail, slice 3: the row's swipes (the Mac's context menu) and Not junk on a junk email come through the bridge.

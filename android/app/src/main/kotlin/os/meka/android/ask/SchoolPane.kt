@@ -208,7 +208,8 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
         // A row's sheet: its part, day and who, notes, the cover question's taps, To a day… and Remove.
         val openKey = rowKey
         val row = openKey?.let { SchoolPageRules.row(v, it) }
-        LifeSheet(openKey != null, row?.title ?: SchoolPageRules.TITLE, SCHOOL_ROW_SHEET_TAG, onClose = { rowKey = null }) {
+        // Week 10, A9 (g21 5): the sheet's Close is the strong ink ([SchoolPageGold.SHEET_CLOSE_IS_GOLD]).
+        LifeSheet(openKey != null, row?.title ?: SchoolPageRules.TITLE, SCHOOL_ROW_SHEET_TAG, closeIsGold = SchoolPageGold.SHEET_CLOSE_IS_GOLD, onClose = { rowKey = null }) {
             if (row == null) {
                 if (openKey != null) Text(SchoolPageRules.GONE, style = MekaType.caption, color = Meka.colors.textSecondary)
             } else {
@@ -266,6 +267,8 @@ fun SchoolPane(core: MekaCore, onClose: () -> Unit) {
                     onUndo = if (toDay?.let { it.first == row.id && it.third } == true) {
                         { scope.launch { runCatching { core.undoDateToDay() }; toDay = null }; Unit }
                     } else null,
+                    // Week 10, A9 (g21 5): gold only while no cover question is asked (then I'll work from home is).
+                    gold = SchoolPageGold.toDayGold(asksCover = cover != null),
                 )
                 RemovePill("Remove ${row.title}") {
                     haptics.tick()

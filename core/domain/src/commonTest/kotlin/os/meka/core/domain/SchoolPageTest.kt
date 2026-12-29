@@ -250,4 +250,16 @@ class SchoolPageTest {
         assertTrue(SchoolPageGold.refreshActionGold(fresh))
         assertEquals(0, SchoolPageGold.councilGold(fresh.copy(refresh = null)))
     }
+
+    @Test
+    fun aSchoolDatesSheetKeepsOneGold() {
+        // Week 10, A9 (g21 5): To a day… and Close were both gold on a date's sheet.
+        assertFalse(SchoolPageGold.SHEET_CLOSE_IS_GOLD)
+        assertTrue(SchoolPageGold.toDayGold(asksCover = false))
+        assertFalse(SchoolPageGold.toDayGold(asksCover = true))
+        assertEquals(1, SchoolPageGold.rowSheetGold(asksCover = false, dated = true))
+        assertEquals(1, SchoolPageGold.rowSheetGold(asksCover = true, dated = true))
+        assertEquals(1, SchoolPageGold.rowSheetGold(asksCover = true, dated = false))
+        assertEquals(0, SchoolPageGold.rowSheetGold(asksCover = false, dated = false))
+    }
 }

@@ -62,6 +62,7 @@ import os.meka.core.domain.KidSize
 import os.meka.core.domain.KidsGold
 import os.meka.core.domain.KidsPageRules
 import os.meka.core.domain.KidsRules
+import os.meka.core.domain.SchoolPageGold
 import os.meka.core.domain.SchoolPageRules
 import os.meka.core.domain.SchoolRules
 import os.meka.core.facade.MekaCore
@@ -913,6 +914,14 @@ class AdminPlacesScreensTest {
         val chip = hasContentDescription("${day.spoken}: ${row.title}")
         tap(p, name, row.title, hasText(row.title) and !sheet)
         until { shows(hasContentDescription(BoardFeedRules.dateSpoken(row.title))) }
+        // Week 10, A9 (g21 5): the date's sheet keeps one gold: its Close is the strong ink, and To a day… is gold only
+        // while no cover question is asked.
+        val lit = SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, true)
+        compose.onNode(hasText("Close") and sheet and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).assertExists()
+        val litInSheet = compose.onAllNodes(lit and sheet, useUnmergedTree = true).fetchSemanticsNodes().size
+        if (litInSheet > 1) fail("$name: ${row.title}'s sheet draws $litInSheet gold things, not one")
+        val asks = SchoolPageRules.cover(v(), "item:${row.id}") != null
+        compose.onNode(hasContentDescription(BoardFeedRules.dateSpoken(row.title)) and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, SchoolPageGold.toDayGold(asks)), useUnmergedTree = true).assertExists()
         tap(p, name, BoardFeedRules.TO_DAY, hasContentDescription(BoardFeedRules.dateSpoken(row.title)))
         until { shows(chip) }
         if (!shows(chip)) fail("$name: To a day… didn't unfold its day chips")
