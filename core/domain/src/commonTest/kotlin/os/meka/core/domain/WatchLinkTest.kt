@@ -40,13 +40,28 @@ class WatchLinkTest {
     }
 
     @Test
+    fun theCardSaysWhatAWatchDoesNotWhatTheRowsSay() {
+        // Walk-through week 10, A11 (g12 5): "Galaxy Watch is linked · …" sat over the "Galaxy Watch · Linked today" row.
+        assertTrue(WatchLinkRules.CARD_REPEATS_NO_ROW)
+        for (watches in listOf(
+            listOf(LinkedWatch("watch-a", "Galaxy Watch", at(sat, 9))),
+            listOf(LinkedWatch("watch-a", "Galaxy Watch", at(sat, 9)), LinkedWatch("watch-b", "Wrist two", at(sat - 2, 9))),
+        )) {
+            val v = WatchLinkRules.view(watches, now, cal)
+            assertTrue(v.rows.none { v.summary.contains(it.title) }, v.summary)
+            assertTrue(!v.summary.contains("linked", ignoreCase = true), v.summary)
+            assertTrue(v.summary.contains("Up next") && v.summary.contains("Done"), v.summary)
+        }
+    }
+
+    @Test
     fun theScreenSaysWhatIsLinkedNewestFirst() {
         val none = WatchLinkRules.view(emptyList(), now, cal)
         assertEquals("No watch linked yet", none.summary)
         assertTrue(none.rows.isEmpty())
 
         val one = WatchLinkRules.view(listOf(LinkedWatch("watch-a", "Galaxy Watch", at(sat, 9))), now, cal, problem = "x")
-        assertEquals("Galaxy Watch is linked · it shows Up next and takes Done", one.summary)
+        assertEquals("Your watch shows Up next and takes Done", one.summary)
         assertEquals(listOf(LinkedWatchRow("watch-a", "Galaxy Watch", "Linked today")), one.rows)
         assertEquals("x", one.problem)
 
@@ -54,7 +69,7 @@ class WatchLinkTest {
             listOf(LinkedWatch("watch-old", "Old watch", at(sat - 3, 9)), LinkedWatch("watch-new", "Galaxy Watch", at(sat - 1, 9))),
             now, cal,
         )
-        assertEquals("2 watches are linked", two.summary)
+        assertEquals("Your watches show Up next and take Done", two.summary)
         assertEquals(listOf("watch-new", "watch-old"), two.rows.map { it.id })
         assertEquals(listOf("Linked yesterday", "Linked Wed 7 Oct"), two.rows.map { it.line })
     }

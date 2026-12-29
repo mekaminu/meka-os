@@ -38,6 +38,12 @@ object WatchLinkRules {
     const val CODE_MINUTES = 10
     const val CODE_MS = CODE_MINUTES * 60_000L
 
+    const val NONE_LINKED = "No watch linked yet"
+    const val ONE_DOES = "Your watch shows Up next and takes Done"
+    const val MANY_DO = "Your watches show Up next and take Done"
+    /** The card never repeats a row: no watch's name and no "linked" once one is linked (week 10, A11). */
+    const val CARD_REPEATS_NO_ROW = true
+
     const val NOT_CONNECTED = "Connect this device to your server first."
     const val NO_KEY = "This device's key isn't registered with Navilife's server yet · try again in a minute"
     const val NO_ROUTE = "Navilife's server can't link watches yet · it arrives with the next deploy"
@@ -71,10 +77,13 @@ object WatchLinkRules {
 
     fun view(watches: List<LinkedWatch>, nowMs: Long, cal: LocalCalendar, problem: String? = null): WatchLinkView {
         val newest = watches.sortedWith(compareByDescending<LinkedWatch> { it.linkedAtMs }.thenBy { it.id })
+        // Walk-through week 10, A11 (g12 5): the rows say which watch is linked and since when, so the card says only
+        // what a linked watch does, the same with one watch or several (it read "Galaxy Watch is linked · …" over the
+        // "Galaxy Watch · Linked today" row, and "2 watches are linked" dropped what they do).
         val summary = when (newest.size) {
-            0 -> "No watch linked yet"
-            1 -> "${newest[0].name} is linked · it shows Up next and takes Done"
-            else -> "${newest.size} watches are linked"
+            0 -> NONE_LINKED
+            1 -> ONE_DOES
+            else -> MANY_DO
         }
         return WatchLinkView(
             summary = summary,

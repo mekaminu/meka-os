@@ -80,7 +80,7 @@ class LoneWordGlueTest {
         val one = WatchLinkRules.view(
             listOf(LinkedWatch("watch0123456789abcdef", "Galaxy Watch", 0L)), 0L, LocalCalendar.UTC,
         ).summary
-        assertEquals("Galaxy Watch is linked · it shows Up next and takes Done", one)
+        assertEquals("Your watch shows Up next and takes Done", one)
         val kept = LoneWordGlue.kept(one)
         assertTrue(kept.contains("Up${nb}next"), kept)
         assertEquals(one, DateGlue.plain(kept))

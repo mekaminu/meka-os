@@ -4992,6 +4992,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Week 6, A17: where the code comes from is the link row's line, said once.
         XCTAssertEqual(rules.linkRow(linked: 1, problem: nil).line, rules.LINK_LINE)
         XCTAssertTrue(rules.LINK_LINE.contains("8-digit code"))
+        // Week 10, A11 (g12 5): the card says what a linked watch does, not the rows again.
+        XCTAssertTrue(rules.CARD_REPEATS_NO_ROW)
+        XCTAssertEqual(rules.ONE_DOES, "Your watch shows Up next and takes Done")
+        XCTAssertFalse(rules.MANY_DO.lowercased().contains("linked"))
     }
 
     func testKeepCallersRecordingsReachesSwift() {

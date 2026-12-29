@@ -81,7 +81,7 @@ class WatchLinkFacadeTest {
         assertEquals(listOf("12345678"), server.codes)
         val linked = c.watchLinkView.value!!
         assertNull(linked.problem)
-        assertEquals("Galaxy Watch is linked · it shows Up next and takes Done", linked.summary)
+        assertEquals("Your watch shows Up next and takes Done", linked.summary)
         assertEquals("Linked today", linked.rows.single().line)
         val activity = c.activityView.value.days.flatMap { it.rows }.filter { it.kind == ActivityKind.DEVICE }.map { it.summary }
         assertEquals(listOf("Linked Galaxy Watch"), activity)

@@ -184,6 +184,14 @@ class WatchHealthScreensTest {
             val said = ScreenShots.texts(compose).count { os.meka.core.domain.DateGlue.plain(it).contains("8-digit code") }
             if (said != 1) fail("$name: where the code comes from is said $said times on the page")
         }
+        // Walk-through week 10, A11 (g12 5): the card says what a linked watch does, never a row again (its name or
+        // "linked"), and the same with one watch or two.
+        if (v.rows.isNotEmpty()) {
+            val card = os.meka.core.domain.DateGlue.plain(LoneWordGlue.kept(v.summary))
+            if (v.rows.any { card.contains(it.title) } || card.contains("linked", ignoreCase = true)) fail("$name: the card repeats a row: \"$card\"")
+            val expected = if (v.rows.size == 1) WatchLinkRules.ONE_DOES else WatchLinkRules.MANY_DO
+            if (v.summary != expected) fail("$name: the card says \"${v.summary}\"")
+        }
         assertUnlinkTaps(name, v.rows.size)
         // Walk-through 2026-12-01 A21: every tap on the Watch page is a whole 48 dp target.
         ScreenShots.assertWholeTargets(compose, name, everyTap = true)
