@@ -820,6 +820,10 @@ final class MekaCoreBridgeTests: XCTestCase {
     func testTeamSimplerReachesSwift() {
         XCTAssertEqual(TeamSimplerRules.shared.WAITING, "Waiting on you")
         XCTAssertEqual(TeamSimplerRules.shared.subtitle(waiting: 0, on: 5), "All clear · 5 helpers on")
+        // Week 10, A11 (g19 4): with something waiting the head is only the helpers on, and the box has no count.
+        XCTAssertEqual(TeamSimplerRules.shared.subtitle(waiting: 1, on: 4), "4 helpers on")
+        XCTAssertFalse(TeamSimplerRules.shared.BOX_COUNT_SHOWN)
+        XCTAssertEqual(TeamSimplerRules.shared.OPEN, "Open")
         // Week 10, A10 (g19 7): a quiet team draws no 0 / 0 / 0 tiles.
         let zero = TeamTile(label: "working", value: "0", lit: false, spoken: "0 of 5 working")
         XCTAssertFalse(TeamView(tiles: [zero, zero, zero], cards: [], subtitle: "All clear · 5 helpers on", needCount: 0).tilesShown)

@@ -108,6 +108,11 @@ data class TeamCard(
     val openLabel: String get() = openTarget.label
     /** "Team, simpler": the unfolded row's short pause button ("Pause" / "Turn back on"), null when it can't pause. */
     val pauseShort: String? get() = if (!pausable) null else if (paused) TeamSimplerRules.TURN_BACK_ON else TeamSimplerRules.PAUSE
+    /**
+     * Week 10, A11 (g19 4): the sheet's button over what waits says what its Waiting on you row says ("Open", or
+     * "Needs you" for a trade), not "Review" for the same card. Null with nothing waiting.
+     */
+    val reviewLabel: String? get() = if (review == null) null else waitRow?.cta ?: TeamSimplerRules.OPEN
     /** "Team, simpler": the row's spoken line, folded. */
     val rowSpoken: String get() = "${agent.title}. ${status.label}. $line."
     /** Slice 2: its sheet offers Pause for today / Resume (Obi, Inbox and Money; Calls and Kestrel don't). */
@@ -317,7 +322,7 @@ object TeamRules {
         val working = workingCount(cards)
         val tiles = listOf(
             TeamTile(WORKING.lowercase(), working.toString(), false, "$working of ${cards.size} working"),
-            TeamTile(if (need == 1) "needs you" else NEED_YOU.lowercase(), need.toString(), need > 0, if (need == 0) "Nobody needs you" else "${plural(need, "thing")} wait on you"),
+            TeamTile(if (need == 1) "needs you" else NEED_YOU.lowercase(), need.toString(), need > 0, if (need == 0) "Nobody needs you" else "${plural(need, "thing")} ${if (need == 1) "waits" else "wait"} on you"),
             TeamTile(DONE_TODAY.lowercase(), SpeechRules.grouped(done.toLong()), false, "${plural(done, "thing")} done today"),
         )
         return TeamView(tiles, cards, TeamSimplerRules.subtitle(need, TeamSimplerRules.onCount(cards)), need)
@@ -406,10 +411,23 @@ object TeamSimplerRules {
      */
     fun onCount(cards: List<TeamCard>): Int = cards.count { !it.paused && it.status != TeamStatus.NOT_SET_UP }
 
-    /** "2 things wait on you · 4 helpers on", or "All clear · 5 helpers on" (on = [onCount]). */
-    fun subtitle(waiting: Int, on: Int): String =
-        (if (waiting == 0) "All clear" else "${plural(waiting, "thing")} ${if (waiting == 1) "waits" else "wait"} on you") +
-            " · ${plural(on, "helper")} on"
+    /**
+     * "All clear · 5 helpers on", or just "4 helpers on" while something waits (on = [onCount]).
+     *
+     * Found and fixing, week 10, A11 (walk-through 2026-12-27, g19 4): a busy page said its one waiting thing three
+     * times: "1 thing waits on you" here, the "1 needs you" tile and "Waiting on you 1" over "1 card to tap". Now the
+     * needs-you tile counts it and the box's rows say what it is; this line and the box's title carry no count
+     * ([BOX_COUNT_SHOWN]).
+     */
+    fun subtitle(waiting: Int, on: Int): String {
+        val helpers = "${plural(on, "helper")} on"
+        return if (waiting == 0) "$ALL_CLEAR · $helpers" else helpers
+    }
+
+    const val ALL_CLEAR = "All clear"
+
+    /** Week 10, A11 (g19 4): the Waiting on you box's title has no count beside it; the needs-you tile is the count. */
+    const val BOX_COUNT_SHOWN = false
 
     fun openTarget(a: TeamAgent): TeamTarget = when (a) {
         TeamAgent.OBI -> TeamTarget.ASK

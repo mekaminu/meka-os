@@ -6,7 +6,7 @@ package os.meka.core.domain
  * the needs-you number, the waiting count, every Open ›, every pill of an unfolded row and Back.
  *
  * It now has the shared page shape: the title with its ⓘ ([info]) and no + Add, as nothing is added here. The page's one
- * gold is **Ask the team…**'s mic. On a helper's own page it is Review while something waits on him, else Resume while
+ * gold is **Ask the team…**'s mic. On a helper's own page it is its Open (Review before week 10 A11) while something waits on him, else Resume while
  * it's paused, else nothing. Each helper keeps its own colour on its icon. Both apps draw from here.
  */
 object TeamPageRules {
@@ -15,7 +15,7 @@ object TeamPageRules {
     /** Close and the Mac's "‹ Your team": the strong ink. */
     const val BACK_IS_GOLD = false
 
-    /** The needs-you tile's number and the Waiting on you box's count: the page's ink, as every page's numbers. */
+    /** The needs-you tile's number (the page's one count of what waits, week 10 A11): the page's ink, as every page's numbers. */
     const val NUMBER_IS_GOLD = false
 
     /** A waiting row's "Open ›" and an unfolded helper's Open, Pause and Whole day ›: the strong ink. */

@@ -266,7 +266,7 @@ class TeamTest {
             "Kestrel · answered in Needs you, with your fingerprint"), v.waiting.map { it.who })
         assertEquals(listOf(TeamTarget.NEEDS_YOU, TeamTarget.NEEDS_YOU, TeamTarget.MONEY, TeamTarget.NEEDS_YOU), v.waiting.map { it.target })
         assertEquals("Needs you", v.waiting.last().cta, "a trade is only answered in Needs you")
-        assertEquals("4 things wait on you · 5 helpers on", v.subtitle)
+        assertEquals("5 helpers on", v.subtitle, "the tile counts what waits and the rows say it (week 10 A11)")
         assertEquals("4", v.tiles[1].value, "need you is the rows in the box")
         val obi = v.card("obi")!!
         assertEquals(obi.today, obi.line)
@@ -290,8 +290,27 @@ class TeamTest {
         assertEquals("Turn back on", inbox.pauseShort)
         assertTrue(v.card("obi")!!.recent.isEmpty())
         val one = TeamRules.view(TeamInputs(emptyList(), mailWait = "1 email needs you"), now, cal)
-        assertEquals("1 thing waits on you · 4 helpers on", one.subtitle, "Money, not set up, isn't counted as on")
+        assertEquals("4 helpers on", one.subtitle, "Money, not set up, isn't counted as on")
         assertEquals("1 email to answer", one.waiting.single().what)
+    }
+
+    /**
+     * Found and fixing, week 10, A11 (walk-through 2026-12-27, g19 4): the one waiting thing is counted once (the
+     * needs-you tile) and said once (its row), and the helper's sheet names its button as the row does.
+     */
+    @Test fun teamSaysItsWaitingThingOnce() {
+        val v = TeamRules.view(TeamInputs(activity, requestsWaiting = 1), now, cal)
+        assertEquals("1", v.tiles[1].value)
+        assertEquals("1 card to tap", v.waiting.single().what)
+        assertFalse(v.subtitle.contains("wait"), "the head line doesn't say it again: ${v.subtitle}")
+        assertFalse(TeamSimplerRules.BOX_COUNT_SHOWN, "the box's title carries no count")
+        val obi = v.card("obi")!!
+        assertEquals(v.waiting.single().cta, obi.reviewLabel, "the sheet says Open, as its row does")
+        assertEquals("Open", obi.reviewLabel)
+        assertNull(v.card("inbox")!!.reviewLabel, "nothing waits on Inbox")
+        val trade = TeamRules.view(TeamInputs(activity, tradesWaiting = 1), now, cal)
+        assertEquals("Needs you", trade.card("kestrel")!!.reviewLabel)
+        assertEquals("All clear · 3 helpers on", TeamSimplerRules.subtitle(0, 3))
     }
 
     /** Week 8's walk-through (A6, g9b 4): Obi's level agrees with What Navilife may do's count. */

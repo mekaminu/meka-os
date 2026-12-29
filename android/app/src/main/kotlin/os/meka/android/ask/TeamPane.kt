@@ -309,10 +309,12 @@ private fun Hairline() {
 @Composable
 private fun WaitingBox(rows: List<TeamWaitRow>, modifier: Modifier, onOpen: (TeamWaitRow) -> Unit) {
     TeamBox(TeamSimplerRules.WAITING, modifier.testTag("team-waiting"), trailing = {
-        // As every page's card: the count in the page's ink on a quiet capsule.
-        Text(rows.size.toString(), style = MekaType.caption, color = Meka.colors.textSecondary,
-            modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
-                .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs).clearAndSetSemantics { })
+        // Week 10, A11 (g19 4): no count here; the needs-you tile counts what waits and the rows say it.
+        if (TeamSimplerRules.BOX_COUNT_SHOWN) {
+            Text(rows.size.toString(), style = MekaType.caption, color = Meka.colors.textSecondary,
+                modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surface)
+                    .padding(horizontal = MekaSpace.xs, vertical = MekaSpace.xxs).clearAndSetSemantics { }.testTag("team-waiting-count"))
+        }
     }) {
         rows.forEach { w ->
             Hairline()
@@ -480,7 +482,8 @@ private fun AgentSheet(card: TeamCard?, onClose: () -> Unit, onReview: (TeamTarg
                 }
                 val wait = c.waitLine
                 val target = c.review
-                if (wait != null && target != null) {
+                val label = c.reviewLabel
+                if (wait != null && target != null && label != null) {
                     Row(
                         Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
                             .background(Meka.colors.surfaceRaised).padding(MekaSpace.xs),
@@ -488,8 +491,9 @@ private fun AgentSheet(card: TeamCard?, onClose: () -> Unit, onReview: (TeamTarg
                     ) {
                         Text(LoneWordGlue.kept(wait), style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                         val lead = TeamPageRules.reviewIsGold(waits = true)
-                        TouchPill("Review", if (lead) Meka.colors.accent else Meka.colors.surface,
-                            if (lead) Meka.colors.onAccent else Meka.colors.textPrimary, spoken = "${target.label}: ${c.title}",
+                        // Week 10, A11 (g19 4): the row's own word ("Open", a trade's "Needs you"), not "Review".
+                        TouchPill(label, if (lead) Meka.colors.accent else Meka.colors.surface,
+                            if (lead) Meka.colors.onAccent else Meka.colors.textPrimary, spoken = "$label: ${c.title}",
                             modifier = Modifier.testTag("team-review").semantics { litGold = lead }) { onReview(target) }
                     }
                 }

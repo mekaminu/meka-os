@@ -206,6 +206,11 @@ class TeamScreensTest {
                 // Week 3's walk-through (A4): the tiles agree with the cards below them.
                 if (onScreen(TeamStatus.NOT_SET_UP.label)) fail("$name: Money says Not set up beside a heads-up today")
                 if (v.waiting.isEmpty()) fail("$name: nothing waits on a busy day, so the Waiting on you box isn't drawn")
+                // Week 10, A11 (g19 4): what waits is counted once (the tile) and said once (its rows): no
+                // "N things wait on you" head and no count beside the box's title.
+                if (ScreenShots.texts(compose).any { it.contains("wait on you") || it.contains("waits on you") })
+                    fail("$name: the head says again what the tile and rows say: \"${v.subtitle}\"")
+                if (count("team-waiting-count") != 0) fail("$name: the Waiting on you box has a count beside its title")
             }
         }
         // Week 3's walk-through (A22): the head's "N helpers on" leaves out a helper that's paused or Not set up.
@@ -292,6 +297,10 @@ class TeamScreensTest {
         assertTouchTargets("$name-sheet")
         // Something from his messages waits on him, so Review is Obi's sheet's one gold thing, paused or not.
         assertOneGold("$name-sheet", "team-review", inSheet = true)
+        // Week 10, A11 (g19 4): the sheet's button says Open, as the waiting row does, not Review.
+        if (onScreen("Review")) fail("$name: the sheet says Review for the row's Open")
+        if (compose.onAllNodes(hasTestTag("team-review") and hasContentDescription("${obi.reviewLabel}: ${obi.title}"), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()) fail("$name: the sheet's button isn't ${obi.reviewLabel}")
         // Slice 2: Pause for today, then Resume.
         if (count("team-pause") != 1) fail("$name: Obi's sheet has no Pause for today")
         compose.onAllNodes(hasContentDescription("${TeamPauseRules.PAUSE}: ${obi.title}") and hasClickAction())[0]

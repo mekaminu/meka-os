@@ -176,10 +176,13 @@ struct TeamSheet: View {
     /// Waiting on you: only what needs him, one row each; a click opens it (a trade's goes to Needs you).
     private func waitingBox(_ rows: [TeamWaitRow]) -> some View {
         box(TeamSimplerRules.shared.WAITING) {
-            Text("\(rows.count)").font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
-                .background(palette.surface, in: Capsule())
-                .accessibilityHidden(true)
+            // Week 10, A11 (g19 4): no count here; the needs-you tile counts what waits and the rows say it.
+            if TeamSimplerRules.shared.BOX_COUNT_SHOWN {
+                Text("\(rows.count)").font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)
+                    .background(palette.surface, in: Capsule())
+                    .accessibilityHidden(true)
+            }
         } content: {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, w in
                 hairline
@@ -344,7 +347,8 @@ struct TeamSheet: View {
                     Text(LoneWordGlue.shared.kept(line: wait)).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Button("Review") {
+                    // Week 10, A11 (g19 4): the row's own word ("Open", a trade's "Needs you"), not "Review".
+                    Button(c.reviewLabel ?? TeamSimplerRules.shared.OPEN) {
                         MekaHaptics.tick()
                         model.openFromTeam(target, reduced: reduceMotion)
                     }
@@ -352,7 +356,7 @@ struct TeamSheet: View {
                     .font(MekaType.itemMeta).foregroundStyle(lead ? palette.onAccent : palette.textPrimary)
                     .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                     .background(lead ? palette.accent : palette.surface, in: Capsule())
-                    .accessibilityLabel("\(c.review?.label ?? "Review"): \(c.title)")
+                    .accessibilityLabel("\(c.reviewLabel ?? TeamSimplerRules.shared.OPEN): \(c.title)")
                 }
                 .padding(MekaSpace.xs)
                 .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
