@@ -328,6 +328,12 @@ class LifeAdminScreensTest {
         // Week 5 A11: the by-hand shot shows what the hand did (this week skipped, the next hour beside it), not the one
         // state again.
         ScreenShots.awaitShows(compose, name, LifeAdminPageRules.SKIPPED_LINE)
+        // Week 10 A11 (g22 1): the page says the skip once, short, with Undo beside it; "free again" is the row's alone.
+        ScreenShots.awaitShows(compose, name, LifeAdminPageRules.SKIPPED_SAID)
+        until { shows(hasTestTag(LIFE_ADMIN_UNDO_TAG)) }
+        if (!shows(hasTestTag(LIFE_ADMIN_UNDO_TAG))) fail("$name: no Undo beside the skipped line")
+        val freeAgain = compose.onAllNodes(hasText("free again", substring = true)).fetchSemanticsNodes().size
+        if (freeAgain != 1) fail("$name: \"free again\" said $freeAgain times, not once on The hour's row")
         if (v().weekday != manyDay) fail("$name: skipping moved the hour from day $manyDay to day ${v().weekday}")
         // Week 6 A11: skipped, the next hour is Sun 1 Nov (walk-through 2026-12-20 A4: never Sat 31 Oct, the Seville
         // trip's last day and Alex's birthday); car insurance (Sat 24 Oct) and home insurance (Mon 26 Oct) fall due
@@ -340,8 +346,18 @@ class LifeAdminScreensTest {
         ScreenShots.awaitShows(compose, name, LifeAdminRules.dueFirstLine(2)!!)
         ScreenShots.awaitShows(compose, name, LifeAdminRules.BEFORE_HOUR)
         ScreenShots.reshootAfterHand(compose, "life-admin", "cover-dark-by-hand")
+        // Undo on the page takes the skip back: the hour is kept, and the line says so with nothing more to undo.
+        tap(name, "Undo", hasTestTag(LIFE_ADMIN_UNDO_TAG))
+        until { !v().skipped }
+        if (v().skipped) fail("$name: Undo left the hour skipped")
+        ScreenShots.awaitShows(compose, name, LifeAdminPageRules.KEPT_SAID)
+        until { !shows(hasTestTag(LIFE_ADMIN_UNDO_TAG)) }
+        if (shows(hasTestTag(LIFE_ADMIN_UNDO_TAG))) fail("$name: Undo still shown once the hour is kept")
+        // The sheet's Keep it still keeps a skipped hour.
         tap(name, week.whenLine, hasText(week.whenLine) and !weekSheet)
         until { shows(hasTestTag(LIFE_ADMIN_WEEK_SHEET_TAG)) }
+        tap(name, LifeAdminRules.SKIP_LABEL, hasText(LifeAdminRules.SKIP_LABEL) and weekSheet)
+        until { v().skipped }
         tap(name, LifeAdminRules.KEEP_LABEL, hasText(LifeAdminRules.KEEP_LABEL) and weekSheet)
         until { !v().skipped }
         if (v().skipped) fail("$name: Keep it left the hour skipped")

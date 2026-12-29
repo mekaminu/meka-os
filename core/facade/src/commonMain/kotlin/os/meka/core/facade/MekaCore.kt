@@ -6219,7 +6219,8 @@ class MekaCore(
     /** Skips this week's hour (it's free again), or keeps it; returns the line to show, or null when nothing changed. */
     suspend fun skipLifeAdmin(skip: Boolean): String? = onCore {
         if (!lifeAdmin.skipThisWeek(skip)) return@onCore null
-        os.meka.core.domain.LifeAdminRules.skipLine(lifeAdminWeek, skip)
+        // Week 10 A11 (g22 1): the page's short line; the day and "free again" are on The hour's row.
+        os.meka.core.domain.LifeAdminPageRules.saidLine(skip)
     }
 
     // ---- Bin days (V1, slice 1; Ask → More → Bins) ----

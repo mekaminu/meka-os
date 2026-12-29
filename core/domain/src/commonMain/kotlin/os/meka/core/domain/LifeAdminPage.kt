@@ -29,6 +29,22 @@ object LifeAdminPageRules {
     const val SKIPPED_LINE = "Skipped · the hour is free again"
     const val NEXT_LINE = "The next hour"
 
+    /**
+     * Found and fixing week 10, A11 (g22 1): the page's line after Skip this week says it once, short, with Undo beside
+     * it (as Reading's and People's lines do); the day and "free again" stay on The hour's row ([SKIPPED_LINE]), never a
+     * loose sentence over it repeating them. Keep it (or Undo) says [KEPT_SAID], with nothing to undo.
+     */
+    const val SKIPPED_SAID = "Skipped this week's hour"
+    const val KEPT_SAID = "This week's hour is kept"
+
+    fun saidLine(skip: Boolean): String = if (skip) SKIPPED_SAID else KEPT_SAID
+
+    /** Undo shows beside the skipped line only. */
+    fun undoShown(said: String?): Boolean = said == SKIPPED_SAID
+
+    /** The week sheet's line and its Skip / Keep button already change with a tap, so no said line sits under them. */
+    const val SHEET_SHOWS_SAID = false
+
     /** "Moved off Sat 31 Oct · Seville trip" (walk-through 2026-12-20 A4, g19 1), or null when it wasn't moved. */
     fun movedLine(slot: LifeAdminSlot?): String? = slot?.movedOff?.let { "Moved off $it" }
 

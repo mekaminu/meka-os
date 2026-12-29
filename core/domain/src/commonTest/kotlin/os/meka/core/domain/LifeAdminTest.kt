@@ -365,4 +365,19 @@ class LifeAdminTest {
         assertEquals("Half term holiday", LifeAdminRules.tripWord("Half term holiday"))
         assertEquals("Rome trip", LifeAdminRules.tripWord("Rome"))
     }
+
+    /** Found and fixing week 10, A11 (g22 1): the skip is said once on the page, short, with Undo; the row keeps the rest. */
+    @Test
+    fun skipIsSaidOnceWithUndo() {
+        val skipped = LifeAdminPageRules.saidLine(true)
+        assertEquals("Skipped this week's hour", skipped)
+        assertEquals("This week's hour is kept", LifeAdminPageRules.saidLine(false))
+        assertTrue(LifeAdminPageRules.undoShown(skipped))
+        assertFalse(LifeAdminPageRules.undoShown(LifeAdminPageRules.KEPT_SAID))
+        assertFalse(LifeAdminPageRules.undoShown(null))
+        // "free again" and the day are said by The hour's row alone, never by the line over it.
+        assertFalse("free again" in skipped)
+        assertTrue("free again" in LifeAdminPageRules.SKIPPED_LINE)
+        assertFalse(LifeAdminPageRules.SHEET_SHOWS_SAID)
+    }
 }

@@ -3667,6 +3667,15 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(DateNightGold.shared.CHOICE_IS_GOLD || DateNightGold.shared.OFF_IS_GOLD || DateNightGold.shared.CLOSE_IS_GOLD)
     }
 
+    /// Week 10 A11 (g22 1): the Mac's Life admin page says a skip once, with Undo, from the shared rules.
+    func testLifeAdminSkipSaidOnceReachesSwift() {
+        let rules = LifeAdminPageRules.shared
+        XCTAssertEqual(rules.saidLine(skip: true), "Skipped this week's hour")
+        XCTAssertTrue(rules.undoShown(said: rules.SKIPPED_SAID))
+        XCTAssertFalse(rules.undoShown(said: rules.KEPT_SAID))
+        XCTAssertFalse(rules.SHEET_SHOWS_SAID)
+    }
+
     func testLifeAdminReachesSwift() {
         // Life admin hour, slice 1: the sheet's chips, lines and jobs come from the core's rules (only Ints and a Bool
         // cross from the sheet).

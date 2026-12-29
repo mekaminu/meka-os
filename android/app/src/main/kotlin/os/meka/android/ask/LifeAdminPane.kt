@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -34,6 +36,7 @@ import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaType
+import os.meka.android.designsystem.UndoPill
 import os.meka.android.designsystem.appear
 import os.meka.android.designsystem.minTouch
 import os.meka.android.designsystem.rememberAppearance
@@ -57,6 +60,7 @@ const val LIFE_ADMIN_LIST_TAG = "life-admin-pane"
 const val LIFE_ADMIN_HOUR_SHEET_TAG = "life-admin-hour-sheet"
 const val LIFE_ADMIN_WEEK_SHEET_TAG = "life-admin-week-sheet"
 const val LIFE_ADMIN_JOB_SHEET_TAG = "life-admin-job-sheet"
+const val LIFE_ADMIN_UNDO_TAG = "life-admin-undo"
 
 /**
  * Ask → Life admin hour in the page shape (week 5's walk-through A16; approved 2026-11-11,
@@ -79,7 +83,7 @@ fun LifeAdminPane(core: MekaCore, onClose: () -> Unit) {
     val v by core.lifeAdminView.collectAsState()
     var all by remember { mutableStateOf(false) }
     val page = remember(v, all) { core.lifeAdminPage(v, all) }
-    // What the last tap did ("Skipped this week's life admin hour · Sat 24 Oct is free again").
+    // What the last tap did ("Skipped this week's hour", with Undo; week 10 A11, g22 1).
     var said by remember { mutableStateOf<String?>(null) }
     var infoOpen by remember { mutableStateOf(false) }
     var hourOpen by remember { mutableStateOf(false) }
@@ -119,7 +123,17 @@ fun LifeAdminPane(core: MekaCore, onClose: () -> Unit) {
                     }
                     val line = if (hourOpen || weekOpen || jobKey != null) null else said
                     Crossfade(line, animationSpec = MekaMotion.appear(reduced), label = "life-admin-said") { l ->
-                        l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                        if (l != null) Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
+                            Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
+                            // Week 10 A11 (g22 1): the skip can be taken back from the page, as Reading's and People's adds can;
+                            // only the line being shown offers it. Strong ink, so + Add stays the page's one gold thing.
+                            if (l == said && LifeAdminPageRules.undoShown(l)) {
+                                UndoPill(Modifier.testTag(LIFE_ADMIN_UNDO_TAG), "Undo: $l", Meka.colors.textPrimary) {
+                                    haptics.tick()
+                                    scope.launch { said = runCatching { core.skipLifeAdmin(false) }.getOrNull() ?: said }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -175,8 +189,11 @@ fun LifeAdminPane(core: MekaCore, onClose: () -> Unit) {
                         .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                 )
             }
-            Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "life-admin-week-said") { l ->
-                l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
+            // Week 10 A11 (g22 1): the line above and the button already change with the tap; no third line says it again.
+            if (LifeAdminPageRules.SHEET_SHOWS_SAID) {
+                Crossfade(said, animationSpec = MekaMotion.appear(reduced), label = "life-admin-week-said") { l ->
+                    l?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
+                }
             }
         }
         // A gathered job: its line, and Done for a task (a renewal is marked renewed in Lists).

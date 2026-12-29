@@ -58,7 +58,8 @@ class LifeAdminFacadeTest {
 
         // Skipped from the Fold: no line, no heads-up, and the Mac's view says next week.
         now = sat.startMs - 2 * 3_600_000L
-        assertNotNull(fold.skipLifeAdmin(true))
+        // Week 10 A11 (g22 1): the page's short line; the day and "free again" are The hour's row's alone.
+        assertEquals(os.meka.core.domain.LifeAdminPageRules.SKIPPED_SAID, fold.skipLifeAdmin(true))
         assertNull(fold.skipLifeAdmin(true))
         fold.syncNow(); mac.syncNow()
         assertTrue(mac.lifeAdminView.value.skipped)

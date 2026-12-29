@@ -46,9 +46,19 @@ struct LifeAdminSheet: View {
                         .transition(.opacity)
                     }
                     if !choosing, let said = model.lifeAdminSaid {
-                        Text(said).font(MekaType.caption).foregroundStyle(palette.textSecondary)
-                            .contentTransition(.opacity)
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
+                        // Week 10 A11 (g22 1): the skip said once, short, with Undo beside it (as Reading's and People's
+                        // lines); the day and "free again" stay on The hour's row. Strong ink: + Add stays the one gold thing.
+                        HStack(spacing: MekaSpace.xs) {
+                            Text(said).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                                .contentTransition(.opacity)
+                            if rules.undoShown(said: said) {
+                                Button("Undo") { model.skipLifeAdmin(false) }
+                                    .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
+                                    .accessibilityLabel("Undo: \(said)")
+                                    .transition(.opacity)
+                            }
+                        }
+                        .animation(MekaMotion.appear(reduced: reduceMotion), value: said)
                     }
                 }
                 .staggeredAppear(1)
@@ -108,7 +118,8 @@ struct LifeAdminSheet: View {
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                         .background(palette.surfaceRaised, in: Capsule())
                 }
-                if let said = model.lifeAdminSaid {
+                // Week 10 A11 (g22 1): the line above and the button already change with the tap; no third line.
+                if rules.SHEET_SHOWS_SAID, let said = model.lifeAdminSaid {
                     Text(said).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
