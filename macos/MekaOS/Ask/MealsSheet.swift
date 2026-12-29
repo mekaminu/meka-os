@@ -179,7 +179,8 @@ struct MealsSheet: View {
                 }
             } else if key == rules.KEY_SHOP {
                 Text(rules.SHOPPING).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
-                if let label = v.shoppingLabel {
+                // Week 10, A11 (g24 6): the button has no count; the tile says it.
+                if let label = rules.shopButton(view: v) {
                     Button(label) { model.mealsToShopping() }
                         .buttonStyle(MekaPressStyle())
                         .font(MekaType.itemMeta)

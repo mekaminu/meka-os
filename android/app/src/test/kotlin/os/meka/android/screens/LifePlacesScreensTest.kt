@@ -561,9 +561,9 @@ class LifePlacesScreensTest {
         until { core.mealsView.value.week.first { it.day == day.day }.mealId == fav.id }
         if (core.mealsView.value.week.first { it.day == day.day }.mealId != fav.id) fail("$name: the chip didn't plan ${fav.title}")
         until { !shows(sheet) }
-        val label = core.mealsView.value.shoppingLabel ?: fail("$name: no Add to shopping with four dinners planned")
+        val label = MealsPageRules.shopButton(core.mealsView.value) ?: fail("$name: no Add to shopping with four dinners planned")
         val before = core.listsView.value.shopping.toBuy.size
-        tap(p, name, "Shopping", hasText(label) and !sheet)
+        tap(p, name, "Shopping", hasText(MealsPageRules.SHOP_ROW) and !sheet)
         until { shows(hasText(label) and sheet) }
         // Week 9, A9 (g20 6): the sheet names the ingredients and doesn't say the row's line again.
         val rowLine = core.mealsView.value.shoppingLine
@@ -692,9 +692,13 @@ class LifePlacesScreensTest {
         tap(p, name, "the sheet's Close", closeSheet)
         until { !shows(sheet) }
         // Shopping: its button is the one gold thing.
-        val label = v.shoppingLabel ?: fail("$name: nothing to add with three dinners planned")
-        tap(p, name, "Shopping", hasText(label) and !sheet)
+        val label = MealsPageRules.shopButton(v) ?: fail("$name: nothing to add with three dinners planned")
+        // Week 10, A11 (g24 6): the count to add is the tile's alone, not the row's or the button's again.
+        val counted = v.shoppingLabel ?: fail("$name: no count to add with three dinners planned")
+        if (shows(hasText(counted, substring = true))) fail("$name: the page says \"$counted\" over its \"${v.toAdd.size} / to add to shopping\" tile")
+        tap(p, name, "Shopping", hasText(MealsPageRules.SHOP_ROW) and !sheet)
         until { shows(hasText(label) and sheet) }
+        if (shows(hasText(counted, substring = true) and sheet)) fail("$name: Shopping's sheet says \"$counted\" again")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path(p.area, "cover-dark-shopping-sheet"))
         assertGold("$name, Shopping's sheet", (hasText(label) and sheet).takeIf { MealsGold.SHOP_IS_GOLD }, inInk = listOf(closeSheet))
         tap(p, name, "the sheet's Close", closeSheet)

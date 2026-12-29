@@ -89,8 +89,26 @@ object MealsPageRules {
 
     private fun mealRow(r: MealRow): PageRow = PageRow(mealKey(r.id), r.title, r.line, "", false)
 
+    /**
+     * Week 10, A11 (g24 6): the count of ingredients to add is said once, by the "12 / to add to shopping" tile. The
+     * Shopping row was "Add 12 ingredients to shopping" and its sheet's gold button said it a third time; now the row is
+     * [SHOP_ROW] over its line ("3 are already on the list") and the sheet's button is [SHOP_BUTTON] over the ingredients
+     * by name ([shopSheetLine]). [MealPlanView.shoppingLabel] keeps the count for what is spoken.
+     */
+    const val SHOP_ROW = "Add to shopping"
+    const val SHOP_BUTTON = "Add them to the list"
+    const val SHOP_BUTTON_ONE = "Add it to the list"
+    const val COUNT_SAID_ONCE = true
+
+    /** Shopping's gold button, or null when there is nothing to add. */
+    fun shopButton(view: MealPlanView): String? = when {
+        view.shoppingLabel == null -> null
+        view.toAdd.size == 1 -> SHOP_BUTTON_ONE
+        else -> SHOP_BUTTON
+    }
+
     private fun shopRow(view: MealPlanView): PageRow =
-        PageRow(KEY_SHOP, view.shoppingLabel ?: NOTHING_TO_ADD, view.shoppingLine, "", view.shoppingLabel != null)
+        PageRow(KEY_SHOP, if (view.shoppingLabel != null) SHOP_ROW else NOTHING_TO_ADD, view.shoppingLine, "", view.shoppingLabel != null)
 
     /** How many ingredients Shopping's sheet names before "and n more". */
     const val SHEET_NAMES = 12

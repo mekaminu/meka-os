@@ -3617,6 +3617,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertFalse(LeaveGold.shared.CLOSE_IS_GOLD || LeaveGold.shared.STEPPER_IS_GOLD || LeaveGold.shared.WARNING_IS_GOLD)
         XCTAssertFalse(MealsGold.shared.CLOSE_IS_GOLD || MealsGold.shared.CHOICE_IS_GOLD || MealsGold.shared.UNDO_IS_GOLD || MealsGold.shared.WARNING_IS_GOLD)
         XCTAssertNil(MealPlanView.companion.EMPTY.shoppingLabel)
+        // Week 10, A11 (g24 6): the count to add is the tile's alone; the row and the sheet's button don't say it again.
+        XCTAssertTrue(MealsPageRules.shared.COUNT_SAID_ONCE)
+        XCTAssertEqual(MealsPageRules.shared.SHOP_ROW, "Add to shopping")
+        XCTAssertNil(MealsPageRules.shared.shopButton(view: MealPlanView.companion.EMPTY))
         // Walk-through 2026-11-22 A6: a favourite's Remove says what went, with Undo for a few seconds.
         XCTAssertEqual(rules.removedLine(title: "Chilli"), "Removed Chilli")
         XCTAssertGreaterThan(rules.UNDO_MS, 0)

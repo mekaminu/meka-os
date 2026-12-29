@@ -74,7 +74,7 @@ class MealsPageTest {
     fun shoppingIsOneRowWhileADinnerIsPlanned() {
         val shop = MealsPageRules.page(view()).cards.first { it.key == MealsPageRules.SHOPPING }.rows.single()
         assertEquals(MealsPageRules.KEY_SHOP, shop.key)
-        assertEquals("Add 5 ingredients to shopping", shop.name)
+        assertEquals(MealsPageRules.SHOP_ROW, shop.name)
         assertTrue(shop.lit)
         val all = MealsPageRules.page(view(toBuy = listOf("mince", "kidney beans", "rice", "chicken", "potatoes").map(ShoppingRules::key).toSet()))
         val done = all.cards.first { it.key == MealsPageRules.SHOPPING }.rows.single()
@@ -84,6 +84,29 @@ class MealsPageTest {
         assertEquals("None", all.tiles[1].number)
         // Nothing planned: no Shopping card at all.
         assertTrue(MealsPageRules.page(view(plan = emptyMap())).cards.none { it.key == MealsPageRules.SHOPPING })
+    }
+
+    @Test
+    fun theCountToAddIsSaidOnceByItsTile() {
+        // Week 10, A11 (g24 6): "12 to add to shopping" in the tile, then "Add 12 ingredients to shopping" in the row and
+        // again on the sheet's button. Now the tile alone has the number.
+        val v = view()
+        val page = MealsPageRules.page(v)
+        val n = v.toAdd.size.toString()
+        assertEquals(n, page.tiles[1].number)
+        val shop = page.cards.first { it.key == MealsPageRules.SHOPPING }.rows.single()
+        assertFalse(Regex("\\b$n\\b").containsMatchIn(shop.name + " " + shop.line), "the row says $n again: ${shop.name} · ${shop.line}")
+        val button = MealsPageRules.shopButton(v)!!
+        assertFalse(Regex("\\d").containsMatchIn(button))
+        assertTrue(button != shop.name)
+        assertTrue(MealsPageRules.COUNT_SAID_ONCE)
+        // One to add: "it"; nothing to add: no button.
+        val one = view(toBuy = listOf("mince", "kidney beans", "rice", "chicken").map(ShoppingRules::key).toSet())
+        assertEquals(MealsPageRules.SHOP_BUTTON_ONE, MealsPageRules.shopButton(one))
+        val done = view(toBuy = listOf("mince", "kidney beans", "rice", "chicken", "potatoes").map(ShoppingRules::key).toSet())
+        assertNull(MealsPageRules.shopButton(done))
+        // What is spoken keeps the count.
+        assertEquals("Add 5 ingredients to shopping", v.shoppingLabel)
     }
 
     @Test
