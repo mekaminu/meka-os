@@ -208,7 +208,10 @@ internal fun MailReaderSheet(
                         MailNeedsPill(MailReaderRules.SHOW_IMAGES, spoken = "Show this email's pictures", strong = !MailReaderGold.SHOW_IMAGES_IS_GOLD, markGold = true) { haptics.light(); images = true }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))) {
+                // Week 10 A10: only a web page fills the sheet; plain text is a card as tall as its words (scrolling past
+                // the sheet), with the answers straight under it (MailReaderRules.bodyFillsSheet).
+                val fills = MailReaderRules.bodyFillsSheet(v)
+                Box(Modifier.weight(1f, fill = fills).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).testTag("mail-reader-body")) {
                     val page = v.page
                     if (page != null) {
                         MailWebView(page, images) { url ->
@@ -221,7 +224,7 @@ internal fun MailReaderSheet(
                         SelectionContainer {
                             Text(
                                 v.text, style = MekaType.body, color = Meka.colors.textPrimary,
-                                modifier = Modifier.fillMaxSize().background(Meka.colors.surfaceRaised).verticalScroll(rememberScrollState())
+                                modifier = Modifier.fillMaxWidth().background(Meka.colors.surfaceRaised).verticalScroll(rememberScrollState())
                                     .padding(MekaSpace.m).testTag("mail-reader-text"),
                             )
                         }

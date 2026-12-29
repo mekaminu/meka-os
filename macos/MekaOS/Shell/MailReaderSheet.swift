@@ -155,18 +155,19 @@ struct MailReaderSheet: View {
                     linkLine = c == nil ? MailReaderLinks.shared.NOT_OPENED : nil
                 }
             } else {
-                ScrollView {
-                    Text(v.text).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(MekaSpace.m)
+                // Week 10 A10: plain text is a card as tall as its words; it scrolls only once it would pass the sheet
+                // (MailReaderRules.bodyFillsSheet), so a two-line email has its answers straight under it.
+                ViewThatFits(in: .vertical) {
+                    plainText(v.text)
+                    ScrollView { plainText(v.text) }
+                        .scrollIndicators(.never)
                 }
-                .scrollIndicators(.never)
                 .background(palette.surfaceRaised)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: MailReaderRules.shared.bodyFillsSheet(view: v) ? .infinity : nil, alignment: .top)
         .clipShape(RoundedRectangle(cornerRadius: MekaRadius.m))
+        .layoutPriority(1)
         if let linkLine { Text(linkLine).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary) }
         if let l = link {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
@@ -251,6 +252,15 @@ struct MailReaderSheet: View {
             }
         }
         Text(v.note).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+        // The sheet's spare room goes under the note when the body is only as tall as its words.
+        if !MailReaderRules.shared.bodyFillsSheet(view: v) { Spacer(minLength: 0) }
+    }
+
+    private func plainText(_ text: String) -> some View {
+        Text(text).font(MekaType.body).foregroundStyle(palette.textPrimary)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MekaSpace.m)
     }
 
     /// A click on an attachment: never opened when it could run something or is too big; a picture or PDF fetched for

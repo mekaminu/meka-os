@@ -150,6 +150,17 @@ class MailReaderTest {
     }
 
     @Test
+    fun onlyAWebPageFillsTheSheetPlainTextIsAsTallAsItsWords() {
+        // Week 10 A10 (g02 2): a two-line email isn't a sheet-tall empty box.
+        val plain = MailReaderRules.view(MailMessageAnswer(MailMessageAnswer.OK, text = "Can you bring the spare kit?\nThanks"), fallback, now, cal, false)
+        assertFalse(MailReaderRules.bodyFillsSheet(plain))
+        assertFalse(MailReaderRules.bodyFillsSheet(MailReaderRules.view(null, fallback, now, cal, false)), "the offline preview hugs its words too")
+        val web = MailReaderRules.view(MailMessageAnswer(MailMessageAnswer.OK, html = "<p>Hello</p>"), fallback, now, cal, false)
+        assertNotNull(web.page)
+        assertTrue(MailReaderRules.bodyFillsSheet(web))
+    }
+
+    @Test
     fun sizesReadNaturally() {
         assertEquals("900 bytes", MailReaderRules.size(900))
         assertEquals("12 KB", MailReaderRules.size(12_345))

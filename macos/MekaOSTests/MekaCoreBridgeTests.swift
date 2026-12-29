@@ -6066,6 +6066,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertTrue(MailReaderGold.shared.CONFIRM_IS_GOLD)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: false), MailAnswerInk.strong)
         XCTAssertEqual(MailReaderGold.shared.answerInkNamed(critical: true), MailAnswerInk.critical)
+        // Week 10 A10 (g02 2): only an email's web page fills the reader; plain text is a card as tall as its words.
+        XCTAssertTrue(MailReaderRules.shared.pageFillsSheet(page: "<p>Hello</p>"))
+        XCTAssertFalse(MailReaderRules.shared.pageFillsSheet(page: nil))
         // Week 9 A15 (g05 2): a money goal's sheet keeps one gold, Done; the follows line and the followed chip aren't.
         XCTAssertFalse(MoneyGoalSheetGold.shared.FOLLOWS_LINE_IS_GOLD)
         XCTAssertFalse(MoneyGoalSheetGold.shared.PICKED_CHIP_IS_GOLD)

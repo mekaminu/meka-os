@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.getBoundingRect
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -38,7 +40,8 @@ import kotlin.test.fail
 /**
  * Found and fixing, week 9, A15 slice 3 (g01 2, g02 2): the whole-email reader opens with nothing gold: Close, Show
  * images, Reply, Done, Task are in the strong ink, Junk it & block critical; an attachment waiting for his yes is its one
- * gold. Invented names (rule 13). Saved under `needs-you/`.
+ * gold. Week 10 A10 (g02 2): a two-line email's body card is as tall as its words, the answers straight under it.
+ * Invented names (rule 13). Saved under `needs-you/`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -87,6 +90,11 @@ class MailReaderGoldScreensTest {
         }
         turns()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-reader-$name"))
+        // Week 10 A10 (g02 2): a two-line email's body is a card as tall as its words, not a sheet-tall empty box.
+        val body = compose.onNodeWithTag("mail-reader-body").getBoundingRect()
+        if (body.height > 180.dp) fail("$name: the two-line email's body card is ${body.height} tall")
+        val reply = compose.onNode(hasText("Reply"), useUnmergedTree = true).getBoundingRect()
+        if (reply.top - body.bottom > 200.dp) fail("$name: the answers sit ${reply.top - body.bottom} under the email's words")
         fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
         if (marked(true).isNotEmpty()) fail("$name: ${marked(true).size} gold things in the reader before anything is asked")
         // Close, Show images, Reply, Done, Task are marked and not gold (Junk it & block is critical, so never gold either).

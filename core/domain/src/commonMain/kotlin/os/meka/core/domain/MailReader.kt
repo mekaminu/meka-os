@@ -483,6 +483,16 @@ object MailReaderRules {
     /** The most of the plain text shown (the rest is in the mail app). */
     const val MAX_TEXT = 60_000
 
+    /**
+     * Week 10 A10 (walk-through 2026-12-27, g02 2): only an email's web page fills the rest of the sheet (a web view has
+     * no height of its own). Plain text is a raised card as tall as its words, scrolling only once it would pass the
+     * sheet, so a two-line email isn't a 650 px empty box with its answers pushed to the bottom.
+     */
+    fun bodyFillsSheet(view: MailReaderView): Boolean = pageFillsSheet(view.page)
+
+    /** [bodyFillsSheet] by the view's [MailReaderView.page] alone. */
+    fun pageFillsSheet(page: String?): Boolean = page != null
+
     /** "Tue 20 Oct · 14:02" (today: "Today · 14:02"). */
     fun whenLine(atMs: Long, nowMs: Long, cal: LocalCalendar): String {
         val day = cal.epochDayOf(atMs)
