@@ -1094,7 +1094,7 @@ private struct GoalPlanSheet: View {
             ZStack(alignment: .topLeading) {
                 if outline.isEmpty {
                     Text(sheet.hint).font(MekaType.body).foregroundStyle(palette.textTertiary)
-                        .padding(.horizontal, 5).padding(.vertical, 1).allowsHitTesting(false)
+                        .padding(.horizontal, MekaSpace.xxs).allowsHitTesting(false)
                 }
                 TextEditor(text: $outline).font(MekaType.body).scrollContentBackground(.hidden)
                     .accessibilityLabel(sheet.spokenHint)

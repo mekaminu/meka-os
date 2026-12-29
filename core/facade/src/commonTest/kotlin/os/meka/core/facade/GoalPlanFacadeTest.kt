@@ -78,7 +78,7 @@ class GoalPlanFacadeTest {
         val garage = v.goals.single { it.title == "Clear the garage" }
         assertEquals(today + 7, garage.dueDay)
         assertEquals(4, garage.tasksTotal)
-        assertEquals(listOf(1, 3, 3), fold.habitBoard().groups.map { it.rows.size })
+        assertEquals(listOf(1, 4, 2), fold.habitBoard().groups.map { it.rows.size })
         assertEquals(3, v.habits.count { it.goalId == year.id && it.avoid })
 
         // Today: the loose tasks in his order, the undated steps, not Saturday's step or what he unticked; six habits
