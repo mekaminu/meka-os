@@ -138,3 +138,14 @@ fun Modifier.bleedSides(by: Dp): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(wider)
     layout((p.width - 2 * px).coerceAtLeast(0), p.height) { p.place(-px, 0) }
 }
+
+/**
+ * Found and fixing, week 10, A10 (g01 5): the last thing in a Needs you box (a thin mail row's 8 dp foot, a pill's spare
+ * 8 dp of its 48 dp tap) keeps [by] less height in the layout and hangs that much past its own bottom, so the box's
+ * edge closes up under what is drawn; the tap stays whole and bleeds into the list's gap. Nothing is clipped.
+ */
+fun Modifier.bleedBottom(by: Dp): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val h = (p.height - by.roundToPx()).coerceAtLeast(0)
+    layout(p.width, h) { p.place(0, 0) }
+}

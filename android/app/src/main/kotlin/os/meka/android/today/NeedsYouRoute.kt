@@ -1193,8 +1193,11 @@ internal fun NeedsYouColumn(
         if (cards.isNotEmpty()) {
             if (stackCards.isNotEmpty()) item(key = "stack") {
                 CompositionLocalProvider(LocalDecideGold provides NeedsYouGroupRules.decisionGold(stackAt)) {
+                    // Week 10 A10 (g01 5): alone in To decide, the stack's "To a day…" ends the box with no band under it.
+                    val comingUnder = if (NeedsYouGroupRules.DECIDE_HOLDS_COMING_UP) NeedsYouMeanwhileRules.underStack(meanwhile).comingUp.size else 0
                     DecisionStackView(stackCards, moves.onMove, Modifier.animateItem().then(inBox).appear(rememberAppearance(1, play)),
-                        toDays = { core.needsYouFeedDays() }, onToDay = moves.onToDay)
+                        toDays = { core.needsYouFeedDays() }, onToDay = moves.onToDay,
+                        endsBox = { shown -> boxed && NeedsYouGroupRules.stackEndsBox(shown, stack.working.size, comingUnder, afterWorkFoot != null) })
                 }
             }
             workingItems(stack.working, play, index = 2, open = openMail, wrap = inBoxLine)
@@ -1379,7 +1382,7 @@ internal fun NeedsYouColumn(
             item(key = "mail-needs") {
                 MailNeedsSection(n, core, moves.undoLine, mailTaps,
                     Modifier.animateItem().then(inBox).then(cardGap).appear(rememberAppearance(2, play)),
-                    boxed = boxed, page = mailPg.page, onPage = { mailPage = it })
+                    boxed = boxed, page = mailPg.page, onPage = { mailPage = it }, cardUnder = mailChases != null)
             }
         }
         // Inbox autopilot, slice 6b-3: Waiting for items from email whose chase is due, a chase drafted for each.

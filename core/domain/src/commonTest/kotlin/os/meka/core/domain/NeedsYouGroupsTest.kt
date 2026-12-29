@@ -311,4 +311,27 @@ class NeedsYouGroupsTest {
         // To decide holds decisions only: Coming up's reminder isn't drawn in its box.
         assertFalse(R.DECIDE_HOLDS_COMING_UP)
     }
+
+    /** Found and fixing, week 10, A10 (g01 5): a box's last row or pill sits as far over its edge as the pager does. */
+    @Test fun theLastThingInABoxEndsItWithNoBand() {
+        assertTrue(R.BOX_LAST_TAP_BLEEDS)
+        assertEquals(R.MAIL_PAGER_GAP_DP, R.BOX_LAST_GAP_DP)
+        // One possible scam, or one email to answer: its row is the box's last thing.
+        assertTrue(R.mailRowEndsBox(pages = 1, draftBar = false, lineUnder = false, cardUnder = false))
+        // A pager, Draft replies, a snoozed or held line, or Time to chase under it: the row isn't last.
+        assertFalse(R.mailRowEndsBox(pages = 2, draftBar = false, lineUnder = false, cardUnder = false))
+        assertFalse(R.mailRowEndsBox(pages = 1, draftBar = true, lineUnder = false, cardUnder = false))
+        assertFalse(R.mailRowEndsBox(pages = 1, draftBar = false, lineUnder = true, cardUnder = false))
+        assertFalse(R.mailRowEndsBox(pages = 1, draftBar = false, lineUnder = false, cardUnder = true))
+        // "No drafts ⓘ" at the foot of Mail to answer, unless a line or Time to chase sits under it.
+        assertTrue(R.draftBarEndsBox(lineUnder = false, cardUnder = false))
+        assertFalse(R.draftBarEndsBox(lineUnder = true, cardUnder = false))
+        assertFalse(R.draftBarEndsBox(lineUnder = false, cardUnder = true))
+        // One decision with "To a day…" under it and nothing else in To decide.
+        assertTrue(R.stackEndsBox(shown = 1, working = 0, comingUp = 0, footLine = false))
+        assertFalse(R.stackEndsBox(shown = 3, working = 0, comingUp = 0, footLine = false))
+        assertFalse(R.stackEndsBox(shown = 1, working = 1, comingUp = 0, footLine = false))
+        assertFalse(R.stackEndsBox(shown = 1, working = 0, comingUp = 2, footLine = false))
+        assertFalse(R.stackEndsBox(shown = 1, working = 0, comingUp = 0, footLine = true))
+    }
 }

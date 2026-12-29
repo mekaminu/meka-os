@@ -1,5 +1,6 @@
 package os.meka.android.today
 
+import os.meka.android.designsystem.bleedBottom
 import os.meka.android.ask.litGold
 
 import android.content.Context
@@ -362,9 +363,17 @@ private fun PagerArrow(glyph: String, label: String, on: Boolean, bleed: Boolean
  * Task · More under it.
  */
 @Composable
-internal fun NeedsYouMailRowView(row: os.meka.core.domain.NeedsYouMailRow, open: Boolean, onTap: () -> Unit) {
+internal fun NeedsYouMailRowView(
+    row: os.meka.core.domain.NeedsYouMailRow, open: Boolean,
+    /**
+     * Found and fixing, week 10, A10 (g01 5): the row is its box's last thing, so its 8 dp foot hangs into the list's gap
+     * (the tap stays whole) and the box's edge sits [os.meka.core.domain.NeedsYouGroupRules.BOX_LAST_GAP_DP] under its words.
+     */
+    bleed: Boolean = false,
+    onTap: () -> Unit,
+) {
     val haptics = rememberMekaHaptics()
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().then(if (bleed) Modifier.bleedBottom(NEEDS_YOU_ROW_FOOT) else Modifier)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Meka.colors.hairline))
         Column(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(MekaRadius.s))

@@ -296,6 +296,37 @@ object NeedsYouGroupRules {
     const val MAIL_PAGER_GAP_DP = 24
 
     /**
+     * Found and fixing, week 10, A10 (walk-through 2026-12-27, g01 5): on the Fold a box whose last thing was a thin mail
+     * row (one possible scam, one email to answer), Draft replies' "No drafts ⓘ" or To decide's "To a day…" ended in a
+     * band of about 70–90 px: the row's own 8 dp foot or the pill's spare 8 dp of its 48 dp tap, then the list's 8 dp gap
+     * and the box's 16 dp foot (and, under "No drafts", 8 dp more over the bar's empty line). That spare 8 dp now
+     * bleeds into the gap (the tap stays whole), and the empty line takes no room, so the last words or the last pill
+     * sit [BOX_LAST_GAP_DP] above the box's edge, the same as the pager and To decide's foot line. The Mac's boxes pad
+     * their last row 8 pt with no 48 dp taps and are unchanged.
+     */
+    const val BOX_LAST_TAP_BLEEDS = true
+
+    /** The Fold's gap from a box's last words or pill to the box's edge under them (as [MAIL_PAGER_GAP_DP]). */
+    const val BOX_LAST_GAP_DP = 24
+
+    /**
+     * Whether a boxed mail list's last thin row is the last thing in its box, so its 8 dp foot bleeds ([BOX_LAST_TAP_BLEEDS]):
+     * no pager ([pages] 1), no Draft replies bar, no snoozed or held line and no card (Time to chase) under the list.
+     */
+    fun mailRowEndsBox(pages: Int, draftBar: Boolean, lineUnder: Boolean, cardUnder: Boolean): Boolean =
+        BOX_LAST_TAP_BLEEDS && pages <= 1 && !draftBar && !lineUnder && !cardUnder
+
+    /** Whether Draft replies' bar is the last thing in its box (nothing under it but the box's edge), so its pills' spare bleeds. */
+    fun draftBarEndsBox(lineUnder: Boolean, cardUnder: Boolean): Boolean = BOX_LAST_TAP_BLEEDS && !lineUnder && !cardUnder
+
+    /**
+     * Whether To decide's stack of [shown] cards is the last thing in its box: no "2 more waiting" line, no task being worked on, no
+     * reminder and no foot line under it, so "To a day…"'s spare 8 dp bleeds to the box's edge.
+     */
+    fun stackEndsBox(shown: Int, working: Int, comingUp: Int, footLine: Boolean): Boolean =
+        BOX_LAST_TAP_BLEEDS && NeedsYouStackRules.moreLine(shown) == null && working == 0 && comingUp == 0 && !footLine
+
+    /**
      * "2 to chase from your lists": the one row inside To decide that takes the big lists card's place. Found and fixing
      * week 9, A13 (g01 14): as "1 renewal due · from your lists" laid at its dot on the folded phone it read "1 renewal due
      * / From your lists", two lines that looked like a lost dot; it is now one phrase, as the peek says it ([listsPeek]),

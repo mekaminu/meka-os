@@ -331,6 +331,24 @@ class NeedsYouScreensTest {
         if (small.isNotEmpty()) fail("$name: buttons under 48 dp to tap:\n" + small.joinToString("\n") { "- $it" })
     }
 
+    /**
+     * Found and fixing, week 10, A10 (g01 5): one overdue task alone in To decide ends the box with its "To a day…" pill,
+     * the drawn pill NeedsYouGroupRules.BOX_LAST_GAP_DP over the box's edge (its tap's spare 8 dp made a band of about 32 dp).
+     */
+    private fun toDayEndsBox(name: String, core: MekaCore) {
+        if (core.needsYouStack.value.working.isNotEmpty()) fail("$name: a task being worked on sits under the stack; the check needs it alone")
+        val pill = compose.onAllNodes(hasTestTag("touch-pill") and
+            androidx.compose.ui.test.hasAnyAncestor(hasTestTag(os.meka.android.today.TEXT_ACTION_PILL_TAG)), useUnmergedTree = true)
+            .fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: fail("$name: no To a day… pill under the card")
+        val d = compose.density.density
+        val edge = compose.onAllNodes(hasTestTag(NEEDS_YOU_BOX_END_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.filter { it.top >= pill.bottom - 1 }.minByOrNull { it.top }?.bottom
+            ?: fail("$name: no box edge under To a day…")
+        val under = (edge - pill.bottom) / d
+        val want = NeedsYouGroupRules.BOX_LAST_GAP_DP
+        if (kotlin.math.abs(under - want) > 3) fail("$name: To a day… ends To decide in a band: ${under.toInt()} dp to the box's edge, not $want")
+    }
+
     /** The card on top of the stack as the screen orders it (nothing set aside in these tests). */
     private fun top(core: MekaCore): DecisionCard? = NeedsYouStackRules.ordered(core.needsYouStack.value, emptyList()).firstOrNull()
 
@@ -391,7 +409,10 @@ class NeedsYouScreensTest {
     fun coverEmpty() { shoot("cover-dark-empty", Fill.EMPTY) }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
-    fun coverOne() { shoot("cover-dark-one", Fill.ONE) }
+    fun coverOne() {
+        val core = shoot("cover-dark-one", Fill.ONE)
+        toDayEndsBox("cover-dark-one", core)
+    }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverMany() {

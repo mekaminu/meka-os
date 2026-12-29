@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.lightCardEdge
 import os.meka.android.designsystem.minTouch
+import os.meka.android.designsystem.bleedBottom
 import os.meka.android.designsystem.MekaMotion
 import os.meka.android.designsystem.MekaRadius
 import os.meka.android.designsystem.MekaSpace
@@ -112,6 +113,8 @@ internal fun MailNeedsSection(
     onPage: (Int) -> Unit = {},
     /** False under Possible scams to check: no Draft replies bar (a possible scam is never answered from here). */
     drafts: Boolean = true,
+    /** Boxed, another card (Time to chase) sits under this list in the same box, so its last row or bar isn't the box's foot. */
+    cardUnder: Boolean = false,
 ) {
     val haptics = rememberMekaHaptics()
     val scope = rememberCoroutineScope()
@@ -142,6 +145,11 @@ internal fun MailNeedsSection(
     // Walk-through A11: no Draft replies over the AI's "nothing is drafted" line.
     val draftAll = MailSendAllRules.draftLabel(shownRows.size, aiDown = aiLine != null)
     val sendAll = MailSendAllRules.sendAll(shownRows, texts.toMap())
+    // Found and fixing, week 10, A10 (g01 5): boxed, the box's last row or Draft replies' pills end it with no band.
+    val lineUnder = card.snoozedLine != null || card.heldLine != null
+    val barShown = drafts && MailSendAllRules.barShows(shownRows.size)
+    val rowEndsBox = boxed && os.meka.core.domain.NeedsYouGroupRules.mailRowEndsBox(pg.pages, barShown, lineUnder, cardUnder)
+    val barEndsBox = boxed && os.meka.core.domain.NeedsYouGroupRules.draftBarEndsBox(lineUnder, cardUnder)
     Column(
         (if (boxed) modifier.fillMaxWidth() else modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surfaceRaised).lightCardEdge(RoundedCornerShape(MekaRadius.m))
             .padding(MekaSpace.m)).testTag("mail-needs"),
@@ -204,6 +212,7 @@ internal fun MailNeedsSection(
                         // Walk-through A27: in the box, its pills and line start on the rows' text line.
                         modifier = if (boxed) Modifier.padding(horizontal = MekaSpace.m) else Modifier,
                         thin = boxed,
+                        foot = barEndsBox,
                     )
                 }
                 }
@@ -211,8 +220,10 @@ internal fun MailNeedsSection(
                 shownRows.forEach { row ->
                     androidx.compose.runtime.key(row.id) {
                         val rowOpen = !boxed || row.id in openRows
+                        // Week 10 A10 (g01 5): the box's last row hangs its 8 dp foot into the gap; its answers keep their place.
+                        val rowBleeds = rowEndsBox && row.id == shownRows.lastOrNull()?.id
                         if (boxed) {
-                            NeedsYouMailRowView(os.meka.core.domain.NeedsYouGroupRules.mailRow(row), rowOpen) {
+                            NeedsYouMailRowView(os.meka.core.domain.NeedsYouGroupRules.mailRow(row), rowOpen, bleed = rowBleeds) {
                                 openRows = if (rowOpen) openRows - row.id else openRows + row.id
                             }
                         }
@@ -257,7 +268,8 @@ internal fun MailNeedsSection(
                             },
                             // Walk-through 2026-12-06 A3 (g1a 5): opened, its lines and answers start on the thin row's
                             // text line (16 dp in), as the Draft replies bar already does, not 16 dp left of it.
-                            modifier = if (boxed) Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs) else Modifier,
+                            modifier = if (boxed) Modifier.padding(start = MekaSpace.m, end = MekaSpace.m, bottom = MekaSpace.xs,
+                                top = if (rowBleeds) NEEDS_YOU_ROW_FOOT else 0.dp) else Modifier,
                         )
                         }
                     }
@@ -682,6 +694,11 @@ private fun MailSendAllBar(
     aiLine: String? = null,
     /** Walk-through 2026-12-06 A13 (g1b 6): in the Mail to answer box its line ("This device isn't connected…") reads in the thin rows' caption. */
     thin: Boolean = false,
+    /**
+     * Found and fixing, week 10, A10 (g01 5): the bar is the box's last thing, so its pills' spare 8 dp under the drawn
+     * pill bleeds to the box's edge ("No drafts ⓘ" sat in a band of about 32 dp).
+     */
+    foot: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
@@ -691,7 +708,7 @@ private fun MailSendAllBar(
     val pillFill = if (thin) Meka.colors.surfaceRaised else null
     val infoLabel = if (draftLabel == null) MailSendAllRules.aiInfoLabel(aiDown = aiLine != null) else null
     Column(modifier.fillMaxWidth().testTag("mail-send-all"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+        FlowRow(if (thin && foot) Modifier.bleedBottom(mailPillSpare()) else Modifier, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             AnimatedVisibility(sendLabel != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut()) {
                 MailCardPill(sendLabel ?: "", spoken = sendSpoken ?: "", fill = pillFill, onClick = onSendAll)
             }
@@ -712,10 +729,29 @@ private fun MailSendAllBar(
                     .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs).testTag(MAIL_AI_LINE_TAG))
         }
         val shown = if (sendLabel != null) MailSendAllRules.LINE else line
-        AnimatedContent(shown, transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() }, label = "mail-send-all-line") { l ->
-            if (l != null) Text(needsShown(l), style = if (thin) MekaType.caption else MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.testTag("mail-send-all-line"))
+        // Week 10 A10 (g01 5): with no line, nothing is laid under the pills (the empty line took the column's 8 dp gap).
+        // The last line stays put while it fades out.
+        val kept = remember { arrayOfNulls<String>(1) }
+        if (shown != null) kept[0] = shown
+        AnimatedVisibility(shown != null, enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {
+            AnimatedContent(shown ?: kept[0], transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut() }, label = "mail-send-all-line") { l ->
+                if (l != null) Text(needsShown(l), style = if (thin) MekaType.caption else MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.testTag("mail-send-all-line"))
+            }
         }
     }
+}
+
+/** A thin mail row's own foot (its 8 dp bottom padding), which bleeds when the row ends its box (week 10, A10). */
+internal val NEEDS_YOU_ROW_FOOT = MekaSpace.xs
+
+/**
+ * A mail card pill's spare under it in its 48 dp tap (the pill is its words' line and 8 dp over and under them, about
+ * 36 dp at the usual text size), which bleeds when the pill ends its box (week 10, A10); none once the words fill the tap.
+ */
+@Composable
+internal fun mailPillSpare(): androidx.compose.ui.unit.Dp {
+    val line = with(androidx.compose.ui.platform.LocalDensity.current) { MekaType.itemMeta.lineHeight.toDp() }
+    return ((MekaSpace.touch - line - MekaSpace.xs * 2) / 2).coerceAtLeast(0.dp)
 }
 
 /** Test tags on Mail to answer's "No drafts ⓘ" and the AI's line it unfolds (walk-through 2026-12-06 A15). */

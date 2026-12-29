@@ -181,6 +181,9 @@ class NeedsYouScamScreensTest {
         // tidied. Week 8, A4 (g1b 1): the Mail chip counts the mail to answer, the header's "1 mail", never the scam too.
         if (!onScreen("1 mail · 1 possible scam")) fail("$name: the header leaves the possible scam out")
         if (!onScreen("Mail 1") || onScreen("Mail 2")) fail("$name: the Mail chip doesn't read the header's 1 mail")
+        // Found and fixing, week 10, A10 (g01 5): the one scam row ends its box with no band under it: its subject sits
+        // NeedsYouGroupRules.BOX_LAST_GAP_DP over the box's edge (it was about 32 dp). One email to answer is the same row.
+        if (!byHand) lastRowEndsBox(name, "Our bank account details are changing")
         if (!byHand) return
         reach(name, hasTestTag("$NEEDS_YOU_MAIL_ROW_TAG-$scam") and hasClickAction(), "the possible scam's row")[0]
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -222,6 +225,20 @@ class NeedsYouScamScreensTest {
         until { core.mailScams.value == null }
         if (core.mailScams.value != null) fail("$name: Not a scam left it under Possible scams to check")
         if (core.mailNeeds.value?.rows?.map { it.id }?.toSet() != setOf(real, scam)) fail("$name: Not a scam didn't send it to Mail to answer")
+    }
+
+    /** The thin row whose subject is [subject] is its box's last thing, its words [NeedsYouGroupRules.BOX_LAST_GAP_DP] over the box's edge. */
+    private fun lastRowEndsBox(name: String, subject: String) {
+        val d = compose.density.density
+        val line = compose.onAllNodes(androidx.compose.ui.test.hasText(subject), useUnmergedTree = true).fetchSemanticsNodes()
+            // The lowest: a head's peek may name it too, over the row.
+            .maxByOrNull { it.boundsInRoot.bottom }?.boundsInRoot ?: fail("$name: no \"$subject\" row")
+        val edge = compose.onAllNodesWithTag(os.meka.android.today.NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.filter { it.top >= line.bottom - 1 }.minByOrNull { it.top }?.bottom
+            ?: fail("$name: no box edge under \"$subject\"")
+        val under = (edge - line.bottom) / d
+        val want = NeedsYouGroupRules.BOX_LAST_GAP_DP
+        if (kotlin.math.abs(under - want) > 3) fail("$name: \"$subject\" ends its box in a band: ${under.toInt()} dp to the box's edge, not $want")
     }
 
     private fun shot(name: String, settleMs: Long = 3_000L) {

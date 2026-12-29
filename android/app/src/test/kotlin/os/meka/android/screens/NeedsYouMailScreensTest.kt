@@ -490,6 +490,26 @@ class NeedsYouMailScreensTest {
         fun lineShown() = compose.onAllNodes(hasTestTag(MAIL_AI_LINE_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         reach(name, info, "\"${MailSendAllRules.aiInfoLabel(true)}\" on Mail to answer")
         if (lineShown()) fail("$name: the AI's line is open before its ⓘ is tapped")
+        // Found and fixing, week 10, A10 (g01 5): at the foot of Mail to answer, "No drafts ⓘ" ends the box with no band
+        // under it: its drawn pill sits NeedsYouGroupRules.BOX_LAST_GAP_DP over the box's edge (it was about 40 dp).
+        val n = core.mailNeeds.value ?: fail("$name: no mail to answer")
+        if (core.mailChases.value == null && n.snoozedLine == null && n.heldLine == null) {
+            // The box's list starts at Mail to answer, so its pill and the box's edge under it are both laid out.
+            val right = compose.onAllNodesWithTag(NEEDS_YOU_RIGHT_TAG).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag(if (right) NEEDS_YOU_RIGHT_TAG else NEEDS_YOU_LIST_TAG)).onFirst().performScrollToKey("mail-needs")
+            turns(500)
+            val d = compose.density.density
+            val tap = compose.onAllNodes(info, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+            // The pill is its words' line and 8 dp over and under them, centred in its 48 dp tap.
+            val line = os.meka.android.designsystem.MekaType.itemMeta.lineHeight.value * compose.density.fontScale
+            val pillBottom = tap.bottom - ((48f - line - 16f) / 2f).coerceAtLeast(0f) * d
+            val edge = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+                .map { it.boundsInRoot }.filter { it.top >= pillBottom - 1 }.minByOrNull { it.top }?.bottom
+                ?: fail("$name: no box edge under \"No drafts ⓘ\"")
+            val under = (edge - pillBottom) / d
+            val want = NeedsYouGroupRules.BOX_LAST_GAP_DP
+            if (kotlin.math.abs(under - want) > 3) fail("$name: \"No drafts ⓘ\" ends Mail to answer in a band: ${under.toInt()} dp to the box's edge, not $want")
+        }
         if (shows(hasText(MailSendAllRules.draftLabel(core.mailNeeds.value?.rows?.size ?: 0) ?: "Draft replies to", substring = true)))
             fail("$name: Draft replies sits beside \"No drafts ⓘ\"")
         tap(name, "No drafts ⓘ", info)

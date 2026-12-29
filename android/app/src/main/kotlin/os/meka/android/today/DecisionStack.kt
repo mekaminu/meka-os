@@ -1,5 +1,6 @@
 package os.meka.android.today
 
+import os.meka.android.designsystem.bleedBottom
 import os.meka.android.ask.litGold
 
 import os.meka.android.designsystem.containerOrigin
@@ -89,6 +90,11 @@ fun DecisionStackView(
     toDays: () -> List<FeedDay> = { emptyList() },
     /** A day chip tapped under the top card: its task goes to that day of the Board; Undo on the bar. */
     onToDay: (DecisionCard, Long) -> Unit = { _, _ -> },
+    /**
+     * Found and fixing, week 10, A10 (g01 5): whether the stack, with this many cards shown, is its box's last thing
+     * (NeedsYouGroupRules.stackEndsBox), so "To a day…"'s spare 8 dp bleeds to the box's edge.
+     */
+    endsBox: (shown: Int) -> Boolean = { false },
 ) {
     // Cards already done or snoozed stay hidden until the core drops them (a frame or two), so they don't flash back.
     var gone by remember { mutableStateOf(emptySet<String>()) }
@@ -105,7 +111,7 @@ fun DecisionStackView(
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             val widthPx = constraints.maxWidth.toFloat()
             key(top.id) {
-                TopCard(top, widthPx, onMove = { move, flies ->
+                TopCard(top, widthPx, bleed = endsBox(shown.size), onMove = { move, flies ->
                     if (flies && top.effect(move) != DecisionEffect.SET_ASIDE) gone = gone + top.id
                     onMove(top, move)
                 }, toDays = toDays, onToDay = { day -> gone = gone + top.id; onToDay(top, day) })
@@ -122,6 +128,8 @@ fun DecisionStackView(
 private fun TopCard(
     card: DecisionCard, widthPx: Float, onMove: (DecisionMove, Boolean) -> Unit,
     toDays: () -> List<FeedDay> = { emptyList() }, onToDay: (Long) -> Unit = {},
+    /** Week 10 A10 (g01 5): the card ends its box, so "To a day…"'s spare under its pill bleeds to the box's edge. */
+    bleed: Boolean = false,
 ) {
     val reduced = Meka.reducedMotion
     val haptics = rememberMekaHaptics()
@@ -238,7 +246,7 @@ private fun TopCard(
             StackButton(labels[1], primary = false, Modifier.weight(weights[1])) { perform(DecisionMove.OPEN) }
             StackButton(labels[2], primary = true, Modifier.weight(weights[2])) { perform(DecisionMove.YES) }
         }
-        if (BoardFeedRules.canSendToDay(card)) CardToDay(card, toDays) { day ->
+        if (BoardFeedRules.canSendToDay(card)) CardToDay(card, toDays, bleed) { day ->
             // The card fades as it leaves for that day (reduced motion: at once); the next one rises.
             scope.launch {
                 if (!reduced) fade.animateTo(0f, tween(160))
@@ -255,7 +263,7 @@ private fun TopCard(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, onToDay: (Long) -> Unit) {
+private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, bleed: Boolean, onToDay: (Long) -> Unit) {
     val haptics = rememberMekaHaptics()
     var choosing by rememberSaveable(card.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
@@ -265,7 +273,8 @@ private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, onToDay: 
         if (os.meka.core.domain.TextActionShape.TO_DAY_IS_PILL) {
             os.meka.android.designsystem.SmallPill(
                 BoardFeedRules.TO_DAY, toDayInk, spoken = BoardFeedRules.needsSpoken(card.title),
-                modifier = Modifier.testTag(TEXT_ACTION_PILL_TAG).semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD },
+                modifier = Modifier.then(if (bleed) Modifier.bleedBottom(TO_DAY_PILL_SPARE) else Modifier)
+                    .testTag(TEXT_ACTION_PILL_TAG).semantics { litGold = os.meka.core.domain.NeedsYouDecideGold.TO_DAY_IS_GOLD },
             ) { haptics.tick(); choosing = !choosing }
         } else {
             Text(
@@ -278,7 +287,8 @@ private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, onToDay: 
             )
         }
         AnimatedVisibility(choosing, enter = unfold(), exit = fold()) {
-            Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+            // The pill's bled spare comes back over "Which day?", so the days unfold where they always did.
+            Column(Modifier.padding(top = if (bleed) TO_DAY_PILL_SPARE else 0.dp), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Text(BoardFeedRules.PICK, style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.padding(horizontal = MekaSpace.xs))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                     toDays().forEach { d ->
@@ -289,6 +299,9 @@ private fun CardToDay(card: DecisionCard, toDays: () -> List<FeedDay>, onToDay: 
         }
     }
 }
+
+/** "To a day…"'s spare under its drawn 32 dp pill in its 48 dp tap (week 10, A10). */
+internal val TO_DAY_PILL_SPARE = (MekaSpace.touch - os.meka.core.domain.DonePillSpec.HEIGHT_DP.dp) / 2
 
 /** Which move the card is leaning towards (shown faintly before it's armed). */
 private fun preview(x: Float, y: Float): DecisionMove? = when {
