@@ -126,6 +126,7 @@ struct GoalsScreen: View {
                     Text("\(finished) finished").font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }
                 AddGoalRow(palette: palette).padding(.top, MekaSpace.m)
+                PlanGoalsRow(palette: palette).padding(.top, MekaSpace.xs)
                 // Study plan, slice 1: courses with their modules and lessons, under the goals.
                 StudySection(palette: palette).padding(.top, MekaSpace.xl)
             }
@@ -1040,6 +1041,155 @@ private struct AddGoalRow: View {
     var body: some View {
         GoalAddRowButton(row: GoalAddRules.shared.goalRow, palette: palette, gold: GoalsPageGold.shared.ADD_ROW_IS_GOLD) { open = true }
             .sheet(isPresented: $open) { GoalAddSheetView(palette: palette) { open = false } }
+    }
+}
+
+/// Goals with habits, step 3: **Plan my goals**, the Mac twin of the Fold's `GoalPlanSheetView`. The row opens a sheet
+/// with a few lines for the outline; Read it reads it on the device and the proposals fade in under it as Break it down's
+/// tickable rows (all ticked; indented under their goal; unticking a goal unticks what's under it). Changing the outline
+/// fades them away. Keep adds the ticked rows and closes the sheet; "Added … · Undo" shows under the row. Only Strings
+/// cross to the core. Reduce Motion: fades only.
+private struct PlanGoalsRow: View {
+    @Environment(CoreModel.self) private var model
+    let palette: MekaPalette
+    @State private var open = false
+    @State private var kept: GoalPlanKept?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            GoalAddRowButton(row: GoalPlanRules.shared.row, palette: palette, gold: GoalsPageGold.shared.ADD_ROW_IS_GOLD) { open = true }
+            if let k = kept {
+                HStack(spacing: MekaSpace.m) {
+                    Text(k.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    Button("Undo") { kept = nil; model.undoGoalPlan(k) }
+                        .mekaSlimPill(palette.textPrimary, fill: palette.surfaceRaised)
+                        .accessibilityLabel("Undo: " + k.line)
+                }
+                .transition(.opacity)
+            }
+        }
+        .sheet(isPresented: $open) {
+            GoalPlanSheet(palette: palette, close: { open = false }) { k in if !k.isEmpty { kept = k } }
+        }
+    }
+}
+
+private struct GoalPlanSheet: View {
+    @Environment(CoreModel.self) private var model
+    @Environment(\.mekaReduceMotion) private var reduceMotion
+    let palette: MekaPalette
+    let close: () -> Void
+    let onKept: (GoalPlanKept) -> Void
+    @State private var outline = ""
+    @State private var plan: GoalPlan?
+    @State private var ticked: Set<String> = []
+    @State private var busy = false
+
+    var body: some View {
+        let R = GoalPlanRules.shared
+        let sheet = R.sheet
+        let read = plan.map { !$0.isEmpty } ?? false
+        VStack(alignment: .leading, spacing: MekaSpace.xs) {
+            Text(sheet.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
+            ZStack(alignment: .topLeading) {
+                if outline.isEmpty {
+                    Text(sheet.hint).font(MekaType.body).foregroundStyle(palette.textTertiary)
+                        .padding(.horizontal, 5).padding(.vertical, 1).allowsHitTesting(false)
+                }
+                TextEditor(text: $outline).font(MekaType.body).scrollContentBackground(.hidden)
+                    .accessibilityLabel(sheet.spokenHint)
+            }
+            .frame(height: 150)
+            .padding(MekaSpace.xs)
+            .background(palette.surfaceRaised, in: RoundedRectangle(cornerRadius: MekaRadius.m))
+            .onChange(of: outline) { _, _ in plan = nil; ticked = [] }
+            if let p = plan {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                        if p.isEmpty {
+                            Text(R.NOTHING_LINE).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                        } else {
+                            Text(R.readyLine(plan: p)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                            ForEach(Array(p.rows.enumerated()), id: \.element.key) { i, r in
+                                if let label = section(p.rows, i) {
+                                    Text(label).font(MekaType.caption).foregroundStyle(palette.textTertiary).padding(.top, MekaSpace.xs)
+                                }
+                                row(r, plan: p)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 320)
+                .transition(.opacity)
+            }
+            Text(LoneWordGlue.shared.kept(line: sheet.note)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(GoalAddRules.shared.CLOSE, action: close).keyboardShortcut(.cancelAction)
+                Button(R.buttonLabel(read: read, ticked: Int32(ticked.count)), action: go).keyboardShortcut(.defaultAction)
+                    .disabled(busy || (read ? ticked.isEmpty : outline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+            }
+        }
+        .padding(MekaSpace.l)
+        .frame(width: 480)
+        .background(palette.surface)
+        .animation(MekaMotion.appear(reduced: reduceMotion), value: plan == nil)
+        .animation(MekaMotion.appear(reduced: reduceMotion), value: ticked)
+    }
+
+    /// The label above a top row when it starts a new kind (Goals, Tasks not under a goal, Habits not under a goal).
+    private func section(_ rows: [GoalPlanRow], _ i: Int) -> String? {
+        let R = GoalPlanRules.shared
+        func label(_ r: GoalPlanRow) -> String? {
+            guard r.parentKey == nil else { return nil }
+            return r.isGoal ? R.GOALS_LABEL : r.isTask ? R.LOOSE_TASKS_LABEL : R.LOOSE_HABITS_LABEL
+        }
+        guard let mine = label(rows[i]) else { return nil }
+        let before = rows[..<i].compactMap(label).last
+        return before == mine ? nil : mine
+    }
+
+    private func row(_ r: GoalPlanRow, plan p: GoalPlan) -> some View {
+        let on = ticked.contains(r.key)
+        return Button {
+            MekaHaptics.light()
+            ticked = GoalPlanRules.shared.toggle(plan: p, ticked: ticked, key: r.key)
+        } label: {
+            HStack(spacing: MekaSpace.m) {
+                TickRingView(done: on, palette: palette).frame(width: 18, height: 18)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(r.title).font(r.isGoal ? MekaType.itemTitle : MekaType.body).foregroundStyle(palette.textPrimary)
+                    Text(r.meta).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                }
+            }
+            .padding(.leading, MekaSpace.l * CGFloat(r.depth))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MekaPressStyle())
+        .accessibilityLabel((on ? "Don't keep " : "Keep ") + r.title + ", " + r.meta)
+    }
+
+    private func go() {
+        guard !busy else { return }
+        busy = true
+        let text = outline
+        if let p = plan, !p.isEmpty {
+            let keys = Array(ticked)
+            Task {
+                let k = await model.keepGoalPlan(text, ticked: keys)
+                busy = false
+                if let k { onKept(k); close() }
+            }
+        } else {
+            Task {
+                let p = await model.readGoalPlan(text)
+                plan = p
+                ticked = p.map { GoalPlanRules.shared.allKeys(plan: $0) } ?? []
+                busy = false
+            }
+        }
     }
 }
 

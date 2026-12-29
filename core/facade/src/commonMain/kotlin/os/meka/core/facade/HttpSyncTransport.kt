@@ -366,6 +366,17 @@ sealed class BreakdownOutcome {
 }
 
 /** What Keep added from a breakdown ([MekaCore.keepBreakdown]): [line] for the bar, and what Undo takes back. */
+/** What Plan my goals kept: the bar's line and what Undo takes back. */
+class GoalPlanKept internal constructor(
+    val line: String,
+    internal val goalIds: List<String>,
+    internal val habitIds: List<String>,
+    internal val taskIds: List<String>,
+) {
+    /** Nothing was added. */
+    val isEmpty: Boolean get() = goalIds.isEmpty() && habitIds.isEmpty() && taskIds.isEmpty()
+}
+
 class BreakdownKept internal constructor(
     val line: String,
     internal val milestoneIds: List<String>,

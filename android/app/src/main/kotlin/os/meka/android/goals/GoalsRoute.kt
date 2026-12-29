@@ -152,6 +152,8 @@ fun GoalsRoute(core: MekaCore) {
     var habitsOpen by rememberSaveable { mutableStateOf(false) }
     // Which add sheet is open over Goals (walk-through week 5, A17), if any.
     var adding by rememberSaveable { mutableStateOf<Adding?>(null) }
+    // Goals with habits, step 3: what Plan my goals just kept, for its Undo.
+    var planKept by remember { mutableStateOf<os.meka.core.facade.GoalPlanKept?>(null) }
     // Study plan, slice 1: a course opens as a pane like Fasting; a removed course offers Undo here.
     val study by core.studyView.collectAsState()
     var studyOpen by rememberSaveable { mutableStateOf<String?>(null) }
@@ -369,6 +371,14 @@ fun GoalsRoute(core: MekaCore) {
         item(key = "add-goal") {
             GoalAddRowView(os.meka.core.domain.GoalAddRules.goalRow, Modifier.animateItem().padding(top = MekaSpace.m).testTag(GOALS_ADD_GOAL_TAG), gold = GoalsPageGold.ADD_ROW_IS_GOLD) { adding = Adding.GOAL }
         }
+        item(key = "plan-goals") {
+            Column(Modifier.animateItem()) {
+                GoalAddRowView(os.meka.core.domain.GoalPlanRules.row, Modifier.padding(top = MekaSpace.xs).testTag(GOALS_PLAN_TAG), gold = GoalsPageGold.ADD_ROW_IS_GOLD) { adding = Adding.PLAN }
+                planKept?.let { kept ->
+                    GoalPlanKeptLine(kept, Modifier.padding(bottom = MekaSpace.xs)) { haptics.tick(); planKept = null; act { core.undoGoalPlan(kept) } }
+                }
+            }
+        }
         // Study plan, slice 1: courses with their modules and lessons, under the goals.
         item(key = "study") {
             StudySection(
@@ -392,6 +402,12 @@ fun GoalsRoute(core: MekaCore) {
         )
         Adding.GOAL -> GoalAddSheetView(
             onAdd = { title, target, hz -> act { core.addGoal(title, target, hz) } },
+            onClose = { adding = null },
+        )
+        Adding.PLAN -> GoalPlanSheetView(
+            read = { core.readGoalPlan(it) },
+            keep = { plan, keys -> runCatching { core.keepGoalPlan(plan, keys) }.getOrNull() },
+            onKept = { kept -> if (!kept.isEmpty) planKept = kept },
             onClose = { adding = null },
         )
         null -> Unit
@@ -1004,7 +1020,7 @@ internal enum class GoalSetting { HORIZON, DUE, UNDER, HABIT }
 internal enum class HabitSetting { OFTEN, WHEN, LONG, BOOK, ROTATION, TOWARDS }
 
 /** The add sheet open over Goals. */
-private enum class Adding { HABIT, GOAL }
+private enum class Adding { HABIT, GOAL, PLAN }
 
 /** The tags the screen tests find Goals' add rows by. */
 const val GOALS_ADD_HABIT_TAG = "goals-add-habit"

@@ -7228,6 +7228,78 @@ class MekaCore(
         Unit
     }
 
+    /**
+     * Goals with habits, step 3: **Plan my goals**. Reads the outline he typed, pasted or said into proposals
+     * ([os.meka.core.domain.GoalPlanRules.read]) on the device; the outline never leaves it. Goals he already has take
+     * what's under them; habits and open tasks he already has aren't proposed again. Nothing is written until
+     * [keepGoalPlan].
+     */
+    suspend fun readGoalPlan(outline: String): os.meka.core.domain.GoalPlan = onCore {
+        val all = tasks.all()
+        val (goalItems, _) = goals.goals(all)
+        os.meka.core.domain.GoalPlanRules.read(
+            outline, todayEpochDay(),
+            existingGoals = goalItems.associate { it.title to it.id },
+            existingHabits = goals.habits().map { it.title },
+            openTasks = all.filter { !it.lifecycle.isTerminal }.map { it.title },
+        )
+    }
+
+    /**
+     * Keeps the rows of [plan] whose keys are [ticked], in the outline's order, each in one commit: a goal (under its
+     * goal, with its horizon and done-by day; one he already has is used as it is), each habit towards its goal in its
+     * list, Do or Avoid, with any last day, and each task linked to its goal, planned for its day; loose tasks keep his
+     * order. A row whose goal wasn't kept isn't kept either. Returns the bar's line and what [undoGoalPlan] takes back.
+     */
+    suspend fun keepGoalPlan(plan: os.meka.core.domain.GoalPlan, ticked: List<String>): GoalPlanKept = onCore {
+        val keep = ticked.toSet()
+        val goalIds = mutableMapOf<String, String>()
+        val newGoals = mutableListOf<String>()
+        val habitIds = mutableListOf<String>()
+        val taskIds = mutableListOf<String>()
+        val today = todayEpochDay()
+        for (r in plan.rows) {
+            if (r.key !in keep) continue
+            val parentKey = r.parentKey
+            val parent = if (parentKey == null) null else (goalIds[parentKey] ?: continue)
+            when (r.kind) {
+                os.meka.core.domain.GoalPlanKind.GOAL -> {
+                    val existing = r.existingGoalId?.takeIf { goals.goalExists(it) }
+                    goalIds[r.key] = existing ?: goals.addGoal(r.title, null, r.horizon, parentId = parent, dueDay = r.dueDay?.takeIf { it >= today })
+                        .also { newGoals += it }
+                }
+                os.meka.core.domain.GoalPlanKind.HABIT -> {
+                    val id = goals.addHabitToList(r.title, r.avoid, r.list, r.perWeek, remindAt = null, goalId = parent)
+                    r.untilDay?.takeIf { it >= today }?.let { goals.setHabitUntil(id, it, null) }
+                    habitIds += id
+                }
+                os.meka.core.domain.GoalPlanKind.TASK -> {
+                    val id = tasks.create(NewTask(r.title, goalId = parent))
+                    r.day?.takeIf { it >= today }?.let { tasks.setWhen(id, it, null) }
+                    taskIds += id
+                }
+            }
+        }
+        followBlocks(taskIds)
+        GoalPlanKept(os.meka.core.domain.GoalPlanRules.keptLine(newGoals.size, habitIds.size, taskIds.size), newGoals, habitIds, taskIds)
+    }
+
+    /**
+     * For Swift: [keepGoalPlan] from the [outline] itself, read again here, so only Strings cross from the main actor
+     * (the keys are the same while nothing he has changed in between).
+     */
+    suspend fun keepGoalPlanOutline(outline: String, ticked: List<String>): GoalPlanKept = keepGoalPlan(readGoalPlan(outline), ticked)
+
+    /** Undo on a kept plan: its tasks (a done one stays), its habits and its new goals go, the goals under others first. */
+    suspend fun undoGoalPlan(kept: GoalPlanKept) = onCore {
+        val open = tasks.all().filter { it.id in kept.taskIds && !it.lifecycle.isTerminal }.map { it.id }
+        open.forEach { tasks.delete(it) }
+        followBlocks(open)
+        kept.habitIds.forEach { id -> try { goals.deleteHabit(id) } catch (_: os.meka.core.domain.ValidationException) {} }
+        kept.goalIds.reversed().filter { goals.goalExists(it) }.forEach { goals.deleteGoal(it) }
+        Unit
+    }
+
     // ---- Fasting ----
 
     /** Starts a fast [startedMinutesAgo] minutes ago (0: now) with the plan's goal. */

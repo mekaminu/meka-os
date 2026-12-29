@@ -4114,6 +4114,31 @@ final class CoreModel {
         MekaHaptics.tick()
         run { try await $0.undoBreakdown(kept: kept) }
     }
+    // MARK: Goals with habits, step 3: Plan my goals
+
+    /// Reads the outline into proposals on the device; only the String crosses to the core. Nothing is added until Keep.
+    func readGoalPlan(_ outline: String) async -> GoalPlan? {
+        guard let core else { return nil }
+        do { return try await core.readGoalPlan(outline: outline) } catch { lastError = error.localizedDescription; return nil }
+    }
+    /// Keeps the ticked rows: the outline and the keys (Strings) cross to the core, which reads it again and adds them.
+    func keepGoalPlan(_ outline: String, ticked: [String]) async -> GoalPlanKept? {
+        guard let core else { return nil }
+        do {
+            let kept = try await core.keepGoalPlanOutline(outline: outline, ticked: ticked)
+            MekaHaptics.light()
+            return kept
+        } catch {
+            MekaHaptics.tick()
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+    /// Undo on a kept plan: sent to the core once.
+    func undoGoalPlan(_ kept: GoalPlanKept) {
+        MekaHaptics.tick()
+        run { try await $0.undoGoalPlan(kept: kept) }
+    }
     /// Each tick of the habit adds 1 to the goal's number (nil stops it).
     func setGoalNumberHabit(_ goalID: String, _ habitID: String?) {
         MekaHaptics.tick()

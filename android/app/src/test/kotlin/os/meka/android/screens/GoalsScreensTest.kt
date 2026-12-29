@@ -396,6 +396,46 @@ class GoalsScreensTest {
         waitFor("the goal sheet stayed open after Add") { !sheetOpen() }
     }
 
+    /**
+     * Goals with habits, step 3, by hand: Plan my goals opens its sheet; an outline (invented goals) read with Read it
+     * unfolds its proposals all ticked; unticking a goal unticks its habit; Keep adds the rest and closes the sheet;
+     * "Added … · Undo" takes it all back.
+     */
+    @Test @Config(qualifiers = ScreenShots.INNER)
+    fun planMyGoalsByHand() {
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, ThemeChoice.DARK)
+        val core = core()
+        context.useCoreForScreens(core)
+        clock = now
+        runBlocking { core.tick() }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MekaTheme {
+                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) { GoalsRoute(core) }
+            }
+        }
+        turns()
+        compose.onNodeWithTag(GOALS_LIST_TAG).performScrollToKey("plan-goals")
+        turns()
+        compose.onNodeWithTag(os.meka.android.goals.GOALS_PLAN_TAG, useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        turns(1_000)
+        if (!sheetOpen()) fail("Goals: Plan my goals opened no sheet")
+        val title = os.meka.core.domain.GoalPlanRules.ACTION
+        typeInto(os.meka.core.domain.GoalPlanRules.sheet.spokenHint, "Get fitter this year\n- Stretch every morning\n- Avoid takeaway\nRead two books this month\nTasks\n- Email Sam")
+        tapSaid("Read it, $title")
+        waitFor("Read it showed no proposals") { compose.onAllNodes(hasText("Stretch"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        if (core.goalsView.value.goals.isNotEmpty()) fail("Goals: Read it added something before Keep")
+        tapSaid("Don't keep Read two books, Month goal")
+        tapSaid("Keep 4, $title")
+        waitFor("Keep added nothing") { core.goalsView.value.goals.map { it.title } == listOf("Get fitter") }
+        if (core.goalsView.value.habits.size != 2) fail("Goals: Keep added ${core.goalsView.value.habits.size} habits")
+        waitFor("the plan sheet stayed open after Keep") { !sheetOpen() }
+        waitFor("no Added line with Undo") { compose.onAllNodes(hasText("Added 1 goal, 2 habits and 1 task"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        tapSaid("Undo: Added 1 goal, 2 habits and 1 task")
+        waitFor("Undo left the plan") { core.goalsView.value.goals.isEmpty() && core.goalsView.value.habits.isEmpty() }
+    }
+
     private fun choiceSheetOpen() = compose.onAllNodes(hasTestTag(NOTIFY_CHOICE_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /**
