@@ -604,7 +604,9 @@ class WorkScreensTest {
         turns(1_000)
         if (core.workMode.value.commute.toWorkMin != 90) fail("Work: 1 h 30 in the To work sheet didn't set the commute (${core.workMode.value.commute})")
         if (sheetOpen()) fail("Work: choosing 1 h 30 didn't close the commute's sheet")
-        ScreenShots.awaitShows(compose, "work-by-hand", "1 h 30 there · 1 h home")
+        // Week 10, A11: the To work row says the new time itself (no line over the rows says "1 h 30 there · …").
+        ScreenShots.awaitShows(compose, "work-by-hand", "1 h 30")
+        if (ScreenShots.shows(compose, "1 h 30 there · 1 h home")) fail("work-by-hand: Commute still has a line over its rows")
         // Walk-through week 5, A17: Leaving now's To row opens the names; Morgan there sends the draft to Morgan.
         val leavingTo = compose.onAllNodes(hasTestTag(LEAVING_TO_TAG) and hasClickAction())
         if (leavingTo.fetchSemanticsNodes().isEmpty()) fail("Work: no Leaving now To row")
