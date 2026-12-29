@@ -52,7 +52,7 @@ import kotlin.test.fail
  * The quality gate for Work mode → Obi on calls (slice 4): the page on the Fold's cover and inner screens, Dark and
  * Light, read for nonsense, cut lines, broken words and whole touch targets. By hand: the Monthly cap row's sheet sets £30
  * and closes, Booking calls switches off, Where you work's switch turns on, Keep recordings' sheet sets Don't keep.
- * The ⓘ opens the help and folds it away; Live conversation off leaves nothing gold (week 8, A15). The by-hand shot is
+ * The ⓘ opens the help and folds it away; nothing is gold, Live conversation on or off (week 10, A9). The by-hand shot is
  * the cap's one change (week 10, A8).
  * Walk-through week 5, A17: no open chip row for the cap, what callers may know or the recordings. Invented data only
  * (rule 13).
@@ -128,7 +128,8 @@ class ObiCallsScreensTest {
         val oneLine = listOf(LiveCallRules.SUB, CallsSettingsRules.SLOTS_SUB, CallsSettingsRules.BOOKING_SUB, CallsSettingsRules.FOOTER) +
             listOf(LiveCallRules.Knows.BACK, LiveCallRules.Knows.NAME, LiveCallRules.Knows.WORK, LiveCallRules.Knows.EMAIL).map { CallsChoiceRules.knowsLine(it.wire) }
         oneLine.forEach { ScreenShots.assertLaidOneLine(compose, name, LoneWordGlue.kept(it)) }
-        // Week 8, A15: the help is behind the title's ⓘ, and Live conversation's switch is the page's one gold thing.
+        // Week 8, A15: the help is behind the title's ⓘ. Week 10, A9 (g15 7): Live conversation's switch, on, is the
+        // strong ink like every other switch, so nothing on the page is gold.
         if (helpShown()) fail("$name: the help shows before the ⓘ is tapped")
         assertGold(name, live = true)
         return core
@@ -137,16 +138,16 @@ class ObiCallsScreensTest {
     private fun helpShown() = ScreenShots.texts(compose).any { HELP_WORDS in DateGlue.plain(it) }
 
     /**
-     * Found and fixing, week 8, A15 (g8a 3): the one gold thing is Live conversation's switch while it's on
-     * ([os.meka.core.domain.ObiCallsGold]), none when it's off; ‹ Work mode, the month's bar and the other seven
-     * switches are checked and in ink.
+     * Found and fixing, week 8, A15 (g8a 3), then week 10, A9 (g15 7): nothing on the page is gold
+     * ([os.meka.core.domain.ObiCallsGold.goldCount]), Live conversation on or off; ‹ Work mode, the month's bar and
+     * all eight switches are checked and in ink, so "on" has one look.
      */
     private fun assertGold(name: String, live: Boolean) {
         fun marked(gold: Boolean) = SemanticsMatcher.expectValue(LitGoldKey, gold)
         fun count(m: SemanticsMatcher) = compose.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().size
         val gold = count(marked(true))
         val onLive = count(marked(true) and hasAnyAncestor(hasContentDescription(LiveCallRules.TITLE)))
-        val want = if (live) 1 else 0
+        val want = os.meka.core.domain.ObiCallsGold.goldCount(liveOn = live)
         if (gold != want || onLive != want) fail("$name: $gold gold things, $onLive on Live conversation's switch, not $want")
         val ink = count(marked(false))
         // + 1: the page's ⓘ, quiet since week 9 A15.

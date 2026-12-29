@@ -7,7 +7,7 @@ import SwiftUI
 /// asked". Walk-through week 5, A17 (no open chip rows): the monthly cap and keep recordings are each one card row
 /// with a menu built from the core's choice sheet (`CallsChoiceRules`); what callers may know is a switch per thing. The
 /// words are the core's; everything is synced with the Fold. Only Bools, Int32s and Strings cross to the core. Found and
-/// fixing, week 8, A15: Live conversation's switch, while on, is the page's one gold (`ObiCallsGold`); the page's line
+/// fixing, week 10, A9: every switch that's on is the strong ink, Live conversation's too, nothing gold (`ObiCallsGold`); the page's line
 /// and the recordings note sit behind the title's ⓘ.
 ///
 /// Motion: the sheet scale-fades (system); sections stagger in; the bar grows from the left to its share on the expand

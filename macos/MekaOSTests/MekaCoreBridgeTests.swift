@@ -4166,8 +4166,9 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(r.capLine(gbp: 20), "Live conversation for up to £20 a month")
         XCTAssertEqual(r.knowsLine(key: "name"), "Obi may call you by your first name")
         XCTAssertEqual(r.knowsSpoken(c: CallsChip(key: "busy", label: "You're busy", on: true)), "You're busy, on. Obi may say you can't take the call right now")
-        // Week 8 A15: Live conversation's switch, while on, is the page's one gold; the help is behind the ⓘ.
-        XCTAssertTrue(ObiCallsGold.shared.switchIsGold(kind: .live, on: true))
+        // Week 10 A9 (g15 7): every switch that's on is the strong ink, Live conversation's too; nothing is gold.
+        XCTAssertFalse(ObiCallsGold.shared.switchIsGold(kind: .live, on: true))
+        XCTAssertEqual(ObiCallsGold.shared.goldCount(liveOn: true), 0)
         XCTAssertFalse(ObiCallsGold.shared.switchIsGold(kind: .live, on: false))
         XCTAssertFalse(ObiCallsGold.shared.switchIsGold(kind: .booking, on: true))
         XCTAssertFalse(ObiCallsGold.shared.anyGoldBesideLead())

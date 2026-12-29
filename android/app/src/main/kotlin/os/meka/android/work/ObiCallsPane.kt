@@ -101,8 +101,8 @@ internal fun ObiCallsEntry(line: String, modifier: Modifier = Modifier, onOpen: 
  * the cap; WHEN SOMEONE CALLS YOU's three switches; WHAT CALLERS MAY KNOW; the fixed BOOKING CALLS limits; RECORDINGS;
  * "Obi always says he's an AI when asked". Everything is synced with the Mac. Walk-through week 5, A17 (no open
  * chip rows): the cap and the recordings are each one card row ("Monthly cap" · "£20") opening Notifications' choice
- * sheet; what callers may know is a switch row per thing ([CallsChoiceRules]). Found and fixing, week 8, A15: Live
- * conversation's switch, while on, is the page's one gold thing ([ObiCallsGold]); the page's line and the recordings
+ * sheet; what callers may know is a switch row per thing ([CallsChoiceRules]). Found and fixing, week 10, A9: every
+ * switch that's on is the strong ink, Live conversation's too, so nothing is gold ([ObiCallsGold]); the page's line and the recordings
  * note sit behind the title's ⓘ ([LifePageHeader]). Week 9, A11: the AI promise is What callers may know's card's last
  * line ([CallsSettingsRules.KNOWS_FOOT]), not a loose caption at the page's foot.
  * Motion: sections stagger in 40 ms apart; the spend bar grows from the left to its share; switches slide with a tick
