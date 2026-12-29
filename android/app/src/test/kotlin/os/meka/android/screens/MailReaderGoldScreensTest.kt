@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.getBoundingRect
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -91,9 +91,9 @@ class MailReaderGoldScreensTest {
         turns()
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("needs-you", "mail-reader-$name"))
         // Week 10 A10 (g02 2): a two-line email's body is a card as tall as its words, not a sheet-tall empty box.
-        val body = compose.onNodeWithTag("mail-reader-body").getBoundingRect()
-        if (body.height > 180.dp) fail("$name: the two-line email's body card is ${body.height} tall")
-        val reply = compose.onNode(hasText("Reply"), useUnmergedTree = true).getBoundingRect()
+        val body = compose.onNodeWithTag("mail-reader-body", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        if ((body.bottom - body.top) > 180.dp) fail("$name: the two-line email's body card is ${(body.bottom - body.top)} tall")
+        val reply = compose.onNode(hasText("Reply"), useUnmergedTree = true).getUnclippedBoundsInRoot()
         if (reply.top - body.bottom > 200.dp) fail("$name: the answers sit ${reply.top - body.bottom} under the email's words")
         fun marked(gold: Boolean) = compose.onAllNodes(SemanticsMatcher.expectValue(LitGoldKey, gold), useUnmergedTree = true).fetchSemanticsNodes()
         if (marked(true).isNotEmpty()) fail("$name: ${marked(true).size} gold things in the reader before anything is asked")
