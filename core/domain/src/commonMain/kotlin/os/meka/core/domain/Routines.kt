@@ -237,8 +237,11 @@ data class RoutineDetail(
     val lastRun: String,
     val steps: List<RoutineStepRow>,
     /**
-     * LAST TIME: what happened the last time it ran ("Sun 1 Nov at 19:02 · 1 done, 1 shown, 1 skipped"); empty while it
-     * has never run, when the LAST RUN tile's "Not yet" already says so ([showsLastTime]).
+     * LAST TIME's line, only for a run with no step to list ("Sun 1 Nov at 19:02 · nothing to do"); empty otherwise.
+     * Walk-through 2026-12-27 A11 (g17 4): "Today at 17:15 · 2 done, 1 left to autopilot, 1 skipped" sat over four rows
+     * already saying Done, Done, Left and Skipped, under a LAST RUN tile already saying "Today 17:15"; the rows say it
+     * now ([RoutineRules.LAST_TIME_ROWS_ONLY]). Empty too while it has never run ("Not yet") or its first run goes ("First
+     * run" and the Running now card say it).
      */
     val history: String,
     val on: Boolean,
@@ -250,10 +253,11 @@ data class RoutineDetail(
     val runNow: String? = null,
 ) {
     /**
-     * Whether the page draws LAST TIME (its label and line). Walk-through 2026-12-20 A9 (g15 5): a routine that has
-     * never run said "LAST RUN · Not yet" over "It hasn't run yet…"; the tile alone says it now.
+     * Whether the page draws LAST TIME (its label and card): once a run has finished, with its rows or its one line.
+     * Walk-through 2026-12-20 A9 (g15 5): a routine that has never run said "LAST RUN · Not yet" over "It hasn't run
+     * yet…"; the tile alone says it now. Walk-through 2026-12-27 A11 (g17 4): nor while its first run goes.
      */
-    val showsLastTime: Boolean get() = history.isNotEmpty()
+    val showsLastTime: Boolean get() = history.isNotEmpty() || lastSteps.isNotEmpty()
 }
 
 /** What adding or changing a routine said, and whether nothing was written. */
@@ -590,8 +594,12 @@ object RoutineRules {
     const val NOT_YET = "Not yet"
     /** LAST TIME while it has never run: nothing, as the LAST RUN tile says "Not yet" (walk-through 2026-12-20 A9). */
     const val NO_HISTORY = ""
-    /** LAST TIME on a first run still going (walk-through 2026-11-15 A8: never "It hasn't run yet" beside Running now). */
-    const val FIRST_RUN_HISTORY = "Its first run is going now. What it did will show here when it finishes."
+    /**
+     * Walk-through 2026-12-27 A11 (g17 4): LAST TIME is its rows (each step and what it came to) under the LAST RUN tile's
+     * day and time, never a sentence counting them again; a first run going has no LAST TIME at all ("LAST RUN · First
+     * run" was over "Its first run is going now…" beside the Running now card).
+     */
+    const val LAST_TIME_ROWS_ONLY = true
     const val BACK = "Routines"
 
     /** The labels a step at [place] may have, in the order a tap moves through them. */
@@ -628,7 +636,7 @@ object RoutineRules {
         return RoutineDetail(
             r.id, r.name, whenLine(r.schedule), nextTile(r, today, nowMinute, payday), "${steps.size}",
             last?.let { lastTile(it.atMs, today, cal) } ?: if (card != null) FIRST_RUN_TILE else NOT_YET, steps,
-            last?.let { historyLine(it, today, cal) } ?: if (card != null) FIRST_RUN_HISTORY else NO_HISTORY, r.on,
+            last?.takeIf { it.log.isEmpty() }?.let { historyLine(it, today, cal) } ?: NO_HISTORY, r.on,
             lastSteps = last?.log.orEmpty(),
             running = card,
             runNow = if (card == null && r.steps.isNotEmpty()) RUN_NOW else null,

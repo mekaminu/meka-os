@@ -385,7 +385,10 @@ private fun RoutinePage(
             PageTile(RoutineRules.STEPS_TILE, d.stepCount, Modifier.weight(1f))
             PageTile(RoutineRules.LAST_TILE, d.lastRun, Modifier.weight(1f))
         }
-        d.running?.let { RunningCard(it, actions, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(1))) }
+        // Walk-through 2026-12-27 A11 (g17 5): the card here doesn't name the routine again under the page's title.
+        d.running?.let {
+            RunningCard(it, actions, Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(1)), named = RoutinesPageRules.runCardNamed(onItsPage = true))
+        }
         d.runNow?.let { label ->
             Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs).appear(rememberAppearance(1))) {
                 TouchPill(label, Meka.colors.accent, Meka.colors.onAccent, spoken = "$label: ${d.name}", onClick = onRunNow,
@@ -408,7 +411,8 @@ private fun RoutinePage(
                     .padding(RoutinesPageRules.LAST_CARD_PAD_DP.dp).testTag(ROUTINE_LAST_INSIDE_TAG),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
-                if (d.showsLastTime) {
+                // Walk-through 2026-12-27 A11 (g17 4): only a run with no step to list has a line; else its rows say it.
+                if (d.history.isNotEmpty()) {
                     Text(LoneWordGlue.kept(d.history), style = MekaType.body, color = Meka.colors.textSecondary,
                         modifier = Modifier.testTag("routine-history"))
                 }
@@ -504,7 +508,7 @@ private class RunActions(val carryOn: (String) -> Unit, val skip: (String) -> Un
  * and its place, "Waiting on you" (an Asks you step) or "Have a look" (Just show), then Carry on · Skip this step · Stop.
  */
 @Composable
-private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifier) {
+private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifier, named: Boolean = RoutinesPageRules.runCardNamed(onItsPage = false)) {
     val reduced = Meka.reducedMotion
     val fill by animateFloatAsState(c.fraction, MekaMotion.expand(reduced), label = "routine-run-bar")
     Column(
@@ -516,7 +520,7 @@ private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifi
             // A15: RUNNING NOW, the waiting line and the bar in the strong ink; Carry on is the one gold.
             Text(RoutineRules.RUNNING_NOW.uppercase(), style = MekaType.sectionLabel, color = (if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
                 modifier = Modifier.semantics { litGold = RoutinesGold.RUN_MARKS_ARE_GOLD })
-            Text(LoneWordGlue.kept(c.name), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
+            if (named) Text(LoneWordGlue.kept(c.name), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             Text(LoneWordGlue.kept(c.stepTitle), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
             Text("${c.progress} · ${c.place} · ${c.state}", style = MekaType.caption,
                 color = if (c.waitingOnYou) (if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textTertiary)

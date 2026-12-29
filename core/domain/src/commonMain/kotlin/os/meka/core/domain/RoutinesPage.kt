@@ -61,6 +61,15 @@ object RoutinesPageRules {
     /** LAST TIME's card shows once there's a line to say or a step to list ([RoutineDetail.showsLastTime]). */
     fun lastCardShows(d: RoutineDetail): Boolean = d.showsLastTime || d.lastSteps.isNotEmpty()
 
+    /**
+     * Walk-through 2026-12-27 A11 (g17 5): on a routine's own page the Running now card doesn't name the routine again
+     * under RUNNING NOW, right below the page's title; on the Routines list, where several can run, it does.
+     */
+    const val RUN_CARD_NAMED_ON_ITS_PAGE = false
+
+    /** Whether a Running now card names its routine: on the list, yes; on the routine's own page, no. */
+    fun runCardNamed(onItsPage: Boolean): Boolean = !onItsPage || RUN_CARD_NAMED_ON_ITS_PAGE
+
     /** + Add steps back to its outline while a run waits on him, when Carry on is the page's one gold ([RoutinesGold]). */
     fun quietAdd(runsGoing: Int): Boolean = !RoutinesGold.leadIsNew(runsGoing)
 }

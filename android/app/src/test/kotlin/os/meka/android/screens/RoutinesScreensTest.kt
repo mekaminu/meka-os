@@ -329,7 +329,7 @@ class RoutinesScreensTest {
         if (count("routine-running") != 1) fail("$name: Run now didn't show the Running now card")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-running"))
         val c = page()!!.running!!
-        val runLines = listOf(c.name, c.stepTitle, "${c.progress} · ${c.place} · ${c.state}")
+        val runLines = listOf(c.stepTitle, "${c.progress} · ${c.place} · ${c.state}")
         ScreenShots.assertSensible(compose, "$name-running")
         ScreenShots.assertNoBrokenWords(compose, "$name-running")
         ScreenShots.assertNoLoneWords(compose, "$name-running", runLines)
@@ -344,7 +344,16 @@ class RoutinesScreensTest {
         if (page()!!.steps.first().badge != asked.badge) fail("$name: the run's step 1 isn't the mode the page shows")
         // Walk-through 2026-11-15 A8: LAST TIME never says it hasn't run while its first run is going.
         if (onScreen("It hasn't run yet")) fail("$name: LAST TIME says it hasn't run beside Running now")
-        if (page()?.history != RoutineRules.FIRST_RUN_HISTORY) fail("$name: LAST TIME reads \"${page()?.history}\"")
+        // Walk-through 2026-12-27 A11 (g17 4): nor "Its first run is going now…" under LAST RUN's "First run": no LAST
+        // TIME at all while the first run goes; (g17 5) the card doesn't name the routine again under the page's title.
+        if (page()?.history != "") fail("$name: LAST TIME reads \"${page()?.history}\"")
+        if (onScreen(RoutineRules.LAST_TIME.uppercase()) || count(os.meka.android.ask.ROUTINE_LAST_INSIDE_TAG) != 0) {
+            fail("$name: a LAST TIME beside its first run")
+        }
+        val runCard = compose.onAllNodes(hasTestTag("routine-running"), useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
+        val namedInCard = compose.onAllNodes(hasText(os.meka.core.domain.LoneWordGlue.kept(c.name)), useUnmergedTree = true)
+            .fetchSemanticsNodes().any { runCard.contains(it.boundsInRoot.center) }
+        if (namedInCard) fail("$name: the Running now card names ${c.name} again under the page's title")
         // Walk-through A12: the bar shows the step it's on, and LAST RUN beside Running now isn't "Not yet"; walk-through
         // 2026-11-22 A6: nor "Now", as no run has finished: it says First run.
         if (c.fraction <= 0f) fail("$name: step 1's bar is empty")
@@ -362,14 +371,15 @@ class RoutinesScreensTest {
         if (page()?.lastSteps?.map { it.outcome } != listOf(RoutineOutcome.DONE, RoutineOutcome.DONE, RoutineOutcome.LEFT, RoutineOutcome.SKIPPED)) {
             fail("$name: the run's steps came to ${page()?.lastSteps?.map { it.outcome }}")
         }
-        if (!onScreen("2 done, 1 left to autopilot, 1 skipped")) fail("$name: Last time doesn't say how the run went")
-        // Walk-through 2026-12-13 A6 (g9a 7): the count's "done" is the Done rows under it, never more.
-        if (onScreen("3 done")) fail("$name: Last time counts 3 done over one Done row")
+        // Walk-through 2026-12-27 A11 (g17 4): the rows say how the run went, under LAST RUN's "Today …"; no sentence
+        // counts them again ("Today at 20:05 · 2 done, 1 left to autopilot, 1 skipped").
+        if (onScreen("1 left to autopilot") || onScreen("1 skipped") || onScreen(" done,")) fail("$name: Last time counts its rows again")
+        if (!onScreen(RoutineRules.LAST_TIME.uppercase())) fail("$name: no LAST TIME over the run's rows")
         if (!onScreen(RoutineOutcome.LEFT.label)) fail("$name: Last time doesn't list the steps")
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("routines", "cover-dark-last-time"))
         assertOneGold("$name-last-time", atLeastMarked = 4)
         assertStepsInCards("$name-last-time")
-        assertLastTimeInCard("$name-last-time", listOf("2 done, 1 left to autopilot, 1 skipped") + page()!!.lastSteps.map { it.title })
+        assertLastTimeInCard("$name-last-time", page()!!.lastSteps.map { it.title })
         tap("Back to ${RoutineRules.BACK}")
         until { count("routine-page") == 0 && count("routine-row") == 1 }
         if (count("routine-page") != 0) fail("$name: ‹ Routines left the page open")

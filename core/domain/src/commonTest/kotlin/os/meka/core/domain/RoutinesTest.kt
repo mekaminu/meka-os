@@ -211,10 +211,11 @@ class RoutinesTest {
         assertEquals(16, RoutinesPageRules.LAST_CARD_PAD_DP)
         val r = routines(fold)
         val id = r.addStarter("sunday-reset")!!.id!!
-        // Never run: no LAST TIME card (the tile's "Not yet" says it); a run going: its card holds "First run…".
+        // Never run: no LAST TIME card (the tile's "Not yet" says it); walk-through 2026-12-27 A11 (g17 4): nor while its
+        // first run goes (the tile's "First run" and the Running now card say it).
         assertFalse(RoutinesPageRules.lastCardShows(r.view().detail(id)!!))
         assertTrue(r.runNow(id))
-        assertTrue(RoutinesPageRules.lastCardShows(r.view().detail(id)!!))
+        assertFalse(RoutinesPageRules.lastCardShows(r.view().detail(id)!!))
         repeat(4) { r.carryOn(id) }
         val done = r.view().detail(id)!!
         assertTrue(done.lastSteps.isNotEmpty())
@@ -240,9 +241,10 @@ class RoutinesTest {
         // "Now" (walk-through 2026-11-22 A6: no run has finished yet).
         assertEquals(0.125f, card.fraction)
         assertEquals(RoutineRules.FIRST_RUN_TILE, r.view().detail(id)!!.lastRun)
-        // Walk-through 2026-11-15 A8: LAST TIME doesn't say "It hasn't run yet" while its first run is going.
-        assertEquals(RoutineRules.FIRST_RUN_HISTORY, r.view().detail(id)!!.history)
-        assertTrue(r.view().detail(id)!!.showsLastTime)
+        // Walk-through 2026-11-15 A8: LAST TIME doesn't say "It hasn't run yet" while its first run is going; walk-through
+        // 2026-12-27 A11 (g17 4): nor "Its first run is going now…" under "LAST RUN · First run": no LAST TIME at all.
+        assertEquals("", r.view().detail(id)!!.history)
+        assertFalse(r.view().detail(id)!!.showsLastTime)
         assertNull(r.view().detail(id)!!.runNow)
         assertEquals("Running now · step 1 of 4", r.view().rows.single().next)
         assertTrue(r.carryOn(id))
@@ -262,8 +264,11 @@ class RoutinesTest {
         assertFalse(r.carryOn(id))
         val page = r.view().detail(id)!!
         assertEquals("Today 20:05", page.lastRun)
-        // Walk-through 2026-12-13 A6 (g9a 7): each kind counted as its row names it, never "3 done" over one Done row.
-        assertEquals("Today at 20:05 · 1 done, 1 shown, 1 left to autopilot, 1 skipped", page.history)
+        // Walk-through 2026-12-27 A11 (g17 4): LAST TIME is its rows under the tile's "Today 20:05", no sentence counting
+        // them again ("Today at 20:05 · 1 done, 1 shown, 1 left to autopilot, 1 skipped").
+        assertTrue(RoutineRules.LAST_TIME_ROWS_ONLY)
+        assertEquals("", page.history)
+        assertTrue(page.showsLastTime)
         assertEquals(
             listOf(RoutineOutcome.SHOWN, RoutineOutcome.DONE, RoutineOutcome.LEFT, RoutineOutcome.SKIPPED),
             page.lastSteps.map { it.outcome },
@@ -291,8 +296,9 @@ class RoutinesTest {
         val page = routines(mac).view().detail(id)!!
         assertNull(page.running)
         assertEquals(listOf(RoutineOutcome.SHOWN, RoutineOutcome.NOT_REACHED, RoutineOutcome.NOT_REACHED), page.lastSteps.map { it.outcome })
-        // A stopped run says where it stopped, not "1 done" over a Shown row and two Not reached.
-        assertEquals("Today at 20:00 · 1 shown, stopped at step 2", page.history)
+        // A stopped run's rows say where it stopped (Shown, Not reached, Not reached); no line says it again.
+        assertEquals("", page.history)
+        assertTrue(page.showsLastTime)
     }
 
     @Test

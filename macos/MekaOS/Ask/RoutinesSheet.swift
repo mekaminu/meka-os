@@ -304,8 +304,8 @@ struct RoutinesSheet: View {
                 pageTile(RoutineRules.shared.LAST_TILE, d.lastRun)
             }
             .staggeredAppear(1)
-            if let c = d.running {
-                runningCard(c).transition(.opacity)
+            if let c = d.running { // walk-through 2026-12-27 A11 (g17 5): not named again under the sheet's title
+                runningCard(c, named: RoutinesPageRules.shared.runCardNamed(onItsPage: true)).transition(.opacity)
             } else if let runNow = d.runNow {
                 Button(runNow) { model.runRoutineNow(id) }
                     .buttonStyle(MekaPressStyle())
@@ -326,7 +326,7 @@ struct RoutinesSheet: View {
             // (RoutinesPageRules.LAST_TIME_IN_CARD), not loose lines on the sheet.
             if RoutinesPageRules.shared.lastCardShows(d: d) {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                    if d.showsLastTime {
+                    if !d.history.isEmpty { // walk-through 2026-12-27 A11 (g17 4): else its rows say it
                         Text(LoneWordGlue.shared.kept(line: d.history)).font(MekaType.body).foregroundStyle(palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -364,14 +364,16 @@ struct RoutinesSheet: View {
 
     /// The Running now card (slice 3): RUNNING NOW, the routine, the step it's on, "Step 2 of 4 · Week board · Waiting on
     /// you" with a bar that grows on the expand spring, then Carry on · Skip this step · Stop.
-    private func runningCard(_ c: RoutineRunCard) -> some View {
+    private func runningCard(_ c: RoutineRunCard, named: Bool = RoutinesPageRules.shared.runCardNamed(onItsPage: false)) -> some View {
         let id = c.id
         let fraction = CGFloat(c.fraction)
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text(RoutineRules.shared.RUNNING_NOW.uppercased()).font(MekaType.sectionLabel)
                     .tracking(MekaType.sectionLabelTracking).foregroundStyle((RoutinesGold.shared.RUN_MARKS_ARE_GOLD ? palette.accent : palette.textPrimary))
-                Text(LoneWordGlue.shared.kept(line: c.name)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                if named {
+                    Text(LoneWordGlue.shared.kept(line: c.name)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
+                }
                 Text(LoneWordGlue.shared.kept(line: c.stepTitle)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
                 Text("\(c.progress) · \(c.place) · \(c.state)").font(MekaType.caption)
                     .foregroundStyle(c.waitingOnYou ? (RoutinesGold.shared.RUN_MARKS_ARE_GOLD ? palette.accent : palette.textPrimary) : palette.textTertiary)

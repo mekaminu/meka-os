@@ -471,9 +471,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(RoutineRules.shared.barFraction(step: 0, count: 4), 0.125, accuracy: 0.0001)
         XCTAssertEqual(RoutineRules.shared.FIRST_RUN_TILE, "First run")
         // Walk-through 2026-11-15 A8: the Sunday evening just saved is Sunday reset in his words, so the Mac's START
-        // WITH ONE doesn't offer it again, and a first run going never says it hasn't run.
+        // WITH ONE doesn't offer it again. Walk-through 2026-12-27 A11 (g17 4, 5): LAST TIME is its rows alone, and the
+        // Running now card on the routine's own sheet doesn't name it again under the title.
         XCTAssertFalse(core.routinesView.value.starters.contains { $0.key == "sunday-reset" })
-        XCTAssertTrue(RoutineRules.shared.FIRST_RUN_HISTORY.hasPrefix("Its first run is going now"))
+        XCTAssertTrue(RoutineRules.shared.LAST_TIME_ROWS_ONLY)
+        XCTAssertFalse(RoutinesPageRules.shared.runCardNamed(onItsPage: true))
+        XCTAssertTrue(RoutinesPageRules.shared.runCardNamed(onItsPage: false))
     }
 
     func testWeekAheadSettingReachesSwift() async throws {

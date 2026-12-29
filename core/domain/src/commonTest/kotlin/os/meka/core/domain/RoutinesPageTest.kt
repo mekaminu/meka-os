@@ -76,4 +76,12 @@ class RoutinesPageTest {
         assertFalse(rules.quietAdd(0))
         assertTrue(rules.quietAdd(1))
     }
+
+    @Test
+    fun theRunningCardNamesItsRoutineOnlyOnTheList() {
+        // Walk-through 2026-12-27 A11 (g17 5): "Sunday reset" under RUNNING NOW, right below the page title "Sunday reset".
+        assertFalse(rules.RUN_CARD_NAMED_ON_ITS_PAGE)
+        assertFalse(rules.runCardNamed(onItsPage = true))
+        assertTrue(rules.runCardNamed(onItsPage = false))
+    }
 }
