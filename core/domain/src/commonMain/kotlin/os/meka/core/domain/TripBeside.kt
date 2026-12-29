@@ -124,9 +124,23 @@ object TripPageGold {
     /** A refused line (a leave time not read, a template with nothing to save): amber, never gold. */
     const val WARNING_IS_GOLD = false
 
+    /*
+     * Found and fixing, week 10, A9 (walk-through 2026-12-27, g21 5): Obi's suggestion card was still ringed in gold
+     * (a faint brass edge round the whole card) and the who's-going sheet ended on a gold Close (Done on the Mac), so the
+     * pack and going shots showed two or three gold things beside Add. The card's edge is the page's hairline and the
+     * sheet's Close the strong ink. Obi's small orb on the card stays brass: it is his mark (as on Today), not an action.
+     */
+
+    /** The edge round Obi's suggestion card: the hairline, as every card's. */
+    const val SUGGEST_RING_IS_GOLD = false
+    /** Close (Done on the Mac) on the header's who's-going sheet: the strong ink, as every page's Close. */
+    const val SHEET_CLOSE_IS_GOLD = false
+    /** Obi's small orb on his suggestion card: his mark, brass on every page; not counted as a gold action. */
+    const val ORB_IS_BRASS = true
+
     /** How many gold things the page draws besides the add field's [TripBesideRules.ADD]. */
     fun goldBesideAdd(): Int = listOf(
         CLOSE_IS_GOLD, COUNTDOWN_IS_GOLD, TAB_IS_GOLD, BAR_IS_GOLD, OUTLINE_IS_GOLD, SAVE_IS_GOLD, UNDO_IS_GOLD,
-        GOING_IS_GOLD, ADD_GROUP_IS_GOLD, WARNING_IS_GOLD,
+        GOING_IS_GOLD, ADD_GROUP_IS_GOLD, WARNING_IS_GOLD, SUGGEST_RING_IS_GOLD, SHEET_CLOSE_IS_GOLD,
     ).count { it }
 }

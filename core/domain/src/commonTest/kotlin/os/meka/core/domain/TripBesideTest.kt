@@ -74,4 +74,13 @@ class TripBesideTest {
         assertFalse(TripPageGold.WARNING_IS_GOLD)
         assertTrue(TripPageGold.gold(TripBesideRules.ADD))
     }
+
+    /** Week 10, A9 (g21 5): Obi's card's edge and the going sheet's Close aren't gold; his orb stays his brass mark. */
+    @Test
+    fun obisCardAndTheGoingSheetArentGold() {
+        assertFalse(TripPageGold.SUGGEST_RING_IS_GOLD)
+        assertFalse(TripPageGold.SHEET_CLOSE_IS_GOLD)
+        assertTrue(TripPageGold.ORB_IS_BRASS)
+        assertEquals(0, TripPageGold.goldBesideAdd())
+    }
 }

@@ -362,6 +362,8 @@ class TripListsScreensTest {
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, "WHO'S GOING")
+        // Week 10, A9 (g21 5): the sheet's Close is the strong ink, not a gold beside the page's Add.
+        compose.onNode(hasText("Close") and SemanticsMatcher.expectValue(os.meka.android.ask.LitGoldKey, false), useUnmergedTree = true).assertExists()
         // Walk-through A13: the saved time is the field's own text (not the hint's grey), and no example under it;
         // g6a 9: nor the time again under it.
         compose.onNode(hasSetTextAction() and hasContentDescription(TripListRules.LEAVE_DESCRIPTION)).assert(hasText("06:30"))

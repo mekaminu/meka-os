@@ -735,7 +735,7 @@ fun TripListsPane(core: MekaCore, tripId: String, onBack: () -> Unit) {
     // Walk-through week 5, A17 (g6a 9): who's going and the leave time were an open chip row and an open box unfolded on
     // the page under the header; they are now the header's sheet, rising over the page (LifeSheet), so the page keeps
     // only the header's own line ("2 people · leave home 06:30 Wednesday").
-    LifeSheet(editing && v != null, TripListRules.EDIT, TRIP_GOING_SHEET_TAG, onClose = { editing = false; leaveSaid = null }) {
+    LifeSheet(editing && v != null, TripListRules.EDIT, TRIP_GOING_SHEET_TAG, closeIsGold = TripPageGold.SHEET_CLOSE_IS_GOLD, onClose = { editing = false; leaveSaid = null }) {
         if (v != null) Column(Modifier.fillMaxWidth().testTag("trip-going"), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(TripListRules.GOING_LABEL, style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -802,7 +802,9 @@ private fun SuggestCard(card: TripSuggestion, keys: Set<String>, onAdd: (Set<Str
     val accent = Meka.colors.accent
     Column(
         Modifier.fillMaxWidth().padding(top = MekaSpace.xs).clip(RoundedCornerShape(MekaRadius.m))
-            .background(Meka.colors.surface).border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(MekaRadius.m))
+            // Week 10, A9 (g21 5): the card's edge is the hairline, not a faint gold ring ([TripPageGold.SUGGEST_RING_IS_GOLD]).
+            .background(Meka.colors.surface)
+            .border(1.dp, if (TripPageGold.SUGGEST_RING_IS_GOLD) accent.copy(alpha = 0.28f) else Meka.colors.hairline, RoundedCornerShape(MekaRadius.m))
             .padding(MekaSpace.m).testTag("trip-suggest-${card.list.wire}"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {

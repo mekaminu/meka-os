@@ -194,7 +194,7 @@ struct TripListsPanel: View {
                 .keyboardShortcut(.cancelAction)
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta)
-                .foregroundStyle(palette.accent)
+                .foregroundStyle(TripPageGold.shared.SHEET_CLOSE_IS_GOLD ? palette.accent : palette.textPrimary) // week 10, A9 (g21 5)
             }
             Text(leaveSaid?.line ?? TripListRules.shared.leaveCaption(leave: v.leave)).font(MekaType.caption)
                 .foregroundStyle(leaveSaid?.refused == true ? (TripPageGold.shared.WARNING_IS_GOLD ? palette.accent : palette.calendar3) : (leaveSaid == nil && v.leave.isEmpty ? palette.textTertiary : palette.textSecondary))
@@ -543,7 +543,7 @@ struct TripListsPanel: View {
             .padding(MekaSpace.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.background, in: RoundedRectangle(cornerRadius: MekaRadius.m))
-            .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(palette.accent.opacity(0.28), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: MekaRadius.m).strokeBorder(TripPageGold.shared.SUGGEST_RING_IS_GOLD ? palette.accent.opacity(0.28) : palette.hairline, lineWidth: 1)) // week 10, A9 (g21 5)
             .padding(.top, MekaSpace.xs)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
         }

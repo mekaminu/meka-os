@@ -5925,6 +5925,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(TripPageGold.shared.goldBesideAdd(), 0)
         XCTAssertFalse(TripPageGold.shared.CLOSE_IS_GOLD)
         XCTAssertFalse(TripPageGold.shared.OUTLINE_IS_GOLD)
+        XCTAssertFalse(TripPageGold.shared.SUGGEST_RING_IS_GOLD) // week 10, A9 (g21 5)
+        XCTAssertFalse(TripPageGold.shared.SHEET_CLOSE_IS_GOLD)
         let pieces = TripBesideRules.shared.pieces(open: true, rowIds: ["a", "b"], menuOpen: false, sheetFor: nil)
         XCTAssertEqual(pieces, [TripBesideRules.shared.HEAD, "a", "b"])
         XCTAssertTrue(TripBesideRules.shared.pieceOf(key: TripBesideRules.shared.HEAD, pieces: pieces).roundTop)
