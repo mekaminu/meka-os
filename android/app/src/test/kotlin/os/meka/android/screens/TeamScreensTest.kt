@@ -181,7 +181,10 @@ class TeamScreensTest {
         assertTouchTargets(name)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         if (count("team-card") != 5) fail("$name: ${count("team-card")} helpers, not 5")
-        if (count("team-tile") != 3) fail("$name: ${count("team-tile")} tiles, not 3")
+        // Week 10, A10 (g19 7): three tiles while one counts something, none on a quiet day.
+        val tiles = if (v.tilesShown) 3 else 0
+        if (count("team-tile") != tiles) fail("$name: ${count("team-tile")} tiles, not $tiles")
+        if (fill == Fill.QUIET && v.tilesShown) fail("$name: a quiet day shows 0 / 0 / 0 tiles under \"${v.subtitle}\"")
         // Team, simpler: the Waiting on you box shows only when something waits, a row each.
         if (count("team-waiting") != (if (v.waiting.isEmpty()) 0 else 1)) fail("$name: the Waiting on you box doesn't match ${v.waiting.size} rows")
         if (count("team-wait-row") != v.waiting.size) fail("$name: ${count("team-wait-row")} waiting rows, not ${v.waiting.size}")
@@ -226,8 +229,8 @@ class TeamScreensTest {
         }
         val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey) and place, useUnmergedTree = true)
             .fetchSemanticsNodes().size
-        // Close, the three tiles' numbers and the mic; a sheet's pills.
-        if (marked < (if (inSheet) 1 else 5)) fail("$name: only $marked things checked for gold")
+        // Close, the tiles' numbers (none on a quiet day) and the mic; a sheet's pills.
+        if (marked < (if (inSheet) 1 else 2 + count("team-tile"))) fail("$name: only $marked things checked for gold")
     }
 
     /** Week 8, A15 by hand: the ⓘ unfolds the page's help, what no helper does last, and folds it away again. */

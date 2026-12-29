@@ -80,10 +80,13 @@ struct TeamSheet: View {
             .staggeredAppear(0)
         ScrollView {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                HStack(spacing: MekaSpace.xs) {
-                    ForEach(Array(v.tiles.enumerated()), id: \.offset) { _, t in tile(t) }
+                // Week 10, A10 (g19 7): no 0 / 0 / 0 tiles under "All clear" on a quiet day.
+                if v.tilesShown {
+                    HStack(spacing: MekaSpace.xs) {
+                        ForEach(Array(v.tiles.enumerated()), id: \.offset) { _, t in tile(t) }
+                    }
+                    .staggeredAppear(1)
                 }
-                .staggeredAppear(1)
                 // Team, simpler: one Waiting on you box (hidden when nothing waits), then one Helpers box.
                 let waiting = v.waiting
                 if !waiting.isEmpty {

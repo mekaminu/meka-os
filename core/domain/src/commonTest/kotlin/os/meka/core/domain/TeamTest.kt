@@ -102,6 +102,20 @@ class TeamTest {
         assertTrue(v.cards.none { it.status.live })
         assertFalse(v.tiles[1].lit)
         assertEquals("Nobody needs you", v.tiles[1].spoken)
+        // Week 10, A10 (g19 7): a quiet day draws no 0 / 0 / 0 tiles under "All clear".
+        assertFalse(v.tilesShown)
+        assertTrue(v.subtitle.startsWith("All clear"))
+    }
+
+    @Test fun theTilesShowWhileOneCountsSomething() {
+        fun tiles(vararg values: String) = TeamView(values.map { TeamTile("x", it, false, it) }, emptyList(), "", 0)
+        assertFalse(tiles("0", "0", "0").tilesShown)
+        assertTrue(tiles("0", "0", "1").tilesShown, "something done today")
+        assertTrue(tiles("1", "0", "0").tilesShown, "a helper working")
+        assertTrue(tiles("0", "2", "0").tilesShown, "something waits")
+        assertTrue(tiles("0", "0", "1,204").tilesShown)
+        assertFalse(TeamView.EMPTY.tilesShown)
+        assertTrue(TeamRules.view(TeamInputs(activity, requestsWaiting = 1), now, cal).tilesShown)
     }
 
     /**

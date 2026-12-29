@@ -134,6 +134,13 @@ data class TeamView(
     /** "Team, simpler": the Waiting on you box's rows (the box hides when empty), in the helpers' order. */
     val waiting: List<TeamWaitRow> get() = cards.mapNotNull { it.waitRow }
 
+    /**
+     * Found and fixing, week 10, A10 (walk-through 2026-12-27, g19 7): the three tiles show only while one of them
+     * counts something. On a quiet day (nobody working, nothing waiting, nothing done) "All clear" stood over 0 / 0 / 0
+     * and read as an empty dashboard; the head line and the helpers' own lines already say the day is calm.
+     */
+    val tilesShown: Boolean get() = tiles.any { it.value != "0" }
+
     companion object {
         val EMPTY = TeamView(emptyList(), emptyList(), TeamRules.SUBTITLE, 0)
     }

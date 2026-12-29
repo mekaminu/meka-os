@@ -155,11 +155,14 @@ fun TeamPane(
             val v = view ?: return@Column
             Text(LoneWordGlue.kept(v.subtitle), style = MekaType.caption, color = Meka.colors.textSecondary,
                 modifier = Modifier.appear(rememberAppearance(0)))
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = MekaSpace.xs).appear(rememberAppearance(1)),
-                horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
-            ) {
-                v.tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
+            // Week 10, A10 (g19 7): no 0 / 0 / 0 tiles under "All clear" on a quiet day.
+            if (v.tilesShown) {
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = MekaSpace.xs).appear(rememberAppearance(1)),
+                    horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
+                ) {
+                    v.tiles.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) }
+                }
             }
             // "Team, simpler": one Waiting on you box (hidden when nothing waits), then one Helpers box.
             val waiting = v.waiting

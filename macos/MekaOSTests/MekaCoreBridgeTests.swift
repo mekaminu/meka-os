@@ -814,6 +814,11 @@ final class MekaCoreBridgeTests: XCTestCase {
     func testTeamSimplerReachesSwift() {
         XCTAssertEqual(TeamSimplerRules.shared.WAITING, "Waiting on you")
         XCTAssertEqual(TeamSimplerRules.shared.subtitle(waiting: 0, on: 5), "All clear · 5 helpers on")
+        // Week 10, A10 (g19 7): a quiet team draws no 0 / 0 / 0 tiles.
+        let zero = TeamTile(label: "working", value: "0", lit: false, spoken: "0 of 5 working")
+        XCTAssertFalse(TeamView(tiles: [zero, zero, zero], cards: [], subtitle: "All clear · 5 helpers on", needCount: 0).tilesShown)
+        let one = TeamTile(label: "done today", value: "1", lit: false, spoken: "1 thing done today")
+        XCTAssertTrue(TeamView(tiles: [zero, zero, one], cards: [], subtitle: "All clear · 5 helpers on", needCount: 0).tilesShown)
         XCTAssertEqual(TeamSimplerRules.shared.openTarget(a: .kestrel).name, "TRADING")
         // Week 8, A15: the page's help is behind the ⓘ, in the Mac's words, and one thing leads a helper's page.
         let teamInfo = TeamPageRules.shared.info(waiting: true, mac: true)
