@@ -299,7 +299,7 @@ class PlansPlacesScreensTest {
                     (page.cards.first().rows.firstOrNull() ?: page.cards[1].rows.firstOrNull())?.let { ScreenShots.assertShows(compose, name, it.name) }
                 }
                 // Found and fixing, week 5, A6: the second number is the unsorted gifts lit on Coming up, said as two weeks.
-                val lit = page.cards.firstOrNull()?.rows?.count { it.lit && it.whenText != GiftsPageRules.SORTED } ?: 0
+                val lit = page.cards.firstOrNull()?.rows?.count { it.lit } ?: 0
                 if (lit > 0 && page.tiles[1].number != "$lit") fail("$name: \"${page.tiles[1].number} ${page.tiles[1].label}\" over $lit lit on Coming up")
             }
             Place.BINS -> {

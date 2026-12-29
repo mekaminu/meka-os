@@ -41,8 +41,12 @@ object GiftsPageRules {
     fun showsSummary(view: GiftsView): Boolean = blank(view)
     /** Coming up holds the occasions this many days ahead. */
     const val COMING_DAYS = 60L
-    /** What a sorted row says on the right in Coming up. */
-    const val SORTED = "✓ sorted"
+    /**
+     * Walk-through 2026-12-27 A11 (g23 3): a sorted row on Coming up said it twice, "Gift sorted" under its name and
+     * "✓ sorted" on the right. Now the line under the name says it once and the right keeps the day, as every other row
+     * on Coming up ("Gift sorted" · "In 10 days").
+     */
+    const val SORTED_SAID_ONCE = true
     /** The second number's words: the unsorted occasions in the next two weeks, the rows lit on Coming up. */
     const val SORT_ONE = "to sort, next two weeks"
     const val SORT_MANY = "to sort, next two weeks"
@@ -96,7 +100,7 @@ object GiftsPageRules {
         else PageTile("No ideas", "noted yet", false)
 
         val coming = rows.filter { r -> r.day?.let { it - today in 0..COMING_DAYS } == true }.map { r ->
-            PageRow(rowKey(r.id), r.title, r.note.removePrefix("✓ "), if (r.sorted) SORTED else PeoplePageRules.dayWord(r.day!!, today), r.noteLit)
+            PageRow(rowKey(r.id), r.title, r.note.removePrefix("✓ "), PeoplePageRules.dayWord(r.day!!, today), r.noteLit)
         }
         // Found and fixing, week 4, A9: the ideas the third number counts are named on their occasion's row.
         val all = rows.map { r -> PageRow(rowKey(r.id), r.title, rowLine(r), "", false) }

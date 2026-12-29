@@ -101,8 +101,11 @@ class GiftsPageTest {
         val coming = p.cardAt(0)
         assertEquals("Coming up", coming.title)
         assertEquals(listOf("Theo's birthday", "Mum's birthday"), coming.rows.map { it.name }) // Jo's is months off
-        assertEquals("✓ sorted", coming.rows[0].whenText)
+        // Walk-through 2026-12-27 A11 (g23 3): sorted is said once, under the name; the right keeps the day.
+        assertEquals(PeoplePageRules.dayWord(theo, today), coming.rows[0].whenText)
         assertEquals("Gift sorted", coming.rows[0].line)
+        assertTrue(GiftsPageRules.SORTED_SAID_ONCE)
+        assertTrue(coming.rows.none { "sorted" in it.whenText })
         assertEquals("3 Nov", coming.rows[1].whenText)
         assertTrue(coming.rows[1].line.startsWith("Order by "))
         val all = p.cardAt(1)
