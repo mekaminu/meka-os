@@ -218,7 +218,7 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
             Column(
                 Modifier.appear(rememberAppearance(1)).fillMaxWidth().clip(shape).lightCardEdge(shape)
                     .background(Meka.colors.surface)
-                    .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = PILL_LAST_BOTTOM)
+                    .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = PILL_LAST_BOTTOM + MekaSpace.xs) // the row card's own xs, which this card has none of
                     .testTag(NOTIFY_BLOCKED_CARD_TAG),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) { under() }
