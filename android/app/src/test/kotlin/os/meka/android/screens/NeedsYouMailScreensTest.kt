@@ -499,10 +499,12 @@ class NeedsYouMailScreensTest {
             compose.onAllNodes(hasTestTag(if (right) NEEDS_YOU_RIGHT_TAG else NEEDS_YOU_LIST_TAG)).onFirst().performScrollToKey("mail-needs")
             turns(500)
             val d = compose.density.density
-            val tap = compose.onAllNodes(info, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+            // Its whole tap, unclipped: the spare under the pill hangs past the list item, which boundsInRoot would cut.
+            val tap = compose.onAllNodes(info, useUnmergedTree = true).fetchSemanticsNodes().first()
+            val tapBottom = tap.positionInRoot.y + tap.size.height
             // The pill is its words' line and 8 dp over and under them, centred in its 48 dp tap.
             val line = os.meka.android.designsystem.MekaType.itemMeta.lineHeight.value * compose.density.fontScale
-            val pillBottom = tap.bottom - ((48f - line - 16f) / 2f).coerceAtLeast(0f) * d
+            val pillBottom = tapBottom - ((48f - line - 16f) / 2f).coerceAtLeast(0f) * d
             val edge = compose.onAllNodesWithTag(NEEDS_YOU_BOX_END_TAG, useUnmergedTree = true).fetchSemanticsNodes()
                 .map { it.boundsInRoot }.filter { it.top >= pillBottom - 1 }.minByOrNull { it.top }?.bottom
                 ?: fail("$name: no box edge under \"No drafts ⓘ\"")
