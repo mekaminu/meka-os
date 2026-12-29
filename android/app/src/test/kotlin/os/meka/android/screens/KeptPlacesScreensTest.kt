@@ -325,6 +325,10 @@ class KeptPlacesScreensTest {
                 LeavePageRules.headerLine(v)?.let { h ->
                     ScreenShots.assertShows(compose, name, h)
                     if (page.tiles.isNotEmpty()) ScreenShots.assertNotDrawn(compose, name, v.summary, "the days left said over the tile again")
+                    // Week 10 A11 (g26 4): the header is the leave year alone; no "13 of 25 days booked", no "· 13 to come".
+                    if (h != v.yearLine) ScreenShots.assertNotDrawn(compose, name, v.yearLine, "the days to come said over the cards again")
+                    val booked = "${v.daysBooked} of ${v.allowance} days booked"
+                    if (ScreenShots.texts(compose).any { DateGlue.plain(it).contains(booked) }) fail("$name: \"$booked\" over the tiles again")
                 }
                 if (fill == Fill.MANY && v.booked.size + v.taken.size != 5) fail("$name: ${v.booked.size + v.taken.size} rows for five stretches")
                 if (fill == Fill.MANY && v.holidays.isEmpty()) fail("$name: no school holidays after typing two")

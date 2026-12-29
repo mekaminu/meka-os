@@ -6374,6 +6374,8 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Found and fixing, week 8, A12: nothing booked or entered is a blank page with one button, on the Mac too.
         XCTAssertTrue(LeavePageRules.shared.blank(view: LeaveView.companion.EMPTY))
         XCTAssertNil(LeavePageRules.shared.headerLine(view: LeaveView.companion.EMPTY))
+        // Week 10 A11 (g26 4): the header is the leave year alone; the view's year line isn't drawn under it.
+        XCTAssertFalse(LeavePageRules.shared.YEAR_LINE_DRAWN)
         XCTAssertEqual(LeavePageRules.shared.page(view: LeaveView.companion.EMPTY, today: 20_000).tileCount, 0)
         XCTAssertTrue(SchoolPageRules.shared.blank(view: SchoolView.companion.EMPTY))
         XCTAssertEqual(SchoolPageRules.shared.page(view: SchoolView.companion.EMPTY, today: 20_000).cardCount, 0)

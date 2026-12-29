@@ -85,16 +85,12 @@ struct LeaveSheet: View {
                             .transition(.opacity)
                         }
                     } else if let line = rules.headerLine(view: v) {
+                        // Week 10 A11 (g26 4): one line, the leave year; the numbers are the tiles' and cards' alone.
                         Text(line).font(MekaType.caption)
-                            .foregroundStyle(v.daysLeft < 0 ? warning : palette.textSecondary)
+                            .foregroundStyle(palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .contentTransition(.opacity)
                             .animation(MekaMotion.appear(reduced: reduceMotion), value: line)
-                    }
-                    if !rules.blank(view: v), !v.yearLine.isEmpty {
-                        Text(v.yearLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                            .contentTransition(.opacity)
-                            .animation(MekaMotion.appear(reduced: reduceMotion), value: v.yearLine)
                     }
                     if !adding, let said {
                         Text(said.line).font(MekaType.caption)

@@ -130,11 +130,10 @@ fun LeavePane(core: MekaCore, onClose: () -> Unit) {
                             haptics.tick(); addChosen = LeavePageRules.ADD_LEAVE; said = null; addOpen = true
                         }
                     } else {
+                        // Week 10 A11 (g26 4): one line, the leave year; the days booked, left, to come and taken are the
+                        // tiles' and cards' alone (over the allowance, the first tile says so in brass).
                         Crossfade(LeavePageRules.headerLine(v), animationSpec = MekaMotion.appear(reduced), label = "leave-summary") { s ->
-                            s?.let { Text(it, style = MekaType.caption, color = if (v.daysLeft < 0) leaveWarning() else Meka.colors.textSecondary) }
-                        }
-                        Crossfade(v.yearLine, animationSpec = MekaMotion.appear(reduced), label = "leave-year") { s ->
-                            if (s.isNotEmpty()) Text(s, style = MekaType.caption, color = Meka.colors.textTertiary)
+                            s?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
                         }
                     }
                     // What the last add or Book said, while no sheet is open.

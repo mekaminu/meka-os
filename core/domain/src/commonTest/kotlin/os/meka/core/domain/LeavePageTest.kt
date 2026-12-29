@@ -157,10 +157,10 @@ class LeavePageTest {
         assertEquals("${-v.daysLeft} over", t.number)
         assertEquals("your 10 days", t.label)
         assertTrue(t.lit)
-        // Week 9 A9 (g22 2): the header under it no longer says "· 7 over your 10" again.
-        assertEquals("${v.daysBooked} days booked", LeavePageRules.headerLine(v))
+        // Week 9 A9 (g22 2) / week 10 A11 (g26 4): the header under it says neither "· 7 over your 10" nor the days booked.
+        assertEquals("Leave year Jan – Dec 2026", LeavePageRules.headerLine(v))
         val under = LeavePageRules.headerLine(view())!!
-        assertFalse("left" in under || "over" in under, under)
+        assertFalse("left" in under || "over" in under || "booked" in under, under)
     }
 
     @Test
@@ -180,8 +180,9 @@ class LeavePageTest {
         assertEquals(3, h.tiles.size)
         assertTrue(h.tiles.all(LifePageRules::readsWhole))
         assertEquals(LeavePageRules.BOOKED_EMPTY, h.cards.first().empty)
-        // Week 9 A9 (g22 2): the header says the days booked, never the days left or over the first tile says.
-        assertEquals(view().summary.substringBefore(" · "), LeavePageRules.headerLine(view()))
+        // Week 10 A11 (g26 4): the header says only the leave year, never a number the tiles or cards say.
+        assertEquals("Leave year Jan – Dec 2026", LeavePageRules.headerLine(view()))
+        assertFalse(LeavePageRules.YEAR_LINE_DRAWN)
         val a = p.cards.last().rows.single()
         assertEquals("25 days a year", a.name)
         assertEquals("The leave year starts 1 Jan", a.line)
@@ -260,5 +261,18 @@ class LeavePageTest {
         assertTrue(LeavePageRules.canAdd("Spain 18 Dec – 4 Jan"))
         assertFalse(LeavePageRules.canAdd("   "))
         assertFalse(LeavePageRules.canAdd(""))
+    }
+
+    @Test
+    fun theHeaderSaysOnlyTheLeaveYearNoNumberTheTilesOrCardsSay() {
+        // Week 10 A11 (g26 4): "13 of 25 days booked · 13 to come" over "12 / days left" said the tiles again.
+        val v = view()
+        val h = LeavePageRules.headerLine(v)!!
+        assertFalse(Regex("""\d+ (of|days?|taken|to come)""").containsMatchIn(h), h)
+        val p = LeavePageRules.page(v, sat)
+        p.tiles.forEach { t -> assertFalse(t.number in h.split(" "), "${t.number} in $h") }
+        // A leave year from April names both years.
+        val april = LeaveRules.view(listOf(octLeave), emptyList(), work, LeaveSettings(25, 4), sat)
+        assertEquals("Leave year Apr 2026 – Mar 2027", LeavePageRules.headerLine(april))
     }
 }

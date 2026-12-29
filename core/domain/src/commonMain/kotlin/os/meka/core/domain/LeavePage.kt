@@ -45,12 +45,20 @@ object LeavePageRules {
      * Found and fixing week 9, A9 (g22 2): it read "17 of 25 days booked · 8 days left" right over the "8 / days left"
      * tile (and "· 2 over your 15" over the "2 over / your 15" one), so it now says only what the tiles don't: how many
      * days are booked, "17 of 25 days booked", or "17 days booked" once over.
+     *
+     * Found and fixing week 10, A11 (g26 4): "13 of 25 days booked" over a second line "Leave year Jan – Dec 2026 ·
+     * 13 to come" still said the tiles again (25 − 13 is the "12 / days left" tile, the allowance is Allowance's row,
+     * the days to come and taken are Booked's and Taken's rows). The page now has one line under the title, the one
+     * thing nothing below it says: which leave year the numbers are for, "Leave year Jan – Dec 2026"
+     * ([YEAR_LINE_DRAWN] is false: the view's year line isn't drawn as well).
      */
     fun headerLine(view: LeaveView): String? {
         if (blank(view) || view.summary == EMPTY_LINE || view.summary.isBlank()) return null
-        return if (view.daysLeft >= 0) "${view.daysBooked} of ${view.allowance} days booked"
-        else "${LeaveRules.daysWord(view.daysBooked)} booked"
+        return view.yearLine.substringBefore(" · ").ifBlank { null }
     }
+
+    /** Week 10 A11 (g26 4): neither app draws [LeaveView.yearLine] under [headerLine]; the header is the year alone. */
+    const val YEAR_LINE_DRAWN = false
     const val DAYS_A_YEAR = "Days a year"
     const val YEAR_STARTS = "Leave year starts"
 
