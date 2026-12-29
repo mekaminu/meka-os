@@ -46,6 +46,22 @@ class ListsPageTest {
     }
 
     @Test
+    fun aBlankPageIsOneCardWithNoTabsOverNothing() {
+        // Walk-through 2026-12-27 A10 (g13 6): a line, then the tab row, then nothing under the lit tab.
+        val v = ListsView.EMPTY
+        assertTrue(ListsPageRules.showsBlankCard(v))
+        assertFalse(ListsPageRules.showsTabs(v))
+        assertEquals(null, ListsPageRules.summaryShown(v))
+        assertTrue(ListsPageRules.BLANK_HOW.contains("+ Add"))
+        assertFalse(ListsPageRules.BLANK_HOW.contains(ListsPageRules.BLANK_TITLE))
+        // Anything on any list brings the line and the tabs back, and the card goes.
+        val one = view(shopping = shop("Milk"))
+        assertFalse(ListsPageRules.showsBlankCard(one))
+        assertTrue(ListsPageRules.showsTabs(one))
+        assertEquals(ListsPageRules.NOTHING_DUE, ListsPageRules.summaryShown(one))
+    }
+
+    @Test
     fun aTabCountsOnlyWhatNoTileAboveSays() {
         // Walk-through 2026-12-20 A9 (g12 14): "5 to buy" on the tile, "Shopping 5" and the line over the list.
         val shopping = view(shopping = shop("Milk", "Bread", "Eggs", "Tea", "Rice"))

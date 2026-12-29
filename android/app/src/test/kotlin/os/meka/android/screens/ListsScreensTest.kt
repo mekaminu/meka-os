@@ -147,16 +147,22 @@ class ListsScreensTest {
         ScreenShots.assertReadable(compose, name, titles(tab, fill), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, "Lists")
-        assertTabsWhole(name)
-        assertOneGold(name)
+        if (fill != Fill.EMPTY) assertTabsWhole(name)
+        assertOneGold(name, blank = fill == Fill.EMPTY)
         if (tab == ListTab.WAITING && fill == Fill.MANY) assertRowsUnderHeadings(name)
         if (fill != Fill.EMPTY && tab != ListTab.RENEWALS) assertRowsInCards(name, titles(tab, fill))
         when {
             // Nothing on any list: one line says so and how to start, said once (walk-through 2026-11-22, A15): no
             // "None" tiles, no tab instruction, no "Nothing to chase" under it.
             fill == Fill.EMPTY -> {
-                ScreenShots.assertShows(compose, name, ListsPageRules.BLANK_LINE)
-                listOf("Nothing promised either way", "promised or awaited", "to renew yet", "Nothing to buy", "Nothing to chase").forEach { said ->
+                // Week 10 A10 (g13 6): one raised card says it and how to start, with no tab row over nothing.
+                ScreenShots.assertShows(compose, name, ListsPageRules.BLANK_TITLE)
+                ScreenShots.assertShows(compose, name, ListsPageRules.BLANK_HOW)
+                val card = compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+                if (card != 1) fail("$name: $card blank-page cards, not one")
+                val tabs = compose.onAllNodes(hasTestTag(LIST_TAB_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+                if (tabs != 0) fail("$name: $tabs Lists tabs over an empty page")
+                listOf(ListsPageRules.BLANK_LINE, "Nothing promised either way", "promised or awaited", "to renew yet", "Nothing to buy", "Nothing to chase").forEach { said ->
                     val n = compose.onAllNodes(hasText(said, substring = true)).fetchSemanticsNodes().size
                     if (n > 0) fail("$name: the blank page says \"$said\" beside its one line")
                 }
@@ -505,11 +511,12 @@ class ListsScreensTest {
      * Found and fixing, week 8, A15: + Add is the page's one gold thing ([os.meka.core.domain.ListsGold]); the due line,
      * the five tabs, the due rows, Renewals' badges, Shop mode and an opened row's actions are checked and in ink.
      */
-    private fun assertOneGold(name: String) {
+    private fun assertOneGold(name: String, blank: Boolean = false) {
         val adds = compose.onAllNodes(hasTestTag(LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
         if (adds != 1) fail("$name: $adds gold + Add")
         ScreenShots.assertOneGoldAdd(compose, name)
-        // The due line and the five tabs at least.
+        // The due line and the five tabs at least (a blank page has neither: its card has nothing to tap).
+        if (blank) return
         if (marked(false).size < ListTab.entries.size + 1) fail("$name: only ${marked(false).size} things on Lists checked for gold")
     }
 

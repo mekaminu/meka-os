@@ -98,6 +98,7 @@ import os.meka.android.designsystem.LocalPlaceTitleKey
 import os.meka.android.designsystem.sharedPlace
 import os.meka.android.ask.AddChoiceRows
 import os.meka.android.ask.LIFE_ADD_SHEET_TAG
+import os.meka.android.ask.LifeEmptyNote
 import os.meka.android.ask.LifeNumberTiles
 import os.meka.android.ask.LifePageHeader
 import os.meka.android.ask.LifeSheet
@@ -192,24 +193,29 @@ fun ListsRoute(core: MekaCore, initialTab: ListTab? = null) {
                 onAdd = { haptics.tick(); addOpen = true },
             )
         }
-        item(key = "due") {
+        // Walk-through 2026-12-27 A10 (g13 6): every list empty is one raised card under the header, not a line over
+        // five tabs with nothing under the lit one; + Add above stays the one gold thing.
+        if (ListsPageRules.showsBlankCard(view)) item(key = "blank") {
+            LifeEmptyNote(ListsPageRules.BLANK_TITLE, ListsPageRules.BLANK_HOW, Modifier.animateItem().appear(rememberAppearance(1)))
+        }
+        ListsPageRules.summaryShown(view)?.let { summary -> item(key = "due") {
             Text(
-                ListsPageRules.summary(view),
+                summary,
                 style = MekaType.itemMeta,
                 color = if (view.dueLine != null) listInk(ListsGold.DUE_LINE_IS_GOLD) else Meka.colors.textSecondary,
                 modifier = Modifier.animateItem().semantics { litGold = view.dueLine != null && ListsGold.DUE_LINE_IS_GOLD }.appear(rememberAppearance(1)),
             )
-        }
-        // A blank page says it once, in the line above (walk-through 2026-11-22, A15): no "None" tiles under it.
+        } }
+        // A blank page says it once, in its card above (walk-through 2026-11-22, A15): no "None" tiles under it.
         if (ListsPageRules.showsTiles(view)) item(key = "tiles") {
             LifeNumberTiles(page.tiles, Modifier.animateItem().padding(vertical = MekaSpace.xs).appear(rememberAppearance(2)))
         }
-        item(key = "tabs") {
-            Tabs(tab, view, Modifier.padding(bottom = MekaSpace.m).appear(rememberAppearance(3))) { t ->
+        if (ListsPageRules.showsTabs(view)) item(key = "tabs") {
+            Tabs(tab, view, Modifier.animateItem().padding(bottom = MekaSpace.m).appear(rememberAppearance(3))) { t ->
                 if (t != tab) { haptics.tick(); tab = t; open = null }
             }
         }
-        when (tab) {
+        if (ListsPageRules.showsTabs(view)) when (tab) {
             ListTab.WAITING -> waiting(view, open, toggle, core, act, leave)
             ListTab.SOMEDAY -> someday(view, open, toggle, core, act, leave)
             ListTab.DECISIONS -> decisions(view, open, toggle, core, act, leave)

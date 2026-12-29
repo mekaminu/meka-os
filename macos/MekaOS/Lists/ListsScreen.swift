@@ -56,41 +56,50 @@ struct ListsScreen: View {
                     }
                     .staggeredAppear(0)
                     if adding { addForm(page) }
-                    Text(model.lists.map { ListsPageRules.shared.summary(view: $0) } ?? ListsPageRules.shared.NOTHING_DUE)
-                        .font(MekaType.itemMeta)
-                        .foregroundStyle(model.lists?.dueLine != nil ? palette.listInk(ListsGold.shared.DUE_LINE_IS_GOLD) : palette.textSecondary)
-                        .contentTransition(.opacity)
-                        .staggeredAppear(1)
-                    // A blank page says it once, in the line above (walk-through 2026-11-22, A15): no "None" tiles under it.
+                    if isBlank {
+                        // Walk-through 2026-12-27 A10 (g13 6): every list empty is one raised card under the header, not
+                        // a line over the tabs with nothing under the chosen one; + Add above stays the one gold thing.
+                        LifeEmptyNote(line: ListsPageRules.shared.BLANK_TITLE, how: ListsPageRules.shared.BLANK_HOW, palette: palette)
+                            .staggeredAppear(1)
+                    } else {
+                        Text(model.lists.flatMap { ListsPageRules.shared.summaryShown(view: $0) } ?? ListsPageRules.shared.NOTHING_DUE)
+                            .font(MekaType.itemMeta)
+                            .foregroundStyle(model.lists?.dueLine != nil ? palette.listInk(ListsGold.shared.DUE_LINE_IS_GOLD) : palette.textSecondary)
+                            .contentTransition(.opacity)
+                            .staggeredAppear(1)
+                    }
+                    // A blank page says it once, in its card above (walk-through 2026-11-22, A15): no "None" tiles under it.
                     if model.lists.map({ ListsPageRules.shared.showsTiles(view: $0) }) ?? false {
                         LifeNumberTiles(page: page, palette: palette)
                             .padding(.vertical, MekaSpace.xs)
                             .staggeredAppear(2)
                     }
                 }
-                Picker("List", selection: Binding(get: { tab }, set: { new in
-                    MekaHaptics.tick()
-                    withAnimation(MekaMotion.replan(reduced: reduceMotion)) { tab = new; open = nil }
-                })) {
-                    ForEach(ListTab.allCases) { t in Text(tabLabel(t)).tag(t) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 640)
-                .padding(.bottom, MekaSpace.m)
-                .staggeredAppear(3)
-
-                Group {
-                    switch tab {
-                    case .waiting: waiting
-                    case .someday: someday
-                    case .decisions: decisions
-                    case .renewals: RenewalsSection(palette: palette, open: $open)
-                    case .shopping: ShoppingSection(palette: palette)
+                if !isBlank {
+                    Picker("List", selection: Binding(get: { tab }, set: { new in
+                        MekaHaptics.tick()
+                        withAnimation(MekaMotion.replan(reduced: reduceMotion)) { tab = new; open = nil }
+                    })) {
+                        ForEach(ListTab.allCases) { t in Text(tabLabel(t)).tag(t) }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 640)
+                    .padding(.bottom, MekaSpace.m)
+                    .staggeredAppear(3)
+
+                    Group {
+                        switch tab {
+                        case .waiting: waiting
+                        case .someday: someday
+                        case .decisions: decisions
+                        case .renewals: RenewalsSection(palette: palette, open: $open)
+                        case .shopping: ShoppingSection(palette: palette)
+                        }
+                    }
+                    .id(tab)
+                    .transition(.opacity)
                 }
-                .id(tab)
-                .transition(.opacity)
 
             }
             .frame(maxWidth: 720, alignment: .leading)
@@ -100,11 +109,17 @@ struct ListsScreen: View {
             .animation(MekaMotion.expand(reduced: reduceMotion), value: open)
             .animation(MekaMotion.expand(reduced: reduceMotion), value: adding)
             .animation(MekaMotion.expand(reduced: reduceMotion), value: addChoice)
+            .animation(MekaMotion.replan(reduced: reduceMotion), value: isBlank)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(palette.background)
         .onAppear { takeOpenItem() }
         .onChange(of: model.openItem) { takeOpenItem() }
+    }
+
+    /// Every list empty (ListsPageRules.showsBlankCard): the page is its header and one card, no tabs.
+    private var isBlank: Bool {
+        model.lists.map { ListsPageRules.shared.showsBlankCard(view: $0) } ?? false
     }
 
     /// + Add (the page shape, slice 17): which list, then that list's own form; an add folds it away and shows its tab.

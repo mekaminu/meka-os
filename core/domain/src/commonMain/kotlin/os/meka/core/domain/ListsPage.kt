@@ -22,6 +22,14 @@ object ListsPageRules {
      */
     const val BLANK_LINE = "Nothing on your lists yet. Tap + Add for a promise, a renewal or the shopping."
 
+    /**
+     * The blank page's card (walk-through 2026-12-27 A10, g13 6): the line under the title, then the five tabs with
+     * nothing under the lit one, read as a broken page. While every list is empty the page is its header (+ Add the one
+     * gold thing) and one raised card saying so and how to start: no summary line, no tiles, no tabs.
+     */
+    const val BLANK_TITLE = "Nothing on your lists yet"
+    const val BLANK_HOW = "Tap + Add for a promise either way, a renewal or bill, a someday idea, a decision or the shopping."
+
     /** Each tab's empty line, while another list has something in it (keyed as [tabFor]). */
     const val WAITING_EMPTY = "Nothing promised either way. Add what you told someone you'd do, or a reply, a parcel or a refund you're waiting on, and Navilife tells you when it's due."
     const val SOMEDAY_EMPTY = "Ideas, trips, things to buy or read. They stay out of Today and the planner until you say \"Do it now\"."
@@ -60,6 +68,15 @@ object ListsPageRules {
 
     /** The line under the title: what's due ("1 promise due · 2 to chase"), else [BLANK_LINE] on a blank page, else [NOTHING_DUE]. */
     fun summary(view: ListsView): String = view.dueLine ?: if (blank(view)) BLANK_LINE else NOTHING_DUE
+
+    /** The line under the title, or null on a blank page, where its card ([BLANK_TITLE], [BLANK_HOW]) says it once. */
+    fun summaryShown(view: ListsView): String? = if (blank(view)) null else summary(view)
+
+    /** Whether the five tabs show: not on a blank page, where they'd sit over nothing ([showsBlankCard] instead). */
+    fun showsTabs(view: ListsView): Boolean = !blank(view)
+
+    /** Whether the blank page's one card shows, in place of the summary line, the tiles and the tabs. */
+    fun showsBlankCard(view: ListsView): Boolean = blank(view)
 
     /** Whether the three numbers show: not on a blank page, where [BLANK_LINE] says it once. */
     fun showsTiles(view: ListsView): Boolean = !blank(view)

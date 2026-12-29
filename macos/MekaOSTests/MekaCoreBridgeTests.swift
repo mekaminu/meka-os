@@ -6391,4 +6391,15 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MoneyPlanChipGold.shared.chipInk(chosen: true), PageInk.strong)
         XCTAssertEqual(MoneyPlanChipGold.shared.goldBesideLead(spanChosen: true, funChosen: true), 0)
     }
+
+    /// Week 10 A10 (g13 6): every list empty is one card under the header on the Mac too, with no tabs over nothing.
+    func testBlankListsPageIsOneCardOnTheMac() {
+        let rules = ListsPageRules.shared
+        let blank = ListsView.companion.EMPTY
+        XCTAssertTrue(rules.showsBlankCard(view: blank))
+        XCTAssertFalse(rules.showsTabs(view: blank))
+        XCTAssertNil(rules.summaryShown(view: blank))
+        XCTAssertEqual(rules.BLANK_TITLE, "Nothing on your lists yet")
+        XCTAssertTrue(rules.BLANK_HOW.contains("+ Add"))
+    }
 }
