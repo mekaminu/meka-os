@@ -6433,6 +6433,16 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(MoneyPlanChipGold.shared.goldBesideLead(spanChosen: true, funChosen: true), 0)
     }
 
+    /// Week 10 A11 (g13 5): Lists' line says only what its tiles don't, and the tiles are numbers, on the Mac too.
+    func testListsLineSaysOnlyWhatTheTilesDontOnTheMac() {
+        let rules = ListsPageRules.shared
+        XCTAssertTrue(rules.LINE_SAYS_ONLY_WHAT_TILES_DONT)
+        let empty = ListsView.companion.EMPTY
+        XCTAssertNil(rules.beyondTiles(view: empty))
+        XCTAssertEqual(rules.tiles(view: empty, today: 0).map { $0.number }, ["0", "0", "0"])
+        XCTAssertEqual(rules.PROMISES_LABEL, "promised or awaited")
+    }
+
     /// Week 10 A10 (g13 6): every list empty is one card under the header on the Mac too, with no tabs over nothing.
     func testBlankListsPageIsOneCardOnTheMac() {
         let rules = ListsPageRules.shared

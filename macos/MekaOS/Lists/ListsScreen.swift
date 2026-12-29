@@ -65,11 +65,15 @@ struct ListsScreen: View {
                         }
                         .staggeredAppear(1)
                     } else {
-                        Text(model.lists.flatMap { ListsPageRules.shared.summaryShown(view: $0) } ?? ListsPageRules.shared.NOTHING_DUE)
-                            .font(MekaType.itemMeta)
-                            .foregroundStyle(model.lists?.dueLine != nil ? palette.listInk(ListsGold.shared.DUE_LINE_IS_GOLD) : palette.textSecondary)
-                            .contentTransition(.opacity)
-                            .staggeredAppear(1)
+                        // Week 10 A11 (g13 5): the line says only what the tiles below don't (decisions to review,
+                        // further renewals); with nothing beyond them there's no line, not "Nothing to chase…".
+                        if let line = model.lists.flatMap({ ListsPageRules.shared.summaryShown(view: $0) }) {
+                            Text(line)
+                                .font(MekaType.itemMeta)
+                                .foregroundStyle(palette.listInk(ListsGold.shared.DUE_LINE_IS_GOLD))
+                                .contentTransition(.opacity)
+                                .staggeredAppear(1)
+                        }
                     }
                     // A blank page says it once, in its card above (walk-through 2026-11-22, A15): no "None" tiles under it.
                     if model.lists.map({ ListsPageRules.shared.showsTiles(view: $0) }) ?? false {

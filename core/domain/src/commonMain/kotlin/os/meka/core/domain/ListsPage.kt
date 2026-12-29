@@ -71,8 +71,31 @@ object ListsPageRules {
     /** The line under the title: what's due ("1 promise due · 2 to chase"), else [BLANK_LINE] on a blank page, else [NOTHING_DUE]. */
     fun summary(view: ListsView): String = view.dueLine ?: if (blank(view)) BLANK_LINE else NOTHING_DUE
 
-    /** The line under the title, or null on a blank page, where its card ([BLANK_CARD_LINE], [ADD_FIRST]) says it once. */
-    fun summaryShown(view: ListsView): String? = if (blank(view)) null else summary(view)
+    /**
+     * The line under the title, saying only what no number tile says (walk-through 2026-12-27 A11, g13 5): the header
+     * repeated the tiles ("1 promise due · 1 to chase · 1 to cancel or keep" over "2 due or to chase" and "2 days to
+     * cancel Car insurance") and, with nothing due, "Nothing to chase, review or renew today." sat over the tiles saying
+     * so. The promises tile counts what's due or to chase and the renewal tile names the first renewal that needs him,
+     * so the line keeps decisions to review and any further renewals that need him ([beyondTiles]); null when the tiles
+     * say it all, and on a blank page, where its card ([BLANK_CARD_LINE], [ADD_FIRST]) says it once.
+     */
+    fun summaryShown(view: ListsView): String? = if (blank(view)) null else beyondTiles(view)
+
+    /** The line under the tiles only ever says what they don't (A11, g13 5); a check for both apps' tests. */
+    const val LINE_SAYS_ONLY_WHAT_TILES_DONT = true
+
+    /** "1 decision to review · 1 more renewal needs you": what's due that no tile counts; null when nothing is. */
+    fun beyondTiles(view: ListsView): String? = listOfNotNull(
+        view.reviewsDue.takeIf { it > 0 }?.let { "$it ${if (it == 1) "decision" else "decisions"} to review" },
+        (view.renewals.dueCount - 1).takeIf { it > 0 }?.let { if (it == 1) "1 more renewal needs you" else "$it more renewals need you" },
+    ).joinToString(" · ").ifEmpty { null }
+
+    /** The promises tile's words beside its number, whatever the count (never "promise either way", A11 g13 5). */
+    const val PROMISES_LABEL = "promised or awaited"
+    /** The renewal tile's words while no renewal is on the list ("0 renewals", a number like its siblings). */
+    const val NO_RENEWALS_LABEL = "renewals"
+    /** The shopping tile's words beside its count, 0 included. */
+    const val SHOPPING_LABEL = "to buy"
 
     /** Whether the five tabs show: not on a blank page, where they'd sit over nothing ([showsBlankCard] instead). */
     fun showsTabs(view: ListsView): Boolean = !blank(view)
@@ -119,8 +142,9 @@ object ListsPageRules {
         val both = view.promisesBothWays
         return when {
             due > 0 -> PageTile("$due", "due or to chase", true)
-            both > 0 -> PageTile("$both", if (both == 1) "promise either way" else "promises either way", false)
-            else -> PageTile("None", "promised or awaited", false)
+            // Walk-through 2026-12-27 A11 (g13 5): "1 promise either way" was unclear and an empty list a word tile
+            // ("None"); the tile is a number and its words say what it counts.
+            else -> PageTile("$both", PROMISES_LABEL, false)
         }
     }
 
@@ -128,7 +152,7 @@ object ListsPageRules {
         val r = view.renewals
         // What needs him first (overdue or a cancel-by close), else the soonest coming up.
         val next = r.attention.firstOrNull() ?: r.all.minByOrNull { it.dueDay }
-            ?: return PageTile("No dates", "to renew yet", false)
+            ?: return PageTile("0", NO_RENEWALS_LABEL, false)
         val lit = r.dueCount > 0
         return when {
             next.state == RenewalState.OVERDUE -> PageTile("Overdue", next.title, true)
@@ -140,7 +164,7 @@ object ListsPageRules {
 
     private fun shoppingTile(view: ListsView): PageTile {
         val n = view.shopping.count
-        return if (n > 0) PageTile("$n", "to buy", false) else PageTile("Nothing", "to buy", false)
+        return PageTile("$n", SHOPPING_LABEL, false)
     }
 
     /** The three numbers: promises (due or both ways), the next renewal, the shopping list. */

@@ -151,6 +151,10 @@ class ListsScreensTest {
         assertOneGold(name, blank = fill == Fill.EMPTY)
         if (tab == ListTab.WAITING && fill == Fill.MANY) assertRowsUnderHeadings(name)
         if (fill != Fill.EMPTY && tab != ListTab.RENEWALS) assertRowsInCards(name, titles(tab, fill))
+        // Week 10 A11 (g13 5): no "Nothing to chase…" sentence over tiles that say it, and the tiles are numbers.
+        if (fill != Fill.EMPTY) listOf(ListsPageRules.NOTHING_DUE, "promise either way", "promises either way", "No dates", "to renew yet").forEach { said ->
+            if (compose.onAllNodes(hasText(said, substring = true)).fetchSemanticsNodes().isNotEmpty()) fail("$name: Lists still says \"$said\" over its tiles")
+        }
         when {
             // Nothing on any list: one line says so and how to start, said once (walk-through 2026-11-22, A15): no
             // "None" tiles, no tab instruction, no "Nothing to chase" under it.
@@ -205,9 +209,15 @@ class ListsScreensTest {
             else -> {
                 ScreenShots.assertShows(compose, name, "Send Jo the photos")
                 if (fill == Fill.MANY) {
-                    // Something to chase today: the due line under the title is lit, never "Nothing to chase".
-                    core.listsView.value.dueLine?.let { ScreenShots.assertShows(compose, name, it) }
-                        ?: fail("$name: a chase due today but no due line")
+                    // Something to chase today: the tiles count it (week 10 A11, g13 5), so the line under the title
+                    // says only what they don't, and never repeats "promise due", "to chase" or "to cancel or keep".
+                    val v = core.listsView.value
+                    if (v.dueLine == null) fail("$name: a chase due today but nothing due")
+                    ListsPageRules.summaryShown(v)?.let { ScreenShots.assertShows(compose, name, it) }
+                    listOf("promise due", "promises due", "1 to chase", "to cancel or keep", "Nothing to chase").forEach { said ->
+                        if (compose.onAllNodes(hasText(said, substring = true)).fetchSemanticsNodes().isNotEmpty()) fail("$name: the line over the tiles says \"$said\" again")
+                    }
+                    ScreenShots.assertShows(compose, name, "due or to chase")
                     ScreenShots.assertShows(compose, name, "YOU PROMISED") // section labels draw upper case
                     ScreenShots.assertShows(compose, name, "WAITING FOR")
                 }

@@ -16,6 +16,7 @@ class ListsPageTest {
         leadDays = 14, costPence = null, repeats = RenewalRepeat.YEARLY, repeatLabel = "Every year", state = state, meta = "",
         doneLabel = "Renewed", stopLabel = "Stop tracking", hasConflict = false,
     )
+    private fun decision(id: String, state: DueState) = DecisionItem(id, "Keep the car", null, 0, today, DecisionStatus.ACTIVE, null, state, "", false)
     private fun shop(vararg t: String) = ShoppingView(t.mapIndexed { i, s -> ShoppingItem("s$i", s, false, null, "meka", 0) }, emptyList())
 
     private fun view(
@@ -28,7 +29,7 @@ class ListsPageTest {
         val p = ListsPageRules.page(ListsView.EMPTY, today)
         assertEquals("Lists", p.title)
         assertEquals(3, p.tileCount)
-        assertEquals(listOf("None", "No dates", "Nothing"), p.tiles.map { it.number })
+        assertEquals(listOf("0", "0", "0"), p.tiles.map { it.number })
         assertTrue(p.tiles.none { it.lit })
         assertEquals(0, p.cardCount)
         assertEquals(ListsPageRules.BLANK_LINE, ListsPageRules.summary(ListsView.EMPTY))
@@ -60,7 +61,8 @@ class ListsPageTest {
         val one = view(shopping = shop("Milk"))
         assertFalse(ListsPageRules.showsBlankCard(one))
         assertTrue(ListsPageRules.showsTabs(one))
-        assertEquals(ListsPageRules.NOTHING_DUE, ListsPageRules.summaryShown(one))
+        // Nothing due: the tiles say so, so no "Nothing to chase, review or renew today." over them (A11, g13 5).
+        assertEquals(null, ListsPageRules.summaryShown(one))
     }
 
     @Test
@@ -105,8 +107,33 @@ class ListsPageTest {
         assertTrue(t.lit)
         val calm = ListsPageRules.tiles(view(listOf(promise("p", DueState.NONE))), today)[0]
         assertEquals("1", calm.number)
-        assertEquals("promise either way", calm.label)
+        assertEquals("promised or awaited", calm.label)
         assertFalse(calm.lit)
+    }
+
+    @Test
+    fun theLineUnderTheTitleSaysOnlyWhatTheTilesDont() {
+        // Walk-through 2026-12-27 A11 (g13 5): "1 promise due · 1 to chase · 1 to cancel or keep" sat over "2 due or to
+        // chase" and "2 days to cancel Car insurance".
+        assertTrue(ListsPageRules.LINE_SAYS_ONLY_WHAT_TILES_DONT)
+        val cancel = renewal("s", "Car insurance", today + 20, RenewalState.CANCEL_BY, cancelBy = today + 2)
+        val many = view(promised = listOf(promise("p", DueState.DUE)), waits = listOf(waiting("w", DueState.DUE)), attention = listOf(cancel))
+        assertEquals("1 promise due · 1 to chase · 1 to cancel or keep", many.dueLine)
+        val tiles = ListsPageRules.tiles(many, today)
+        assertEquals("2" to "due or to chase", tiles[0].number to tiles[0].label)
+        assertEquals("to cancel Car insurance", tiles[1].label)
+        assertEquals(null, ListsPageRules.summaryShown(many))
+        // A second renewal needing him isn't on a tile, so the line says it, and only it.
+        val over = renewal("o", "TV licence", today - 2, RenewalState.OVERDUE)
+        val two = view(promised = listOf(promise("p", DueState.DUE)), attention = listOf(over, cancel))
+        assertEquals("1 more renewal needs you", ListsPageRules.summaryShown(two))
+        // A decision to review has no tile: the line says it.
+        val decided = ListsView(emptyList(), emptyList(), listOf(decision("d", DueState.DUE)))
+        assertEquals("1 decision to review", ListsPageRules.summaryShown(decided))
+        // A calm page: numbers, not words, and no "promise either way".
+        val calm = ListsPageRules.tiles(view(shopping = shop("Milk")), today)
+        assertEquals(listOf("0", "0", "1"), calm.map { it.number })
+        assertEquals(listOf("promised or awaited", "renewals", "to buy"), calm.map { it.label })
     }
 
     @Test
@@ -133,7 +160,7 @@ class ListsPageTest {
     @Test
     fun shoppingCountsWhatsToBuy() {
         assertEquals("3", ListsPageRules.tiles(view(shopping = shop("Milk", "Bread", "Eggs")), today)[2].number)
-        assertEquals("Nothing", ListsPageRules.tiles(ListsView.EMPTY, today)[2].number)
+        assertEquals("0", ListsPageRules.tiles(ListsView.EMPTY, today)[2].number)
     }
 
     @Test
