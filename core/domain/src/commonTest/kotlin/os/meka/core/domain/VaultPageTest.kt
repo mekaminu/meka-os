@@ -31,4 +31,23 @@ class VaultPageTest {
         assertTrue(DataExport.intro(DataExport.MAC) in VaultPage.info(DataExport.MAC, ""))
         assertTrue(VaultPage.ADD_IN_HEADER)
     }
+
+    /** Walk-through 2026-12-27 A10 (g25 2): a blank Vault is one raised card with its one button, no loose line. */
+    @Test
+    fun aBlankVaultIsOneCardWithItsOneButton() {
+        // Still loading: not blank, so the card never flashes over documents on their way.
+        assertFalse(VaultPage.blank(null))
+        assertTrue(VaultPage.showsLabel(null))
+        val empty = DocumentsView.EMPTY
+        assertTrue(VaultPage.blank(empty))
+        assertFalse(VaultPage.showsLabel(empty))
+        assertTrue(VaultPage.BLANK_CARD_LINE.startsWith(DocumentRules.EMPTY_LINE))
+        assertEquals("Add a document", VaultPage.ADD_FIRST)
+        // The ⓘ says "in time to renew"; the card doesn't say it again.
+        assertFalse("in time to renew" in VaultPage.BLANK_CARD_LINE)
+        // The card's button is the page's one add: + Add steps back beside it.
+        assertFalse(LifePageRules.addShown(VaultPage.blank(empty)))
+        val one = DocumentsView(listOf(DocumentRow("p", "Passport", "Expires Tue 3 Mar 2029", "", false, "")), "1 document")
+        assertFalse(VaultPage.blank(one))
+    }
 }

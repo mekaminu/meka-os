@@ -50,6 +50,8 @@ import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.android.goals.GoalAddSheetFrame
 import os.meka.android.security.FoldBiometric
+import os.meka.android.ask.LifeEmptyCard
+import os.meka.core.domain.VaultPage
 import os.meka.core.domain.DocumentAdded
 import os.meka.core.domain.DocumentRow
 import os.meka.core.domain.DocumentRules
@@ -133,13 +135,21 @@ fun VaultDocuments(core: MekaCore, firstIndex: Int, adding: Boolean, onAdding: (
         Modifier.fillMaxWidth().animateContentSize(MekaMotion.expand(reduced)),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
-        Text("DOCUMENTS", style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
-            modifier = Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(firstIndex)))
-        Crossfade(v.pageLine, animationSpec = MekaMotion.appear(reduced), label = "docs-summary") { s ->
-            // Found and fixing week 10, A7 (g25 1): laid at its dot, so the cover reads "2 documents" over "next to run out:
-            // Railcard, May 2027", never "2 documents · next to run out: / Railcard, May 2027".
-            os.meka.android.designsystem.DotListText(s, style = MekaType.body, color = Meka.colors.textSecondary,
-                modifier = Modifier.appear(rememberAppearance(firstIndex + 1)), glue = LoneWordGlue::partHeld)
+        // Walk-through 2026-12-27 A10 (g25 2): a blank Vault is one raised card saying so, with its one gold button opening
+        // the document sheet (+ Add steps back beside it), not "No documents yet." loose under DOCUMENTS.
+        if (VaultPage.blank(v)) {
+            LifeEmptyCard(VaultPage.BLANK_CARD_LINE, VaultPage.ADD_FIRST, Modifier.appear(rememberAppearance(firstIndex))) {
+                haptics.light(); onAdding(true)
+            }
+        } else {
+            Text("DOCUMENTS", style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
+                modifier = Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(firstIndex)))
+            Crossfade(v.pageLine, animationSpec = MekaMotion.appear(reduced), label = "docs-summary") { s ->
+                // Found and fixing week 10, A7 (g25 1): laid at its dot, so the cover reads "2 documents" over "next to run out:
+                // Railcard, May 2027", never "2 documents · next to run out: / Railcard, May 2027".
+                os.meka.android.designsystem.DotListText(s, style = MekaType.body, color = Meka.colors.textSecondary,
+                    modifier = Modifier.appear(rememberAppearance(firstIndex + 1)), glue = LoneWordGlue::partHeld)
+            }
         }
         // Walk-through 2026-12-06 A15: the page's + Add (its header, [VaultPage.ADD_IN_HEADER]) opens the line's sheet;
         // no "+ Add a document" row here. A refusal is said in the sheet (A11); what was kept is the kept document's own

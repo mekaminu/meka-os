@@ -151,7 +151,9 @@ struct VaultScreen: View {
             VStack(alignment: .leading, spacing: MekaSpace.m) {
                 LifePageHeader(
                     title: VaultPage.shared.TITLE, info: VaultPage.shared.info(device: DataExport.shared.MAC, deviceLine: model.databaseLine ?? ""),
-                    palette: palette, infoOpen: $infoOpen
+                    palette: palette, infoOpen: $infoOpen,
+                    // Walk-through 2026-12-27 A10 (g25 2): a blank Vault's card holds the one Add a document.
+                    emptyCardAdds: VaultPage.shared.blank(view: model.documents)
                 ) { adding = true }
                 .staggeredAppear(0)
                 VaultDocumentsSection(palette: palette, firstIndex: 1, adding: $adding)

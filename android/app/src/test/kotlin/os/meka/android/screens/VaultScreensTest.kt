@@ -139,7 +139,8 @@ class VaultScreensTest {
         val exportShows = YourDataPageRules.showsExport(onVault = place == Place.VAULT, summary = summary)
         val lead = YourDataPageRules.lead(summary)?.takeIf { exportShows }?.let { LoneWordGlue.kept(it) }
         // Walk-through 2026-12-20 A8 (g22 9): an empty Vault has no export to wait for; its own line is the page.
-        val waitFor = if (!exportShows) LoneWordGlue.kept(DocumentRules.EMPTY_LINE) else lead ?: summary.totalLine
+        // Walk-through 2026-12-27 A10 (g25 2): that line is the blank Vault's one card's.
+        val waitFor = if (!exportShows) LoneWordGlue.kept(VaultPage.BLANK_CARD_LINE) else lead ?: summary.totalLine
         var n = 0
         while (compose.onAllNodes(hasText(waitFor), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() && n++ < 80) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -179,10 +180,10 @@ class VaultScreensTest {
         }
         if (place == Place.VAULT) {
             val v = core.documentsView.value
-            ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.pageLine))
+            if (VaultPage.blank(v)) assertBlankCard(name) else ScreenShots.assertShows(compose, name, LoneWordGlue.kept(v.pageLine))
             // Week 5, A17: no open box on the page; "+ Add a document" is a row opening the line's sheet.
             if (editableBoxes().isNotEmpty()) fail("$name: an open input box on the Vault's page")
-            assertPageShape(name)
+            assertPageShape(name, blank = VaultPage.blank(v))
             // Week 5, A15: no document is named again by the page's line.
             if (v.rows.size == 1) {
                 val title = v.rows.single().title
@@ -192,6 +193,7 @@ class VaultScreensTest {
             ScreenShots.assertReadable(compose, name, v.rows.flatMap { listOf(it.title, it.line, it.status) }, mustShow = false)
             ScreenShots.assertNoLoneWords(compose, name, listOf(v.pageLine))
             if (fill == Fill.EMPTY && v.pageLine != DocumentRules.EMPTY_LINE) fail("$name: \"${v.pageLine}\" with no documents")
+            if (fill == Fill.EMPTY && !VaultPage.blank(v)) fail("$name: no documents but the Vault isn't blank")
             // Week 6, A17: the page says things in plain words, each once.
             if (shown.any { "SQLCipher" in it || "Keystore" in it }) fail("$name: developer words on the Vault")
             if (shown.count { "in time to renew" in it } > 1) fail("$name: \"in time to renew\" said twice")
@@ -271,11 +273,12 @@ class VaultScreensTest {
      * + Add in its header, no "+ Add a document" row; no line under the title and no help on the page ("encrypted" said
      * nowhere on it), every word of that in the ⓘ, which a tap opens and closes.
      */
-    private fun assertPageShape(name: String) {
+    private fun assertPageShape(name: String, blank: Boolean) {
         ScreenShots.assertShows(compose, name, VaultPage.CLOSE)
-        if (compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
-            fail("$name: no gold + Add in the Vault's header")
-        }
+        // A blank Vault's one add is its card's Add a document (walk-through 2026-12-27 A10): + Add steps back.
+        val golds = compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_ADD_GOLD_TAG), useUnmergedTree = true).fetchSemanticsNodes().size
+        if (!blank && golds != 1) fail("$name: no gold + Add in the Vault's header")
+        if (blank && golds != 0) fail("$name: + Add drawn beside the blank card's ${VaultPage.ADD_FIRST}, two adds")
         val shown = ScreenShots.texts(compose)
         val gone = listOf(DocumentRules.ADD_ROW, DocumentRules.ADD_ANOTHER_ROW, DocumentRules.VAULT_LINE, DocumentRules.NOTE,
             DataExport.intro(DataExport.PHONE), VaultPage.EXPORT_FILE, DatabaseProtectionRules.PHONE_LINE)
@@ -305,6 +308,23 @@ class VaultScreensTest {
         val marked = compose.onAllNodes(SemanticsMatcher.keyIsDefined(os.meka.android.ask.LitGoldKey), useUnmergedTree = true)
             .fetchSemanticsNodes().size
         if (marked < atLeast) fail("$name: only $marked things checked for gold (Export everything, a lit status, a copy action)")
+    }
+
+    /**
+     * Walk-through 2026-12-27 A10 (g25 2): the blank Vault is one raised card, its line and its one button, never
+     * "No documents yet." loose under DOCUMENTS with nothing to tap in the body.
+     */
+    private fun assertBlankCard(name: String) {
+        if (compose.onAllNodes(hasTestTag(os.meka.android.ask.LIFE_EMPTY_TAG), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+            fail("$name: the blank Vault's line isn't in its one raised card")
+        }
+        ScreenShots.assertShows(compose, name, VaultPage.ADD_FIRST)
+        val drawn = ScreenShots.texts(compose).map { DateGlue.plain(it) }
+        if ("DOCUMENTS" in drawn) fail("$name: DOCUMENTS over the blank Vault's card")
+        if (drawn.count { DocumentRules.EMPTY_LINE in it } != 1) fail("$name: \"${DocumentRules.EMPTY_LINE}\" said more than once")
+        if (compose.onAllNodes(hasText(VaultPage.ADD_FIRST) and hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+            fail("$name: ${VaultPage.ADD_FIRST} isn't one button")
+        }
     }
 
     /** Waits (core thread, looper and frames by turns) until [done] holds, then lets the screen settle. */

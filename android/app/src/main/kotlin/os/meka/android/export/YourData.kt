@@ -152,10 +152,13 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
         val titleMotion = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.YOUR_DATA)).sharedPlace(LocalPlaceTitleKey.current)
             .appear(rememberAppearance(0))
         if (onVault) {
+            val docs by core.documentsView.collectAsState()
             // Walk-through 2026-12-06 A15 (g12b 5): the Vault in the shared page shape, its ⓘ holding what the line under
             // the title and the help on the page said ([VaultPage.info]), + Add the one gold, opening the document sheet.
             LifePageHeader(
                 VaultPage.TITLE, VaultPage.info(DataExport.PHONE, DatabaseProtectionRules.PHONE_LINE), infoOpen, titleModifier = titleMotion,
+                // Walk-through 2026-12-27 A10 (g25 2): a blank Vault's card holds the one gold Add a document; + Add steps back.
+                emptyCardAdds = VaultPage.blank(docs),
                 onInfo = { haptics.tick(); infoOpen = !infoOpen },
                 onAdd = { haptics.light(); adding = true },
             )

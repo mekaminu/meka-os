@@ -15,6 +15,24 @@ object VaultPage {
     /** + Add sits in the header, gold, and opens the document sheet; no add row under DOCUMENTS. */
     const val ADD_IN_HEADER = true
 
+    /**
+     * The blank Vault's card (walk-through 2026-12-27 A10, g25 2): "No documents yet." sat loose under DOCUMENTS with no
+     * card and nothing to tap in the body, where Bins and Appointments each show one raised card with their one button.
+     * With no document kept the page is its header and this card (the house rule for a blank Life page: its button is
+     * the one gold thing and + Add isn't drawn beside it); no DOCUMENTS label and no count line over it.
+     */
+    const val BLANK_CARD_LINE =
+        "No documents yet. Keep a passport, licence or railcard and the day it runs out, and Navilife reminds you before then."
+
+    /** The blank Vault's one button under [BLANK_CARD_LINE]; it opens the document sheet, as + Add does. */
+    const val ADD_FIRST = "Add a document"
+
+    /** Whether the Vault is blank: its documents have loaded ([view] not null) and none is kept. */
+    fun blank(view: DocumentsView?): Boolean = view != null && view.rows.isEmpty()
+
+    /** Whether DOCUMENTS and its count line show: not on a blank Vault, where its card ([BLANK_CARD_LINE]) says it once. */
+    fun showsLabel(view: DocumentsView?): Boolean = !blank(view)
+
     /** Names and dates only (the page's old note, its first half). */
     const val NUMBERS = "Names and dates only: Navilife keeps no document numbers."
 

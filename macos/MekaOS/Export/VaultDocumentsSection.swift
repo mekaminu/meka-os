@@ -32,28 +32,40 @@ struct VaultDocumentsSection: View {
         let v = model.documents
         let rows = v?.rows ?? []
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("DOCUMENTS")
-                .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
-                .staggeredAppear(firstIndex)
-            // Week 5, A15: one document's card says it all, so the line is the count; the hint is a kind not on the list.
-            // Found and fixing week 10, A7 (g25 1), as the Fold: laid at its dot where it wraps, "2 documents" over "next
-            // to run out: Railcard, May 2027", never a break inside the second part.
-            DotListText(text: v?.pageLine ?? DocumentRules.shared.EMPTY_LINE, style: .body, glue: { LoneWordGlue.shared.partHeld(line: $0) })
-                .foregroundStyle(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-                .animation(MekaMotion.appear(reduced: reduceMotion), value: v?.pageLine)
-                .staggeredAppear(firstIndex + 1)
-                // Walk-through 2026-12-06 A15: no "+ Add a document" row; the header's + Add opens the line's sheet.
-                .sheet(isPresented: $adding) {
-                    DocumentAddSheet(palette: palette, hint: v?.addHint ?? DocumentRules.shared.ADD_HINT) { kept in
-                        // Walk-through 2026-12-20 A11 (g22 8, `DocumentRules.ADDED_IN_ROW`): what was kept is the kept
-                        // document's own card's last line, not a loose caption between the line and the rows; a
-                        // refusal is said in the sheet, under the line it's about (A11).
-                        if let id = kept.id { copySaid = (id, CoreModel.TripSaid(line: kept.line, refused: false)) }
-                        adding = false
-                    } close: { adding = false }
+            // Walk-through 2026-12-27 A10 (g25 2), as the Fold: a blank Vault is one raised card saying so, its one
+            // button opening the document sheet (+ Add steps back beside it), not a loose line under DOCUMENTS.
+            Group {
+                if VaultPage.shared.blank(view: v) {
+                    LifeEmptyCard(line: VaultPage.shared.BLANK_CARD_LINE, button: VaultPage.shared.ADD_FIRST, palette: palette) {
+                        MekaHaptics.tick()
+                        adding = true
+                    }
+                    .staggeredAppear(firstIndex)
+                } else {
+                    Text("DOCUMENTS")
+                        .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking).foregroundStyle(palette.textTertiary)
+                        .staggeredAppear(firstIndex)
+                    // Week 5, A15: one document's card says it all, so the line is the count; the hint is a kind not on the list.
+                    // Found and fixing week 10, A7 (g25 1), as the Fold: laid at its dot where it wraps, "2 documents" over "next
+                    // to run out: Railcard, May 2027", never a break inside the second part.
+                    DotListText(text: v?.pageLine ?? DocumentRules.shared.EMPTY_LINE, style: .body, glue: { LoneWordGlue.shared.partHeld(line: $0) })
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
+                        .animation(MekaMotion.appear(reduced: reduceMotion), value: v?.pageLine)
+                        .staggeredAppear(firstIndex + 1)
                 }
+            }
+            // Walk-through 2026-12-06 A15: no "+ Add a document" row; the header's + Add (or the blank card's) opens the sheet.
+            .sheet(isPresented: $adding) {
+                DocumentAddSheet(palette: palette, hint: v?.addHint ?? DocumentRules.shared.ADD_HINT) { kept in
+                    // Walk-through 2026-12-20 A11 (g22 8, `DocumentRules.ADDED_IN_ROW`): what was kept is the kept
+                    // document's own card's last line, not a loose caption between the line and the rows; a
+                    // refusal is said in the sheet, under the line it's about (A11).
+                    if let id = kept.id { copySaid = (id, CoreModel.TripSaid(line: kept.line, refused: false)) }
+                    adding = false
+                } close: { adding = false }
+            }
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 ForEach(rows, id: \.id) { row in
                     DocumentRowView(

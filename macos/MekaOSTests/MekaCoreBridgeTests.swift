@@ -6402,4 +6402,16 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(rules.ADD_FIRST, "Add to a list")
         XCTAssertFalse(LifePageRules.shared.addShown(emptyCardAdds: rules.showsBlankCard(view: blank)))
     }
+
+    /// Week 10 A10 (g25 2): a blank Vault is one card with its one Add a document on the Mac too; + Add steps back.
+    func testBlankVaultIsOneCardOnTheMac() {
+        let page = VaultPage.shared
+        let blank = DocumentsView.companion.EMPTY
+        XCTAssertFalse(page.blank(view: nil))
+        XCTAssertTrue(page.blank(view: blank))
+        XCTAssertFalse(page.showsLabel(view: blank))
+        XCTAssertEqual(page.ADD_FIRST, "Add a document")
+        XCTAssertTrue(page.BLANK_CARD_LINE.hasPrefix(DocumentRules.shared.EMPTY_LINE))
+        XCTAssertFalse(LifePageRules.shared.addShown(emptyCardAdds: page.blank(view: blank)))
+    }
 }
