@@ -217,9 +217,9 @@ fun NotificationsPane(core: MekaCore, onClose: () -> Unit) {
             val shape = RoundedCornerShape(MekaRadius.m)
             Column(
                 Modifier.appear(rememberAppearance(1)).fillMaxWidth().clip(shape).lightCardEdge(shape)
-                    .background(Meka.colors.surface)
-                    .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = PILL_LAST_BOTTOM + MekaSpace.xs) // the row card's own xs, which this card has none of
-                    .testTag(NOTIFY_BLOCKED_CARD_TAG),
+                    .background(Meka.colors.surface).testTag(NOTIFY_BLOCKED_CARD_TAG)
+                    // the row card's own xs, which this card has none of, over the pill's room
+                    .padding(start = MekaSpace.m, end = MekaSpace.m, top = MekaSpace.m, bottom = PILL_LAST_BOTTOM + MekaSpace.xs),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) { under() }
         }
