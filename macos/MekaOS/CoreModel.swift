@@ -7768,7 +7768,7 @@ final class CoreModel {
         do {
             let r = try await core.addDocument(text: t)
             if r.refused { MekaHaptics.tick() } else { MekaHaptics.light() }
-            return DocumentSaid(line: r.line, refused: r.refused, id: r.id)
+            return DocumentSaid(line: r.card ?? r.line, refused: r.refused, id: r.id)
         } catch {
             lastError = error.localizedDescription
             return nil

@@ -49,4 +49,26 @@ class DocumentAddSheetTest {
         assertNull(DocumentRules.rowSaid(null, "d1"))
         assertNull(DocumentRules.sheetProblem(null))
     }
+
+    @Test
+    fun theCardSaysTheExpiryOnceAndOnlyWhatIsNew() {
+        // Walk-through 2026-12-27 A11 (g25 4): the card above already says "Expires Mon 31 May 2027" and what's left.
+        assertTrue(DocumentRules.CARD_SAYS_EXPIRY_ONCE)
+        val today = CivilDate.toEpochDay(2026, 10, 21)
+        val railcard = DocumentEntry("Railcard", DocKind.RAILCARD, CivilDate.toEpochDay(2027, 5, 31))
+        assertEquals("Added · Navilife reminds you from Mon 17 May 2027", DocumentRules.cardLine(railcard, today, replaced = false))
+        assertEquals("Updated · Navilife reminds you from Mon 17 May 2027", DocumentRules.cardLine(railcard, today, replaced = true))
+        // The longer line (said aloud, and where no card shows) keeps the date.
+        assertTrue(DocumentRules.addedLine(railcard, today, replaced = false).contains("expires Mon 31 May 2027"))
+        assertFalse(DocumentRules.cardLine(railcard, today, replaced = false).contains("expires", ignoreCase = true))
+        // Renew now, run out and no expiry are the card's status already: the line is the verb alone.
+        val soon = DocumentEntry("Railcard", DocKind.RAILCARD, today + 5)
+        assertEquals("Added", DocumentRules.cardLine(soon, today, replaced = false))
+        assertEquals("Added", DocumentRules.cardLine(DocumentEntry("Railcard", DocKind.RAILCARD, today - 3), today, replaced = false))
+        assertEquals("Added", DocumentRules.cardLine(DocumentEntry("Birth certificate", DocKind.CERTIFICATE, null), today, replaced = false))
+        // The card takes the shorter line; an older result without one keeps its line.
+        val kept = DocumentAdded("Added Railcard · expires Mon 31 May 2027 · Navilife reminds you from Mon 17 May 2027", refused = false, id = "d1",
+            card = "Added · Navilife reminds you from Mon 17 May 2027")
+        assertEquals(kept.card, DocumentRules.rowSaid(kept, "d1"))
+    }
 }

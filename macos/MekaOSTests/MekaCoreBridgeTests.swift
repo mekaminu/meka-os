@@ -4807,7 +4807,10 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through 2026-12-20 A11 (g22 8): what was kept is the kept row's own card's last line.
         XCTAssertEqual(added.id, row.id)
         XCTAssertTrue(DocumentRules.shared.ADDED_IN_ROW)
-        XCTAssertEqual(DocumentRules.shared.rowSaid(said: added, rowId: row.id), added.line)
+        XCTAssertEqual(DocumentRules.shared.rowSaid(said: added, rowId: row.id), added.card)
+        // Walk-through 2026-12-27 A11 (g25 4): the card already says "Expires …", so its line says only the reminder.
+        XCTAssertTrue(DocumentRules.shared.CARD_SAYS_EXPIRY_ONCE)
+        XCTAssertEqual(added.card?.hasPrefix("Added · Navilife reminds you from "), true, added.card ?? "nil")
         XCTAssertNil(DocumentRules.shared.rowSaid(said: added, rowId: "another"))
         XCTAssertFalse(row.statusLit)
         XCTAssertTrue(row.status.hasSuffix(" left"), row.status)

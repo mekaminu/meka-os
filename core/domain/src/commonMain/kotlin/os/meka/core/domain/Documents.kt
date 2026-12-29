@@ -103,7 +103,14 @@ data class DocumentsView(
  * What adding a line did: the line under the field, and whether nothing was written. [id] is the document written
  * (null when refused) and [updated] whether it was one already there taking a new date (Undo can't remove that).
  */
-data class DocumentAdded(val line: String, val refused: Boolean, val id: String? = null, val updated: Boolean = false)
+data class DocumentAdded(
+    val line: String,
+    val refused: Boolean,
+    val id: String? = null,
+    val updated: Boolean = false,
+    /** Week 10 A11 (g25 4): the shorter line said inside the kept document's own card ([DocumentRules.cardLine]). */
+    val card: String? = null,
+)
 
 /** A typed document ([DocumentRules.read]). */
 data class DocumentEntry(val title: String, val kind: DocKind, val expiresDay: Long?)
@@ -185,7 +192,21 @@ object DocumentRules {
      * [DocumentAdded.id]); never a refusal (that stays in the sheet, A11) and nothing on any other row.
      */
     fun rowSaid(said: DocumentAdded?, rowId: String): String? =
-        said?.takeIf { !it.refused && it.id != null && it.id == rowId }?.line
+        said?.takeIf { !it.refused && it.id != null && it.id == rowId }?.let { it.card ?: it.line }
+
+    /**
+     * Walk-through 2026-12-27 A11 (g25 4): the card the line is said in already shows the title, "Expires Mon 31 May
+     * 2027" and how long is left (or Renew now / Expired / No expiry), so its last line says only what is new: "Added ·
+     * Navilife reminds you from Mon 17 May 2027", or just "Added" / "Updated" when the status already says the rest.
+     */
+    const val CARD_SAYS_EXPIRY_ONCE = true
+
+    fun cardLine(e: DocumentEntry, today: Long, replaced: Boolean): String {
+        val verb = if (replaced) "Updated" else "Added"
+        val e2 = e.expiresDay ?: return verb
+        val opens = e2 - e.kind.leadDays
+        return if (e2 < today || opens <= today) verb else "$verb · Navilife reminds you from ${dateLabel(opens)}"
+    }
 
     private val KIND_WORDS: Map<String, DocKind> = buildMap {
         listOf("passport", "passports").forEach { put(it, DocKind.PASSPORT) }
@@ -469,7 +490,11 @@ class Documents(
         val fields = DocumentRules.fields(entry, now).let { f -> if (existing != null) f - VaultDocFields.ADDED_AT else f }
         val id = existing?.id ?: newId()
         replica.commitLocal(EntityTypes.VAULT_DOC, id, fields)
-        return DocumentAdded(DocumentRules.addedLine(entry, today, replaced = existing != null), refused = false, id = id, updated = existing != null)
+        val replaced = existing != null
+        return DocumentAdded(
+            DocumentRules.addedLine(entry, today, replaced), refused = false, id = id, updated = replaced,
+            card = DocumentRules.cardLine(entry, today, replaced),
+        )
     }
 
     /** Receipts → Vault: the document kept from the email [emailKey], if any. */

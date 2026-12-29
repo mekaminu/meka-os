@@ -445,19 +445,29 @@ class VaultScreensTest {
      * other card says it.
      */
     private fun assertKeptLineInItsCard(name: String, id: String, title: String) {
-        val kept = compose.onAllNodes(hasText("Added $title", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-        if (kept.size != 1) fail("$name: \"Added $title\" shows ${kept.size} times, not once")
+        // Walk-through 2026-12-27 A11 (g25 4): the card already says its title and "Expires …", so the kept line is
+        // "Added · Navilife reminds you from …", never the title or the expiry again.
+        val said = "Added · Navilife reminds you from "
+        val kept = compose.onAllNodes(SemanticsMatcher("kept line") { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { DateGlue.plain(os.meka.core.domain.DotBreak.plain(it.text)).startsWith(said) }
+        }, useUnmergedTree = true).fetchSemanticsNodes()
+        if (kept.size != 1) fail("$name: \"$said…\" shows ${kept.size} times, not once")
+        val keptText = kept[0].config[SemanticsProperties.Text].joinToString("") { it.text }
+        if (title in keptText || "xpires" in keptText) fail("$name: the kept line \"$keptText\" says the title or expiry again")
         val card = compose.onAllNodes(hasTestTag("${os.meka.android.export.VAULT_DOC_CARD_TAG}-$id"), useUnmergedTree = true)
             .fetchSemanticsNodes().singleOrNull() ?: fail("$name: no card for $title")
         val line = kept[0].boundsInRoot
         val box = card.boundsInRoot
         if (line.top < box.top || line.bottom > box.bottom + 0.5f || line.left < box.left || line.right > box.right + 0.5f) {
-            fail("$name: \"Added $title\" sits outside its card (line $line, card $box)")
+            fail("$name: \"$said…\" sits outside its card (line $line, card $box)")
         }
         val titleTop = compose.onAllNodes(hasText(title), useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.boundsInRoot }.firstOrNull { it.top >= box.top && it.bottom <= box.bottom + 0.5f }?.top
             ?: fail("$name: $title's card draws no title")
-        if (line.top <= titleTop) fail("$name: \"Added $title\" sits above its card's title")
+        if (line.top <= titleTop) fail("$name: \"$said…\" sits above its card's title")
+        val expires = compose.onAllNodes(hasText("xpires", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .count { it.boundsInRoot.top >= box.top && it.boundsInRoot.bottom <= box.bottom + 0.5f }
+        if (expires > 1) fail("$name: $title's card says its expiry $expires times")
     }
 
     private fun sheetOpen() = compose.onAllNodes(hasTestTag(GOAL_ADD_SHEET_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
