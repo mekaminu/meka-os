@@ -845,7 +845,10 @@ class TodayScreensTest {
         // Found and fixing week 6, A1 (g3a 1): Up next is the brief's Focus's Up next, whatever the ids.
         if (today.upNext?.title != ShotLife.UP_NEXT) fail("many: Up next is \"${today.upNext?.title}\", the brief's is \"${ShotLife.UP_NEXT}\"")
         // The Today rebuild, slice 2a: the head counts what's left ("TODAY · 5 LEFT · 4h"), the now line the same tasks.
-        ScreenShots.assertShows(compose, "many", EveningCardRules.head(today.timeline.anytime, today.doneToday, today.upNext).label.uppercase())
+        // Goals with habits, step 5: the Habits card under Up next pushes the head below the fold of the cover screen.
+        val head = EveningCardRules.head(today.timeline.anytime, today.doneToday, today.upNext).label.uppercase()
+        scrollUntilShown(head, 400f)
+        ScreenShots.assertShows(compose, "many", head)
         scrollUntilShown("$listed more anytime task", 400f)
         ScreenShots.assertShows(compose, "many", "$listed more anytime task")
     }
