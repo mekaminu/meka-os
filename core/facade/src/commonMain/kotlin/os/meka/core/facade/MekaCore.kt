@@ -12569,7 +12569,7 @@ class MekaCore(
                 seen(os.meka.core.domain.ObiArea.CHECKLISTS),
                 // Goals, properly, slice 8: each open goal with its progress and next step, so "how are my goals?" has an answer.
                 // Goals with habits, step 6: and today's picture when the question is about what his goals ask of today.
-                obiSeesLines(os.meka.core.domain.ObiArea.GOALS, q, cal, full = os.meka.core.domain.GoalDayAskRules.isAbout(q)),
+                seen(os.meka.core.domain.ObiArea.GOALS),
                 // Bin days, slice 2: each bin and the coming collections, so "which bin is it this week?" has an answer.
                 seen(os.meka.core.domain.ObiArea.BINS),
                 // Car on autopilot, slice 3: the DVLA's answer and the car's dates, so "is the car taxed?" has an answer.
@@ -14322,11 +14322,12 @@ class MekaCore(
                     { m -> os.meka.core.domain.LocalClock.formatMinute(m) },
                 )
             }
-            // Goals with habits, step 6: with [full] (Live's goals look-up, or Ask's question about today's goals) the day's
-            // picture too: the habits his goals ask of today, each goal's next task and the first Top priorities.
+            // Goals with habits, step 6: a question about what his goals ask of today (Live's goals look-up or Ask, the
+            // same lines in both) carries the day's picture too: the habits his goals ask of today, each goal's next
+            // task and the first Top priorities.
             os.meka.core.domain.ObiArea.GOALS -> goals.view(tasks.all()).let { v ->
                 os.meka.core.domain.GoalAskRules.askLines(v) +
-                    (if (full) os.meka.core.domain.GoalDayAskRules.askLines(goalDayNow(v)) else emptyList())
+                    (if (full && os.meka.core.domain.GoalDayAskRules.isAbout(q)) os.meka.core.domain.GoalDayAskRules.askLines(goalDayNow(v)) else emptyList())
             }
             os.meka.core.domain.ObiArea.TRIPS -> os.meka.core.domain.TripAskRules.askLines(trips.items(), today, tripClocks) +
                 os.meka.core.domain.TripListAskRules.askLines(trips.items(), tripLists.items(), today)
