@@ -81,7 +81,7 @@ struct TopPrioritiesSection: View {
             .onTapGesture { MekaHaptics.tick(); open = open == r.id ? nil : r.id }
             if open == r.id { actions(r, index: i, count: count).transition(.opacity) }
         }
-        .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.s)
+        .padding(.horizontal, MekaSpace.l).padding(.vertical, MekaSpace.xs)
         .draggable(r.id)
         .dropDestination(for: String.self) { ids, _ in
             guard let id = ids.first, id != r.id else { return false }
@@ -103,7 +103,7 @@ struct TopPrioritiesSection: View {
     /// An open row: Move up · Move down · Take off the list, then Towards a goal (No goal and his goals).
     private func actions(_ r: TopPriorityRow, index i: Int, count: Int) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            HStack(spacing: MekaSpace.s) {
+            HStack(spacing: MekaSpace.xs) {
                 if i > 0 { Button(R.MOVE_UP) { model.moveTopPriority(r.id, to: i - 1) }.mekaSlimPill(palette.textPrimary, fill: palette.surface) }
                 if i < count - 1 { Button(R.MOVE_DOWN) { model.moveTopPriority(r.id, to: i + 1) }.mekaSlimPill(palette.textPrimary, fill: palette.surface) }
                 Button(R.TAKE_OFF) { open = nil; model.removeTopPriority(r.id) }.mekaSlimPill(palette.textPrimary, fill: palette.surface)

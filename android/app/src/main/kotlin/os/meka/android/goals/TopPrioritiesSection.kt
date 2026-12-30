@@ -145,7 +145,7 @@ internal fun TopPrioritiesSection(goals: List<GoalItem>, actions: TopPrioritiesA
                                     CustomAccessibilityAction(TopPriorityRules.TAKE_OFF) { run { actions.remove(r.id) }; true },
                                 )
                             }
-                            .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.s)
+                            .minTouch().padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs)
                             .testTag("top-priority-${r.id}"),
                     ) {
                         PriorityLine(r)
@@ -216,14 +216,14 @@ private fun PriorityLine(r: TopPriorityRow) {
 @Composable
 private fun RowActions(r: TopPriorityRow, i: Int, size: Int, goals: List<GoalItem>, move: (Int) -> Unit, link: (String?) -> Unit, remove: () -> Unit) {
     Column(Modifier.padding(top = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.s)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             if (i > 0) Chip(TopPriorityRules.MOVE_UP, false) { move(i - 1) }
             if (i < size - 1) Chip(TopPriorityRules.MOVE_DOWN, false) { move(i + 1) }
             Chip(TopPriorityRules.TAKE_OFF, false, remove)
         }
         if (goals.isNotEmpty()) {
             Text(TopPriorityRules.LINK_GOAL, style = MekaType.caption, color = Meka.colors.textTertiary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.s), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 Chip(TopPriorityRules.NO_GOAL, r.goalId == null) { link(null) }
                 goals.forEach { g -> Chip(g.title, r.goalId == g.id) { link(g.id) } }
             }

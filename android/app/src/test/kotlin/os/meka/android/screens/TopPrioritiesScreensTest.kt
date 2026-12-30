@@ -87,12 +87,14 @@ class TopPrioritiesScreensTest {
             core.addTopPriority(boxes)
             plumber to ink
         }
+        val goals = core.goalsView.value.goals
+        val todayKey = core.today.value
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MekaTheme {
                 Box(Modifier.fillMaxSize().background(Meka.colors.background).padding(MekaSpace.gutter).testTag("screen")) {
                     TopPrioritiesSection(
-                        core.goalsView.value.goals,
+                        goals,
                         TopPrioritiesActions(
                             load = { core.topPriorities() },
                             candidates = { core.topPriorityCandidates() },
@@ -101,7 +103,7 @@ class TopPrioritiesScreensTest {
                             move = { id, to -> core.moveTopPriority(id, to) },
                             link = { id, g -> core.setTaskGoal(id, g) },
                             undo = { core.undoTopPriority() },
-                            key = core.today.value,
+                            key = todayKey,
                         ),
                     )
                 }
