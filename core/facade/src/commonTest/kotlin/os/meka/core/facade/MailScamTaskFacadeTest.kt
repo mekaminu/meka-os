@@ -117,7 +117,7 @@ class MailScamTaskFacadeTest {
         val a = email("m1", "Our bank account details are changing", warning = scam)
         val fold = core("android")
         assertTrue(fold.syncNow())
-        assertEquals("Moving Invest Co's email to Trash · kept there 30 days · Undo brings it back", fold.trashMailItem(a))
+        assertEquals("Moved to Trash for 30 days", fold.trashMailItem(a))
         assertNull(fold.mailScams.value)
         assertTrue(fold.syncNow())
         val f = serverOps.after("hh", 0, 100_000).map { it.op }.filter { it.entityType == EntityTypes.MAIL_ITEM && it.entityId == a }

@@ -58,7 +58,8 @@ class MailScamTrashTest {
         assertEquals(MailTidy.ARCHIVE, MailSenderRuleRules.cardTidy(again, protected = false))
         // Never on account-security mail.
         assertFalse(MailScamTrashRules.trashing(trashed.copy(security = "Google")))
-        assertEquals("Moving Invest Co's email to Trash · kept there 30 days · Undo brings it back", MailScamTrashRules.line("Invest Co"))
+        assertEquals("Moved to Trash for 30 days", MailScamTrashRules.line("Invest Co"))
+        assertFalse(MailScamTrashRules.line("Invest Co").contains("Undo"), "the bar's Undo button says Undo; the line doesn't")
     }
 
     @Test

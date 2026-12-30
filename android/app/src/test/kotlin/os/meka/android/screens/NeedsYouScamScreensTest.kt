@@ -216,6 +216,8 @@ class NeedsYouScamScreensTest {
             if (core.mailNeeds.value?.rows?.map { it.id } != listOf(real)) fail("$name: Move to Trash sent it to Mail to answer")
             turns(600)
             ScreenShots.assertShows(compose, name, said)
+            // Walk-through 2026-12-27 A11 (g01 10): the bar's line doesn't say Undo; only its button does.
+            if (said.contains("Undo")) fail("$name: the Trash bar's line says Undo as well as its button")
             if (onScreen(MailScamListRules.TITLE)) fail("$name: \"${MailScamListRules.TITLE}\" still shows after Move to Trash")
             shot(name, settleMs = 0L)
             return

@@ -125,8 +125,17 @@ object MailScamTrashRules {
         return MailNeedsRules.done(i) && i.doneAskedAtMs == at && i.security == null
     }
 
-    /** The bar's line after the tap. */
-    fun line(from: String): String = "Moving $from's email to Trash · kept there 30 days · Undo brings it back"
+    /**
+     * The bar's line after the tap: one short line. Walk-through 2026-12-27 A11 (g01 10): the bar's own Undo button
+     * says Undo, so the line doesn't say it again, and the email has left the list, so the sender needn't be named.
+     */
+    fun line(@Suppress("UNUSED_PARAMETER") from: String): String = LINE
+
+    /** The bar's whole line: where the email went and for how long; Undo is said once, by the bar's button. */
+    const val LINE = "Moved to Trash for 30 days"
+
+    /** The bar's line never says Undo; its button does (A11, repeats). */
+    const val UNDO_SAID_BY_BUTTON = true
 
     /** What a screen reader says for the answer. */
     fun spoken(from: String): String = "Move $from's email to Trash, kept there 30 days. The sender isn't blocked"
