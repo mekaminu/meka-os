@@ -139,21 +139,12 @@ object GoalsTodayRules {
         val openHabits = habitRows.filter { it.key !in c.decided && !it.done && !it.missed }
         val keptHabits = habitRows.filter { it.key in c.kept }
 
-        fun dayOfTask(t: Task): Long? = t.deferredToDay ?: t.scheduledAtMs?.let(dayOf) ?: t.dueAtMs?.let(dayOf)
         val taskRows = open.mapNotNull { g ->
             val mine = tasks.filter { it.goalId == g.id && !it.lifecycle.isTerminal }
             if (mine.isEmpty() || mine.any { it.id in onTodaysList }) return@mapNotNull null
-            val next = mine.minWithOrNull(
-                compareBy<Task> { dayOfTask(it) ?: Long.MAX_VALUE }.thenByDescending { it.priority }
-                    .thenBy { it.createdAtMs }.thenBy { it.id },
-            ) ?: return@mapNotNull null
-            val d = dayOfTask(next)
-            val whenPart = when {
-                d == null -> NO_DAY
-                d < today -> "overdue · was ${CivilDate.shortLabel(d)}"
-                d == today + 1 -> "${DUE}tomorrow"
-                else -> "$DUE${CivilDate.shortLabel(d)}"
-            }
+            val next = nextTask(mine, dayOf) ?: return@mapNotNull null
+            val d = taskDay(next, dayOf)
+            val whenPart = whenPart(d, today)
             Triple(d ?: Long.MAX_VALUE, g, GoalsTodayRow(
                 key = taskKey(next.id), kind = GoalsTodayKind.TASK, id = next.id, title = next.title.trim(),
                 section = TASKS_SECTION, detail = "${g.title.trim()} · $whenPart",
@@ -166,6 +157,23 @@ object GoalsTodayRules {
         val waitingKept = keptHabits.filter { !it.done && !it.missed }
         if (rows.isEmpty() && waitingKept.isEmpty()) return null
         return GoalsTodayCard(TITLE, line(openHabits.size, taskRows.size, keptHabits.size), rows, keptHabits)
+    }
+
+    /** The day a task sits on: its later day, its time's day or its due day; null when it has none. */
+    fun taskDay(t: Task, dayOf: (Long) -> Long): Long? = t.deferredToDay ?: t.scheduledAtMs?.let(dayOf) ?: t.dueAtMs?.let(dayOf)
+
+    /** A goal's next task among [mine] (its open tasks): the one due soonest, then the most important, then the oldest. */
+    fun nextTask(mine: List<Task>, dayOf: (Long) -> Long): Task? = mine.filter { !it.lifecycle.isTerminal }.minWithOrNull(
+        compareBy<Task> { taskDay(it, dayOf) ?: Long.MAX_VALUE }.thenByDescending { it.priority }
+            .thenBy { it.createdAtMs }.thenBy { it.id },
+    )
+
+    /** "no day yet", "overdue · was Mon 28 Dec", "due tomorrow", "due Sat 2 Jan". */
+    fun whenPart(d: Long?, today: Long): String = when {
+        d == null -> NO_DAY
+        d < today -> "overdue · was ${CivilDate.shortLabel(d)}"
+        d == today + 1 -> "${DUE}tomorrow"
+        else -> "$DUE${CivilDate.shortLabel(d)}"
     }
 
     /** "3 habits and 1 task to plan"; "Kept for today: 2 habits" once every row is chosen. */

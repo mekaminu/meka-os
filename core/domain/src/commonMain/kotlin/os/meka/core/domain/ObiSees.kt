@@ -12,7 +12,7 @@ package os.meka.core.domain
  */
 enum class ObiArea(val key: String, val kind: AskItemKind, val label: String, val screen: String, val max: Int, val untrusted: Boolean = false) {
     STUDY("study", AskItemKind.STUDY, "Study", "Goals → Study", StudyAskRules.ASK_MAX),
-    GOALS("goals", AskItemKind.GOALS, "Goals", "Goals", GoalAskRules.ASK_GOALS + 1),
+    GOALS("goals", AskItemKind.GOALS, "Goals", "Goals", GoalAskRules.ASK_GOALS + 1 + GoalDayAskRules.ASK_MAX),
     TRIPS("trips", AskItemKind.TRIPS, "Trips and trip lists", "Trips", TripAskRules.ASK_LINES + TripListAskRules.ASK_LINES),
     CHECKLISTS("checklists", AskItemKind.CHECKLISTS, "Task checklists", "the task's own checklist", ChecklistAskRules.ASK_LISTS + 1),
     SHOPPING("shopping", AskItemKind.SHOPPING, "Shopping list", "Shopping", 1, untrusted = true),
