@@ -95,6 +95,11 @@ struct DayListSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
+                    // Goals with habits, step 5: today's list opens with "From your goals today".
+                    if v.isToday {
+                        GoalsTodayCardView(palette: palette)
+                            .padding(.bottom, MekaSpace.xs)
+                    }
                     if v.isEmpty {
                         Text(DayListRules.shared.EMPTY).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
                             .padding(.vertical, MekaSpace.m)

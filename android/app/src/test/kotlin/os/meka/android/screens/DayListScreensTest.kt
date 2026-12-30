@@ -306,6 +306,52 @@ class DayListScreensTest {
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "fold-dark-moved"))
     }
 
+    /**
+     * Goals with habits, step 5, by hand: today's Day list opens with "From your goals today": the goal's morning habit
+     * and the other goal's next task (due in three days). Keep on the task moves it onto today's list; Drop on the
+     * habit takes it off the card for today. Dark, saved as `day-list/goals-today-dark`. Invented goals.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun goalsTodayByHand() {
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, ThemeChoice.DARK)
+        val core = MekaCore(
+            householdId = "hh", deviceId = "android", store = InMemoryReplicaStore(), transport = null,
+            secureRandom = Random(33), timeZone = { london }, nowMs = { now },
+        )
+        context.useCoreForScreens(core)
+        val chapter = runBlocking {
+            core.tick()
+            val today = core.todayEpochDay()
+            val year = core.addGoal("Get fitter", null, os.meka.core.domain.GoalHorizon.YEAR)
+            core.addHabitTowards(year, "Stretch", avoid = false, list = os.meka.core.domain.HabitBoardRules.MORNING, perWeek = 7)
+            val books = core.addGoal("Read two books", null, os.meka.core.domain.GoalHorizon.MONTH)
+            val ch = core.addTask("Chapter 1")
+            core.setTaskGoal(ch, books)
+            core.setWhen(ch, today + 3, null)
+            core.tick()
+            ch
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MekaTheme {
+                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) { DayListPane(core, onClose = {}) }
+            }
+        }
+        until { shows(os.meka.core.domain.GoalsTodayRules.TITLE) }
+        assertTrue(shows("Stretch") && shows("Chapter 1"), "From your goals today: the habit and the task aren't listed")
+        assertTrue(shows("1 habit and 1 task to plan"), "From your goals today: no line")
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("day-list", "goals-today-dark"))
+        assertTouchTargets("goals-today-dark")
+        compose.onNodeWithTag("goals-today-keep-$chapter", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        until { core.dayList(core.weekBoard.value, core.todayEpochDay(), timesOn = false)!!.rows.any { it.id == chapter } }
+        if (core.dayList(core.weekBoard.value, core.todayEpochDay(), timesOn = false)!!.rows.none { it.id == chapter }) fail("Keep didn't move the task to today")
+        compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Drop Stretch for today")), useUnmergedTree = true)[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        until { !shows(os.meka.core.domain.GoalsTodayRules.TITLE) }
+        if (shows(os.meka.core.domain.GoalsTodayRules.TITLE)) fail("the card stayed after every row was chosen")
+    }
+
     @Test @Config(qualifiers = ScreenShots.COVER) fun dayListDark() = run(ThemeChoice.DARK, "fold-dark")
     @Test @Config(qualifiers = ScreenShots.COVER) fun dayListLight() = run(ThemeChoice.LIGHT, "fold-light")
 }

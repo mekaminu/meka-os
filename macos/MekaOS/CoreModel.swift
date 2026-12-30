@@ -4140,6 +4140,43 @@ final class CoreModel {
         guard let core else { return nil }
         return try? await core.goalToday(goalId: goalID)
     }
+    /// Goals with habits, step 5: "From your goals today" for today's Day list, or nil when there is nothing to plan.
+    /// Nothing crosses to the core.
+    func goalsToday() async -> GoalsTodayCard? {
+        guard let core else { return nil }
+        return try? await core.goalsToday()
+    }
+    /// The card's line after Keep or Drop, with its Undo while [goalsTodayCanUndo].
+    var goalsTodaySaid: String?
+    private(set) var goalsTodayCanUndo = false
+    /// Bumped after Keep, Drop and Undo so the card reads itself again.
+    private(set) var goalsTodayAsked = 0
+    /// Keep or Drop on the card's rows: only the rows' keys (Strings) and a Bool cross to the core.
+    func chooseGoalsToday(_ keys: [String], keep: Bool) {
+        guard let core, !keys.isEmpty else { return }
+        MekaHaptics.light()
+        Task {
+            do {
+                goalsTodaySaid = try await core.chooseGoalsToday(keys: keys, keep: keep)
+                goalsTodayCanUndo = true
+            } catch {
+                goalsTodaySaid = InstantTapRules.shared.failedLine(what: keep ? "Keep" : "Drop", reason: error.localizedDescription)
+                goalsTodayCanUndo = false
+            }
+            goalsTodayAsked += 1
+        }
+    }
+    /// Undo on the card's line: the rows wait again and a moved task goes back to its day.
+    func undoGoalsToday() {
+        guard goalsTodayCanUndo, let core else { return }
+        MekaHaptics.tick()
+        goalsTodayCanUndo = false
+        goalsTodaySaid = nil
+        Task {
+            _ = try? await core.undoGoalsToday()
+            goalsTodayAsked += 1
+        }
+    }
     /// "+ Habit towards this": the habit made under the goal in one commit (Strings and numbers only cross to the
     /// core). Returns nil when added, else why not.
     func addHabitTowards(_ goalID: String, title: String, avoid: Bool, list: String, perWeek: Int32) async -> String? {

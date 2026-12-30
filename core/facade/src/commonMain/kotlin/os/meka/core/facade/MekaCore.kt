@@ -6997,6 +6997,70 @@ class MekaCore(
         val all = onCore { tasks.all() }
         return os.meka.core.domain.GoalTodayRules.view(goalId, habits, all, onToday, today) { cal.epochDayOf(it) }
     }
+    /**
+     * Goals with habits, step 5: "From your goals today" on today's Day list ([os.meka.core.domain.GoalsTodayRules]):
+     * the habits his goals ask of today by list, and the next task of each goal with nothing on today's list; null
+     * when there is nothing to plan. [habits] are the habits as shown (the Fold passes its view with any ticks on their
+     * way). Read again whenever the board or the goals change.
+     */
+    suspend fun goalsTodayShown(habits: List<os.meka.core.domain.HabitItem>): os.meka.core.domain.GoalsTodayCard? = onCore {
+        val cal = ZoneCalendar(timeZone)
+        val today = cal.epochDayOf(nowMs())
+        val board = _board.value
+        val onList = (dayList(board, today, timesOn = false)?.rows?.map { it.id }.orEmpty()).toSet()
+        os.meka.core.domain.GoalsTodayRules.card(_goals.value.goals, habits, tasks.all(), onList, goalsTodayChoice(today), today) { cal.epochDayOf(it) }
+    }
+
+    /** [goalsTodayShown] for the goals view as it is (the Mac). */
+    suspend fun goalsToday(): os.meka.core.domain.GoalsTodayCard? = goalsTodayShown(_goals.value.habits)
+
+    /**
+     * Keep ([keep]) or Drop on rows of "From your goals today", by their keys ("h:…", "t:…"): a kept task moves onto
+     * today's list (its time kept while still ahead), a kept habit waits on the card for its tick, a dropped row goes
+     * for today; on both devices. Returns the bar's line; [undoGoalsToday] puts it all back.
+     */
+    suspend fun chooseGoalsToday(keys: List<String>, keep: Boolean): String = onCore {
+        val cal = ZoneCalendar(timeZone)
+        val today = cal.epochDayOf(nowMs())
+        val card = os.meka.core.domain.GoalsTodayRules.card(
+            _goals.value.goals, _goals.value.habits, tasks.all(),
+            (dayList(_board.value, today, timesOn = false)?.rows?.map { it.id }.orEmpty()).toSet(),
+            goalsTodayChoice(today), today,
+        ) { cal.epochDayOf(it) }
+        val rows = card?.open.orEmpty().filter { it.key in keys }
+        if (rows.isEmpty()) return@onCore os.meka.core.domain.GoalsTodayRules.chosenLine(rows, keep)
+        val beforeChoice = goalsTodayChoice(today)
+        val moved = mutableListOf<Triple<String, os.meka.core.domain.TaskTiming, os.meka.core.domain.TaskTiming>>()
+        if (keep) rows.filter { it.kind == os.meka.core.domain.GoalsTodayKind.TASK }.forEach { r ->
+            val t = tasks.get(r.id)?.takeIf { !it.lifecycle.isTerminal } ?: return@forEach
+            val was = os.meka.core.domain.TaskTiming.of(t)
+            tasks.setWhen(r.id, today, os.meka.core.domain.ShutdownRules.movedMinute(t, today, today, cal.minuteOfDay(nowMs()), cal))
+            tasks.get(r.id)?.let { moved += Triple(r.id, was, os.meka.core.domain.TaskTiming.of(it)) }
+        }
+        val after = os.meka.core.domain.GoalsTodayRules.choose(beforeChoice, today, rows.map { it.key }, keep)
+        replica.commitLocal(os.meka.core.domain.EntityTypes.CONTEXT_MODE, os.meka.core.domain.GoalsTodayRules.ENTITY_ID, os.meka.core.domain.GoalsTodayRules.fields(after))
+        if (moved.isNotEmpty()) followBlocks(moved.map { it.first })
+        goalsTodayUndo = {
+            replica.commitLocal(os.meka.core.domain.EntityTypes.CONTEXT_MODE, os.meka.core.domain.GoalsTodayRules.ENTITY_ID, os.meka.core.domain.GoalsTodayRules.fields(beforeChoice))
+            moved.forEach { (id, was, now) -> tasks.putBack(id, was, now) }
+            if (moved.isNotEmpty()) followBlocks(moved.map { it.first })
+        }
+        os.meka.core.domain.GoalsTodayRules.chosenLine(rows, keep)
+    }
+
+    /** Undo after [chooseGoalsToday]: the rows wait again and a moved task goes back (unless changed since). */
+    suspend fun undoGoalsToday(): Boolean = onCore {
+        val undo = goalsTodayUndo ?: return@onCore false
+        goalsTodayUndo = null
+        undo()
+        true
+    }
+    private var goalsTodayUndo: (() -> Unit)? = null
+
+    private fun goalsTodayChoice(today: Long): os.meka.core.domain.GoalsTodayChoice = os.meka.core.domain.GoalsTodayRules.read(
+        replica.entity(os.meka.core.domain.EntityTypes.CONTEXT_MODE, os.meka.core.domain.GoalsTodayRules.ENTITY_ID)?.fields, today,
+    )
+
     /** The circle on the Habits screen: [day] (one of the last seven) marked done, missed or clear. */
     suspend fun setHabitMark(id: String, day: Long, mark: os.meka.core.domain.HabitMark) = onCore { goals.setHabitMark(id, day, mark) }
     suspend fun setHabitAvoid(id: String, avoid: Boolean) = onCore { goals.setHabitAvoid(id, avoid) }

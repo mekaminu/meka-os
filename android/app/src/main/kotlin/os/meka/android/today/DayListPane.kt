@@ -161,6 +161,13 @@ fun DayListPane(
     val day = forDay ?: board.todayEpochDay
     var timesOn by rememberSaveable { mutableStateOf(true) }
     val v = remember(board, day, timesOn) { core.dayList(board, day, timesOn) }
+    // Goals with habits, step 5: today's own list (not the board's columns) opens with "From your goals today".
+    val goalsShown = os.meka.android.goals.shownGoals(core.goalsView)
+    var goalsAsked by remember { mutableStateOf(0) }
+    val goalsCard by androidx.compose.runtime.produceState<os.meka.core.domain.GoalsTodayCard?>(null, board, goalsShown, goalsAsked, day, inBoard, across) {
+        value = if (inBoard != null || across != null || day != board.todayEpochDay) null
+        else runCatching { core.goalsTodayShown(goalsShown.habits) }.getOrNull()
+    }
     val scope = rememberCoroutineScope()
     val haptics = rememberMekaHaptics()
     val reduced = Meka.reducedMotion
@@ -357,6 +364,25 @@ fun DayListPane(
                     }
                 }
                 if (os.meka.core.domain.DayListHints.showsCounts(v)) item(key = "bar") { DayProgressBar(v.progress, listOfNotNull(v.doneLine, v.endsLine).joinToString(" · "), Modifier.appear(rememberAppearance(1))) }
+                // Goals with habits, step 5: "From your goals today" on today's own Day list, kept or dropped per row.
+                goalsCard?.let { gc ->
+                    item(key = "goals-today") {
+                        GoalsTodayCardView(
+                            gc,
+                            choose = { keys, keep ->
+                                haptics.light()
+                                scope.launch {
+                                    runCatching { core.chooseGoalsToday(keys, keep) }.getOrNull()?.let { l ->
+                                        goalsAsked++
+                                        undo.show(l) { core.undoGoalsToday().also { goalsAsked++ } }
+                                    }
+                                }
+                            },
+                            tick = { id -> haptics.light(); os.meka.android.goals.HabitTaps.tick(scope, core, id, gc.kept.firstOrNull { it.id == id }?.done != true) },
+                            modifier = Modifier.animateItem().appear(rememberAppearance(2)),
+                        )
+                    }
+                }
                 // Week 10 A4 (g08 14): in the spread an empty day's line sits in a quiet outlined space down to its docked
                 // add bar (it read "Nothing planned yet." over a ~600 px blank band); its timed events go above it.
                 val emptyFills = v.isEmpty && os.meka.core.domain.DayListFoot.emptyFillsColumn(place)
