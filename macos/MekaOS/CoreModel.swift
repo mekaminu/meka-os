@@ -4140,6 +4140,60 @@ final class CoreModel {
         guard let core else { return nil }
         return try? await core.goalToday(goalId: goalID)
     }
+    /// Goals with habits, step 6: Top priorities on Goals, his loose tasks in his order. Nothing crosses to the core.
+    func topPriorities() async -> TopPrioritiesView? {
+        guard let core else { return nil }
+        return try? await core.topPriorities()
+    }
+    /// Loose tasks not yet in Top priorities, for "+ Add a priority". Nothing crosses to the core.
+    func topPriorityCandidates() async -> [MekaTask] {
+        guard let core else { return [] }
+        return (try? await core.topPriorityCandidates()) ?? []
+    }
+    /// The list's line after a change, with its Undo while [topPriorityCanUndo].
+    var topPrioritySaid: String?
+    private(set) var topPriorityCanUndo = false
+    /// Bumped after every change so the list reads itself again.
+    private(set) var topPriorityAsked = 0
+    /// Add, take off or move a priority: only the task's id (a String) and a place (a number) cross to the core.
+    func addTopPriority(_ taskID: String) { topPriorityChange { try await $0.addTopPriority(taskId: taskID) } }
+    func removeTopPriority(_ taskID: String) { topPriorityChange { try await $0.removeTopPriority(taskId: taskID) } }
+    func moveTopPriority(_ taskID: String, to index: Int) { topPriorityChange { try await $0.moveTopPriority(taskId: taskID, toIndex: Int32(index)) } }
+    func linkTopPriority(_ taskID: String, goal goalID: String?) {
+        guard let core else { return }
+        MekaHaptics.light()
+        Task {
+            try? await core.setTaskGoal(taskId: taskID, goalId: goalID)
+            topPriorityAsked += 1
+        }
+    }
+    private func topPriorityChange(_ change: @escaping (MekaCore) async throws -> String?) {
+        guard let core else { return }
+        MekaHaptics.light()
+        Task {
+            do {
+                if let line = try await change(core) {
+                    topPrioritySaid = line
+                    topPriorityCanUndo = true
+                }
+            } catch {
+                topPrioritySaid = error.localizedDescription
+                topPriorityCanUndo = false
+            }
+            topPriorityAsked += 1
+        }
+    }
+    /// Undo on the list's line: the last add, take-off or move goes back.
+    func undoTopPriority() {
+        guard topPriorityCanUndo, let core else { return }
+        MekaHaptics.tick()
+        topPriorityCanUndo = false
+        topPrioritySaid = nil
+        Task {
+            _ = try? await core.undoTopPriority()
+            topPriorityAsked += 1
+        }
+    }
     /// Goals with habits, step 5: "From your goals today" for today's Day list, or nil when there is nothing to plan.
     /// Nothing crosses to the core.
     func goalsToday() async -> GoalsTodayCard? {

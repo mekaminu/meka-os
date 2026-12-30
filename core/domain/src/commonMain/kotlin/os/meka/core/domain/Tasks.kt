@@ -54,6 +54,8 @@ data class Task(
     val area: String? = null,
     /** Obi's ✦ thoughts he put away on this card ([TaskFields.BOARD_HINT_NO], [BoardHintRules.dismissed]); null for none. */
     val boardHintNo: String? = null,
+    /** Its place in Top priorities ([TopPriorityRules]); null when it isn't in the list. */
+    val topRank: Long? = null,
 ) {
     val isDone: Boolean get() = lifecycle == Lifecycle.DONE
 
@@ -110,6 +112,7 @@ data class Task(
                 source = s[ActionableFields.PROVENANCE_SOURCE].textOrNull,
                 area = s[TaskFields.AREA].textOrNull,
                 boardHintNo = s[TaskFields.BOARD_HINT_NO].textOrNull,
+                topRank = s[TaskFields.TOP_RANK].longOrNull,
             )
         }
     }
@@ -268,6 +271,20 @@ class Tasks(
     fun setBoardHintNo(id: String, raw: String?): String? {
         val before = (get(id) ?: throw ValidationException("Task not found")).boardHintNo
         if (before != raw) replica.commitLocal(EntityTypes.TASK, id, mapOf(TaskFields.BOARD_HINT_NO to (raw?.fv() ?: FieldValue.Null)))
+        return before
+    }
+
+    /**
+     * Top priorities (goals with habits, step 6): [ranks] task id → place ([TopPriorityRules.RANK_STEP] apart), null
+     * taking a task off the list. Returns the places they had, for Undo.
+     */
+    fun setTopRanks(ranks: Map<String, Long?>): Map<String, Long?> {
+        val before = linkedMapOf<String, Long?>()
+        ranks.forEach { (id, rank) ->
+            val t = get(id) ?: throw ValidationException("Task not found")
+            before[id] = t.topRank
+            if (t.topRank != rank) replica.commitLocal(EntityTypes.TASK, id, mapOf(TaskFields.TOP_RANK to (rank?.fv() ?: FieldValue.Null)))
+        }
         return before
     }
 

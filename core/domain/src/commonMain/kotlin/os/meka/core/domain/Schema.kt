@@ -266,6 +266,11 @@ object TaskFields {
      */
     const val BOARD_WEEK = "boardWeek"
     /**
+     * Goals with habits, step 6 (additive, Lww): the task's place in his Top priorities, smaller first
+     * ([TopPriorityRules.RANK_STEP] apart); absent (or Null once taken off) for a task not in the list.
+     */
+    const val TOP_RANK = "topRank"
+    /**
      * Option B slice 3, the colour categories (additive, Lww): the part of his life a task belongs to, a [BoardArea] name,
      * or [BoardAreaRules.NONE] once he takes it off; absent until he picks one (Navilife guesses meanwhile).
      */

@@ -7061,6 +7061,69 @@ class MekaCore(
         replica.entity(os.meka.core.domain.EntityTypes.CONTEXT_MODE, os.meka.core.domain.GoalsTodayRules.ENTITY_ID)?.fields, today,
     )
 
+    /**
+     * Goals with habits, step 6: **Top priorities** on Goals ([os.meka.core.domain.TopPriorityRules]): his loose tasks
+     * in his order, each with its goal; the first three lead Today. Read again whenever tasks or goals change.
+     */
+    suspend fun topPriorities(): os.meka.core.domain.TopPrioritiesView = onCore {
+        val cal = ZoneCalendar(timeZone)
+        os.meka.core.domain.TopPriorityRules.view(
+            tasks.all(), _goals.value.goals.associate { it.id to it.title }, cal.epochDayOf(nowMs()),
+        ) { cal.epochDayOf(it) }
+    }
+
+    /** Loose tasks not yet in Top priorities, newest first, for "+ Add a priority". */
+    suspend fun topPriorityCandidates(): List<os.meka.core.domain.Task> = onCore {
+        val cal = ZoneCalendar(timeZone)
+        os.meka.core.domain.TopPriorityRules.candidates(tasks.all(), cal.epochDayOf(nowMs())) { cal.epochDayOf(it) }
+    }
+
+    /** Adds [taskId] at the end of Top priorities; returns the line to say ("Added … to Top priorities"). */
+    suspend fun addTopPriority(taskId: String): String = onCore {
+        val cal = ZoneCalendar(timeZone)
+        val today = cal.epochDayOf(nowMs())
+        val t = tasks.get(taskId) ?: throw os.meka.core.domain.ValidationException("Task not found")
+        if (!os.meka.core.domain.TopPriorityRules.isLoose(t, today) { cal.epochDayOf(it) }) {
+            throw os.meka.core.domain.ValidationException("Only a task with no time or later day can be a priority")
+        }
+        val list = os.meka.core.domain.TopPriorityRules.list(tasks.all(), today) { cal.epochDayOf(it) }
+        if (t.topRank == null || list.none { it.id == taskId }) {
+            if (list.size >= os.meka.core.domain.TopPriorityRules.MAX) throw os.meka.core.domain.ValidationException("Top priorities is full")
+            val before = tasks.setTopRanks(mapOf(taskId to os.meka.core.domain.TopPriorityRules.rankForEnd(list)))
+            topPriorityUndo = { tasks.setTopRanks(before) }
+        }
+        os.meka.core.domain.TopPriorityRules.addedLine(t.title)
+    }
+
+    /** Takes [taskId] off Top priorities (the task stays); [undoTopPriority] puts it back in its place. */
+    suspend fun removeTopPriority(taskId: String): String = onCore {
+        val t = tasks.get(taskId) ?: throw os.meka.core.domain.ValidationException("Task not found")
+        val before = tasks.setTopRanks(mapOf(taskId to null))
+        topPriorityUndo = { tasks.setTopRanks(before) }
+        os.meka.core.domain.TopPriorityRules.removedLine(t.title)
+    }
+
+    /** Drag to reorder: [taskId] to [toIndex] (0 = first); returns "Moved … to 2", or null when nothing moved. */
+    suspend fun moveTopPriority(taskId: String, toIndex: Int): String? = onCore {
+        val cal = ZoneCalendar(timeZone)
+        val list = os.meka.core.domain.TopPriorityRules.list(tasks.all(), cal.epochDayOf(nowMs())) { cal.epochDayOf(it) }
+        val ranks = os.meka.core.domain.TopPriorityRules.reorder(list, taskId, toIndex)
+        if (ranks.isEmpty()) return@onCore null
+        val before = tasks.setTopRanks(ranks)
+        topPriorityUndo = { tasks.setTopRanks(before) }
+        val title = list.first { it.id == taskId }.title
+        os.meka.core.domain.TopPriorityRules.movedLine(title, toIndex.coerceIn(0, list.size - 1) + 1)
+    }
+
+    /** Undo after an add, a take-off or a move in Top priorities. */
+    suspend fun undoTopPriority(): Boolean = onCore {
+        val undo = topPriorityUndo ?: return@onCore false
+        topPriorityUndo = null
+        undo()
+        true
+    }
+    private var topPriorityUndo: (() -> Unit)? = null
+
     /** The circle on the Habits screen: [day] (one of the last seven) marked done, missed or clear. */
     suspend fun setHabitMark(id: String, day: Long, mark: os.meka.core.domain.HabitMark) = onCore { goals.setHabitMark(id, day, mark) }
     suspend fun setHabitAvoid(id: String, avoid: Boolean) = onCore { goals.setHabitAvoid(id, avoid) }

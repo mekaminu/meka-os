@@ -105,6 +105,9 @@ struct GoalsScreen: View {
                         .transition(.opacity)
                 }
 
+                // Goals with habits, step 6: his loose tasks in his order; the first three lead Today.
+                TopPrioritiesSection(palette: palette, key: priorityKey)
+                    .padding(.top, MekaSpace.xl).staggeredAppear(3)
                 SectionLabel("Goals", palette).padding(.top, MekaSpace.xl).staggeredAppear(3)
                 // Goals, properly, item 6: last month looked back on, for the first week of a month.
                 if let month = model.goals?.month {
@@ -156,6 +159,15 @@ struct GoalsScreen: View {
     }
 
     private func toggle(_ id: String) { open = open == id ? nil : id }
+
+    /// Changes whenever Today's tasks or the goals change, so Top priorities reads itself again.
+    private var priorityKey: Int {
+        var h = Hasher()
+        model.today?.yourDay.forEach { h.combine($0.id); h.combine($0.title); h.combine($0.goalId) }
+        h.combine(model.today?.upNext?.id)
+        model.goals?.goals.forEach { h.combine($0.id); h.combine($0.title) }
+        return h.finalize()
+    }
 }
 
 /// A habit: tick circle, title, pace, this week's dots and a rolling streak. Clicking the text unfolds its settings.

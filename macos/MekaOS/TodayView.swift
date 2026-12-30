@@ -746,7 +746,8 @@ struct TodayView: View {
                 }
                 .staggeredAppear(step(.anytime), play: play)
                 ForEach(Array(anytime.enumerated()), id: \.element.id) { i, t in
-                    TaskRow(task: t, reason: nil, palette: palette)
+                    TaskRow(task: t, reason: nil, palette: palette,
+                            topTag: TopPriorityRules.shared.todayTag(id: t.id, onToday: today.topPriorityIds))
                         .overlay(alignment: .bottom) {
                             if TodayBesideRules.shared.dividerAfter(index: Int32(i), count: Int32(anytime.count)) {
                                 Rectangle().fill(palette.hairline).frame(height: 1)
@@ -914,7 +915,11 @@ struct TaskRow: View {
     /// Roll-over: a "From yesterday" row's line ("Carried 2 days"), lit in the accent colour.
     let carriedLine: String?
 
-    init(task: MekaTask, reason: NeedsYouReason?, palette: MekaPalette, time: String? = nil, timelineLine: String? = nil, late: Bool = false, carriedLine: String? = nil) {
+    /// Goals with habits, step 6: "Top 1" on one of his first three Top priorities, before its line.
+    let topTag: String?
+
+    init(task: MekaTask, reason: NeedsYouReason?, palette: MekaPalette, time: String? = nil, timelineLine: String? = nil, late: Bool = false, carriedLine: String? = nil, topTag: String? = nil) {
+        self.topTag = topTag
         self.task = task
         self.reason = reason
         self.palette = palette
@@ -977,10 +982,13 @@ struct TaskRow: View {
 
     private var subtitle: String? {
         switch reason {
-        case .conflict: "Edited on two devices — choose a version"
-        case .overdue: "Overdue"
-        case .dueTodayUnscheduled: "Due today · not scheduled"
-        default: carriedLine ?? (time != nil ? timelineLine : model.repeatLine(task))
+        case .conflict: return "Edited on two devices — choose a version"
+        case .overdue: return "Overdue"
+        case .dueTodayUnscheduled: return "Due today · not scheduled"
+        default:
+            let line = carriedLine ?? (time != nil ? timelineLine : model.repeatLine(task))
+            if let topTag { return [topTag, line].compactMap { $0 }.joined(separator: " · ") }
+            return line
         }
     }
 }

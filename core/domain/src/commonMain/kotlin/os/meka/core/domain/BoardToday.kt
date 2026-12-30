@@ -48,8 +48,12 @@ data class DayPlan(val carried: Int, val planned: Int, val minutes: Int?) {
  *   With nothing carried and no time to give, the brief says nothing more than its day's count already does.
  */
 object BoardTodayRules {
-    /** Placed cards first by place; then by priority, then as added. */
-    val anytimeOrder: Comparator<Task> = compareBy<Task> { it.boardRank ?: Long.MAX_VALUE }
+    /**
+     * His Top priorities first, in his order ([TopPriorityRules], goals with habits step 6); then placed cards by place;
+     * then by priority, then as added.
+     */
+    val anytimeOrder: Comparator<Task> = compareBy<Task> { it.topRank ?: Long.MAX_VALUE }
+        .thenBy { it.boardRank ?: Long.MAX_VALUE }
         .thenByDescending { it.priority }
         .thenBy { it.createdAtMs }
         .thenBy { it.id }

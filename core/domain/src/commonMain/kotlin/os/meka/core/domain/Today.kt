@@ -80,6 +80,8 @@ data class Today(
      * of Today under "From yesterday" ([RollOverRules]); not in Needs you, Up next or the timeline.
      */
     val fromYesterday: List<CarriedTask> = emptyList(),
+    /** Goals with habits, step 6: the first three of his Top priorities, in order, for "Top 1" on their rows ([TopPriorityRules]). */
+    val topPriorityIds: List<String> = emptyList(),
     /** Week board item (10): the first day stacking up within two days ("Thursday is stacking up: …") with its fixes. */
     val pressure: DayPressure? = null,
     /**
@@ -213,6 +215,7 @@ object TodayProjection {
         val later = upNext?.takeIf { LateTaskRules.isLate(it, nowMs) }?.let { t ->
             LateTaskRules.laterSlot(t, scheduledToday, todaysEvents, sessions, nowMs, today)
         }
-        return Today(needs, upNext, yourDay, doneToday, todaysEvents, timeline, ring, upNextLaterMs = later, fromYesterday = carried)
+        val top = TopPriorityRules.onToday(open, today.epochDay, calendar::epochDayOf)
+        return Today(needs, upNext, yourDay, doneToday, todaysEvents, timeline, ring, upNextLaterMs = later, fromYesterday = carried, topPriorityIds = top)
     }
 }

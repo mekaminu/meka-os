@@ -1525,7 +1525,8 @@ private fun TodayPane(
                         // tasks are one raised card too, drawn row by row as the Schedule's, the add line its last row.
                         val rowMod = if (anytimeCard) m.scheduleSegment(os.meka.core.domain.TodayBesideRules.anytimeEdge(i, tl.anytime.size))
                             else if (os.meka.core.domain.TodayBesideRules.dividerAfter(i, tl.anytime.size)) m.hairlineInGapBelow() else m
-                        TaskRow(t, actions, motion = rowMotion(t.id), modifier = rowMod)
+                        TaskRow(t, actions, motion = rowMotion(t.id), modifier = rowMod,
+                            topTag = os.meka.core.domain.TopPriorityRules.todayTag(t.id, today.topPriorityIds))
                     }
                 }
                 // "+ Add tasks for today" opens the Day list, where Enter adds one after another.
@@ -1981,6 +1982,8 @@ internal fun TaskRow(
     late: Boolean = false,
     /** Roll-over: a "From yesterday" row's line ("Carried 2 days"), lit in amber. */
     carriedLine: String? = null,
+    /** Goals with habits, step 6: "Top 1" on one of his first three Top priorities, before its line. */
+    topTag: String? = null,
 ) {
     // The Sunsama tick (Week board by hand, slice 6): ticked, the row keeps its place struck through for a moment.
     var ticking by remember(t.id) { mutableStateOf(false) }
@@ -2011,7 +2014,7 @@ internal fun TaskRow(
                 NeedsYouReason.OVERDUE -> "Overdue"
                 NeedsYouReason.DUE_TODAY_UNSCHEDULED -> "Due today · not scheduled"
                 null -> carriedLine ?: if (time != null) timelineLine else meta(t, actions.whenOf(t))
-            }
+            }.let { l -> if (topTag == null || reason != null) l else listOfNotNull(topTag, l).joinToString(" · ") }
             line?.let {
                 // Gold is for taps (the Today rebuild, point i): a late or carried line is amber, conflicts and overdue red.
                 val flagged = reason == NeedsYouReason.CONFLICT || reason == NeedsYouReason.OVERDUE

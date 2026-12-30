@@ -313,6 +313,23 @@ fun GoalsRoute(core: MekaCore) {
             }
         }
 
+        // Goals with habits, step 6: his loose tasks in his order; the first three lead Today.
+        item(key = "top-priorities") {
+            TopPrioritiesSection(
+                view.goals,
+                TopPrioritiesActions(
+                    load = { core.topPriorities() },
+                    candidates = { core.topPriorityCandidates() },
+                    add = { core.addTopPriority(it) },
+                    remove = { core.removeTopPriority(it) },
+                    move = { id, to -> core.moveTopPriority(id, to) },
+                    link = { id, g -> core.setTaskGoal(id, g) },
+                    undo = { core.undoTopPriority() },
+                    key = view to todayNow,
+                ),
+                Modifier.animateItem().padding(top = MekaSpace.xl).appear(rememberAppearance(3)),
+            )
+        }
         item(key = "goals-label") { SectionLabel("Goals", Modifier.padding(top = MekaSpace.xl).appear(rememberAppearance(3))) }
         // Goals, properly, item 6: last month looked back on, for the first week of a month.
         view.month?.let { m ->
