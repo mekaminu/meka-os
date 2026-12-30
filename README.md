@@ -674,6 +674,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/today/cover-light-fasting.png](docs/screens/fold/today/cover-light-fasting.png)
 - [fold/today/cover-light-many.png](docs/screens/fold/today/cover-light-many.png)
 - [fold/today/cover-light-schedule.png](docs/screens/fold/today/cover-light-schedule.png)
+- [fold/today/habits-card-dark.png](docs/screens/fold/today/habits-card-dark.png)
+- [fold/today/habits-card-marked-dark.png](docs/screens/fold/today/habits-card-marked-dark.png)
 - [fold/today/inner-dark-empty.png](docs/screens/fold/today/inner-dark-empty.png)
 - [fold/today/inner-dark-fasting-end.png](docs/screens/fold/today/inner-dark-fasting-end.png)
 - [fold/today/inner-dark-fasting.png](docs/screens/fold/today/inner-dark-fasting.png)
