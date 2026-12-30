@@ -7385,13 +7385,14 @@ class MekaCore(
             existingGoals = goalItems.associate { it.title to it.id },
             existingHabits = goals.habits().map { it.title },
             openTasks = all.filter { !it.lifecycle.isTerminal }.map { it.title },
+            existingNumbers = goalItems.mapNotNull { g -> g.metric?.let { g.title to (it.targetX100 to it.unit) } }.toMap(),
         )
     }
 
     /**
      * Keeps the rows of [plan] whose keys are [ticked], in the outline's order, each in one commit: a goal (under its
-     * goal, with its horizon and done-by day; one he already has is used as it is), each habit towards its goal in its
-     * list, Do or Avoid, with any last day, and each task linked to its goal, planned for its day; loose tasks keep his
+     * goal, with its horizon, done-by day and any number to reach; one he already has is used as it is), each habit
+     * towards its goal in its list, Do or Avoid, with any last day or the goal's number it runs until, and each task linked to its goal, planned for its day; loose tasks keep his
      * order. A row whose goal wasn't kept isn't kept either. Returns the bar's line and what [undoGoalPlan] takes back.
      */
     suspend fun keepGoalPlan(plan: os.meka.core.domain.GoalPlan, ticked: List<String>): GoalPlanKept = onCore {
@@ -7409,11 +7410,13 @@ class MekaCore(
                 os.meka.core.domain.GoalPlanKind.GOAL -> {
                     val existing = r.existingGoalId?.takeIf { goals.goalExists(it) }
                     goalIds[r.key] = existing ?: goals.addGoal(r.title, null, r.horizon, parentId = parent, dueDay = r.dueDay?.takeIf { it >= today })
-                        .also { newGoals += it }
+                        .also { id -> newGoals += id; r.targetText?.let { goals.setMetric(id, it) } }
                 }
                 os.meka.core.domain.GoalPlanKind.HABIT -> {
                     val id = goals.addHabitToList(r.title, r.avoid, r.list, r.perWeek, remindAt = null, goalId = parent)
                     r.untilDay?.takeIf { it >= today }?.let { goals.setHabitUntil(id, it, null) }
+                    // "until 20 km": the habit's end is its goal's number (a goal that lost its number keeps the habit running).
+                    r.untilX100?.let { x -> try { goals.setHabitUntil(id, null, x) } catch (_: os.meka.core.domain.ValidationException) {} }
                     habitIds += id
                 }
                 os.meka.core.domain.GoalPlanKind.TASK -> {

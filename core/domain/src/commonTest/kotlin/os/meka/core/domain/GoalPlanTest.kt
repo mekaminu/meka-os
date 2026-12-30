@@ -138,6 +138,53 @@ class GoalPlanTest {
     }
 
     @Test
+    fun aGoalsNumberAndAHabitThatRunsUntilIt() {
+        val plan = GoalPlanRules.read(
+            "Run 100 km this year\n" +
+                "- Long run once a week until 20 km\n" +
+                "- Parkrun once a week till I reach 50 km\n" +
+                "- Stretch every morning until the goal is reached\n" +
+                "- Swim twice a week until 30 laps\n" +
+                "Save £2,000 by 31 Dec\n" +
+                "- Put money aside weekly until I've saved £500\n" +
+                "Get fitter\n" +
+                "- Walk daily until 10 km",
+            today,
+        )
+        val (run, save, fit) = plan.rows.filter { it.isGoal }
+        assertEquals("Run 100 km", run.title)
+        assertEquals(10_000L, run.targetX100)
+        assertEquals("100 km", run.targetText)
+        assertEquals("Year goal · to reach 100 km", run.meta)
+        assertEquals("£2,000", save.targetText)
+        assertEquals("Quarter goal · to reach £2,000 · by Thu 31 Dec", save.meta)
+        assertNull(fit.targetText)
+        assertEquals("Month goal", fit.meta)
+
+        val h = plan.rows.filter { it.isHabit }
+        assertEquals(listOf("Long run", "Parkrun", "Stretch", "Swim until 30 laps", "Put money aside", "Walk until 10 km"), h.map { it.title })
+        assertEquals(listOf(2_000L, 5_000L, 10_000L, null, 50_000L, null), h.map { it.untilX100 })
+        assertEquals("Habit · All day · once a week · until the goal reaches 20 km", h[0].meta)
+        assertEquals("Habit · Morning · every day · until the goal reaches 100 km", h[2].meta)
+        assertEquals("Habit · All day · once a week · until the goal reaches £500", h[4].meta)
+        assertEquals("Habit · All day · every day", h[5].meta)
+        assertTrue(h.all { it.untilDay == null })
+
+        // A goal he already has keeps its own number; a habit under it can follow it.
+        val again = GoalPlanRules.read(
+            "Get fitter\n- Walk daily until 10 km", today,
+            existingGoals = mapOf("Get fitter" to "g1"), existingNumbers = mapOf("Get fitter" to (5_000L to "km")),
+        )
+        val walk = again.rows.single { it.isHabit }
+        assertEquals("Walk", walk.title)
+        assertEquals(1_000L, walk.untilX100)
+        assertNull(again.rows.first().targetX100)
+        // A date is still a date; "up to" isn't an end.
+        assertEquals(CivilDate.toEpochDay(2026, 12, 31), GoalPlanRules.read("Run 100 km\n- Run daily until 31 Dec", today).rows[1].untilDay)
+        assertEquals("Walk up to 5 km", GoalPlanRules.read("Run 100 km\n- Walk up to 5 km every day", today).rows[1].title)
+    }
+
+    @Test
     fun untickingAGoalUnticksWhatIsUnderIt() {
         val plan = GoalPlanRules.read(outline, today)
         val all = GoalPlanRules.allKeys(plan)

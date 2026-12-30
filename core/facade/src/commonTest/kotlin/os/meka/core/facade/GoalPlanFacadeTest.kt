@@ -125,4 +125,32 @@ class GoalPlanFacadeTest {
         assertEquals(listOf("Read two books"), fold.goalsView.value.goals.map { it.title })
         assertTrue(fold.goalsView.value.habits.isEmpty())
     }
+    /** A goal's number from his outline, and a habit that runs until it: kept, it finishes itself when reached. */
+    @Test
+    fun aNumberFromTheOutlineAndAHabitThatRunsUntilIt() = runTest {
+        val fold = core("android")
+        val mac = core("mac")
+        fold.tick()
+        val plan = fold.readGoalPlan("Run 100 km this year\n- Long run once a week until 20 km\n- Stretch every morning")
+        assertEquals("Year goal · to reach 100 km", plan.rows.first().meta)
+        val kept = fold.keepGoalPlan(plan, os.meka.core.domain.GoalPlanRules.allKeys(plan).toList())
+        assertEquals("Added 1 goal and 2 habits", kept.line)
+        val goal = fold.goalsView.value.goals.single()
+        assertEquals("100 km", goal.metric?.targetText)
+        val longRun = fold.goalsView.value.habits.single { it.title == "Long run" }
+
+        // Read again on the Mac: the goal he has now carries its number, so the habit's end reads the same.
+        fold.syncNow(); mac.syncNow(); mac.tick()
+        val again = mac.readGoalPlan("Run 100 km\n- Easy jog daily until 50 km")
+        assertEquals(5_000L, again.rows.single { it.isHabit }.untilX100)
+
+        fold.addGoalUpdate(goal.id, "+19"); fold.tick()
+        assertTrue(fold.goalsView.value.habits.any { it.id == longRun.id })
+        fold.addGoalUpdate(goal.id, "+1"); fold.tick()
+        assertTrue(fold.goalsView.value.habits.none { it.id == longRun.id }, "finished at 20 km")
+        assertTrue(fold.goalsView.value.habits.any { it.title == "Stretch" })
+
+        fold.undoGoalPlan(kept)
+        assertTrue(fold.goalsView.value.goals.isEmpty())
+    }
 }

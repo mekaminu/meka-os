@@ -18,7 +18,11 @@ package os.meka.core.domain
  *   "Habits:" / "Avoid:" / "Tasks:" sets what the lines under it are; a line with lines of its own under it, or that
  *   says "goal", is a **goal under it**; anything else is a **task** linked to the goal;
  * - a task may end with its day ("today", "tomorrow", "on Saturday", "by Fri", "by 8 Jan"); a habit with its last day
- *   ("until 31 Jan").
+ *   ("until 31 Jan");
+ * - a goal that names a number ("Run 100 km this year", "Save £2,000 by June", "Read 12 books") is proposed with that
+ *   number to reach, and a habit under it may run until the goal's number reaches one of its own ("Long run once a week
+ *   until 20 km", "until I reach £500", "until the goal is reached"). Under a goal with no number (or another unit)
+ *   the words stay in the habit's name, so nothing he wrote is lost.
  */
 object GoalPlanRules {
     const val ACTION = "Plan my goals"
@@ -68,7 +72,8 @@ object GoalPlanRules {
     /**
      * The proposals for [text] on [today]. [existingGoals] (title → id) are goals he already has: a goal line with the
      * same name adds what's under it to that goal instead of making a second; [existingHabits] and [openTasks] (titles)
-     * are never proposed again.
+     * are never proposed again; [existingNumbers] (title → number to reach in hundredths and its unit) are the numbers
+     * of his goals that have one, so a habit under one may run until it reaches a number.
      */
     fun read(
         text: String,
@@ -76,9 +81,13 @@ object GoalPlanRules {
         existingGoals: Map<String, String> = emptyMap(),
         existingHabits: Collection<String> = emptyList(),
         openTasks: Collection<String> = emptyList(),
+        existingNumbers: Map<String, Pair<Long, String>> = emptyMap(),
     ): GoalPlan {
         val roots = tree(text.take(MAX_CHARS))
-        val out = Builder(today, existingGoals.mapKeys { key(it.key) }, existingHabits.map(::key).toMutableSet(), openTasks.map(::key).toMutableSet())
+        val out = Builder(
+            today, existingGoals.mapKeys { key(it.key) }, existingHabits.map(::key).toMutableSet(), openTasks.map(::key).toMutableSet(),
+            existingNumbers.mapKeys { key(it.key) },
+        )
         roots.forEach { out.top(it, Mode.NONE) }
         return GoalPlan(out.rows.toList())
     }
@@ -109,6 +118,7 @@ object GoalPlanRules {
         val existingGoals: Map<String, String>,
         val habitsSeen: MutableSet<String>,
         val tasksSeen: MutableSet<String>,
+        val existingNumbers: Map<String, Pair<Long, String>>,
     ) {
         val rows = mutableListOf<GoalPlanRow>()
         private val goalKeys = mutableMapOf<String, String>()
@@ -136,8 +146,9 @@ object GoalPlanRules {
             val again = goalKeys[k]?.let { gk -> rows.firstOrNull { it.key == gk } }
             val row = again ?: GoalPlanRow(
                 key = "g${rows.size}", kind = GoalPlanKind.GOAL, title = g.title, parentKey = parent?.key, depth = depth,
-                meta = goalMeta(g.horizon, g.dueDay, today, existing != null), horizon = g.horizon, dueDay = g.dueDay,
+                meta = goalMeta(g.horizon, g.dueDay, today, existing != null, g.number), horizon = g.horizon, dueDay = g.dueDay,
                 existingGoalId = existing,
+                targetX100 = if (existing == null) g.number?.first else null, unit = if (existing == null) g.number?.second.orEmpty() else "",
             ).also { rows += it; goalKeys[k] = it.key; if (existing == null) goals++ }
             n.children.forEach { under(it, row, depth + 1, Mode.NONE) }
         }
@@ -172,14 +183,37 @@ object GoalPlanRules {
 
         private fun habit(text: String, goal: GoalPlanRow?, depth: Int, avoidHeading: Boolean) {
             if (habits >= MAX_HABITS) return
-            val h = readHabit(text, today, avoidHeading) ?: return
+            var h = readHabit(text, today, avoidHeading) ?: return
+            var untilX100: Long? = null
+            h.until?.let { u ->
+                val number = goal?.let(::numberOf)
+                val at = when {
+                    number == null -> null
+                    u.x100 == null -> number.first
+                    sameUnit(u.unit, number.second) -> u.x100
+                    else -> null
+                }
+                if (at != null) {
+                    untilX100 = at
+                    h = h.copy(untilText = GoalMetricRules.format(at, u.unit.ifEmpty { number!!.second }))
+                } else {
+                    // No number to follow: his words stay in the name.
+                    h = h.copy(title = clean("${h.title} ${u.words}")?.takeIf { it.length <= MAX_TITLE } ?: h.title)
+                }
+            }
             if (!habitsSeen.add(key(h.title))) return
             habits++
             rows += GoalPlanRow(
                 key = "h${rows.size}", kind = GoalPlanKind.HABIT, title = h.title, parentKey = goal?.key, depth = depth,
                 meta = habitMeta(h, today), avoid = h.avoid, list = h.list, perWeek = h.perWeek, untilDay = h.untilDay,
+                untilX100 = untilX100,
             )
         }
+
+        /** The number [goal] will have: its own from the outline, or the one his goal of that name already has. */
+        private fun numberOf(goal: GoalPlanRow): Pair<Long, String>? =
+            if (goal.existingGoalId != null) existingNumbers[key(goal.title)]
+            else goal.targetX100?.let { it to goal.unit }
 
         private fun task(text: String, goal: GoalPlanRow?, depth: Int) {
             if (tasks >= MAX_TASKS) return
@@ -216,7 +250,8 @@ object GoalPlanRules {
         }
     }
 
-    private fun saysGoal(text: String) = Regex("""(?i)\bgoal\b""").containsMatchIn(text)
+    /** Says "goal" (a goal under a goal), other than in a habit's "until the goal is reached". */
+    private fun saysGoal(text: String) = Regex("""(?i)\bgoal\b""").containsMatchIn(UNTIL_REACHED.replace(text.replace('’', '\''), ""))
 
     private val FREQUENCY = Regex(
         """(?i)\b(every\s*day|everyday|daily|each\s+day|every\s+(morning|night|evening|weekday)|each\s+(morning|night|evening)|weekdays|""" +
@@ -229,8 +264,16 @@ object GoalPlanRules {
     /** Says how often, or keeps something off: a habit. */
     fun isHabit(text: String): Boolean = FREQUENCY.containsMatchIn(text) || AVOID.containsMatchIn(text.trim().replace('’', '\''))
 
-    internal class ReadGoal(val title: String, val horizon: GoalHorizon, val dueDay: Long?)
-    internal class ReadHabit(val title: String, val avoid: Boolean, val list: String, val perWeek: Int, val untilDay: Long?)
+    internal class ReadGoal(val title: String, val horizon: GoalHorizon, val dueDay: Long?, val number: Pair<Long, String>? = null)
+    internal data class ReadHabit(
+        val title: String, val avoid: Boolean, val list: String, val perWeek: Int, val untilDay: Long?,
+        /** "until 20 km" / "until the goal is reached", as read; resolved against the goal's number by the builder. */
+        val until: UntilNumber? = null,
+        /** What the row's line says after "until" once the number is the habit's end ("20 km"). */
+        val untilText: String? = null,
+    )
+    /** A habit's "until <number>": [x100] null for "until the goal is reached"; [words] as he wrote them. */
+    internal class UntilNumber(val x100: Long?, val unit: String, val words: String)
     internal class ReadTask(val title: String, val day: Long?)
 
     private val HORIZON_PREFIX = Regex("""(?i)^(?:(?:my\s+)?(year|yearly|annual|month|monthly|quarter|quarterly|week|weekly|someday|big|main|new\s+year'?s?)\s+)?goal\s*(?:\d{1,2}\s*)?[:\-–—.]\s*""")
@@ -268,7 +311,9 @@ object GoalPlanRules {
     private fun finishGoal(text: String, horizon: GoalHorizon?, due: Long?, today: Long, parent: GoalHorizon?): ReadGoal? {
         val title = clean(text) ?: return null
         val h = horizon ?: due?.let { horizonFor(it - today) } ?: parent?.let(::shorter) ?: GoalHorizon.MONTH
-        return ReadGoal(title, h, due)
+        // "Run 100 km", "Save £2,000", "Read 12 books": the number to reach, as Goals' own New goal suggests it.
+        val number = GoalMetricRules.suggestFromTitle(title)?.let(GoalMetricRules::parseTarget)
+        return ReadGoal(title, h, due, number)
     }
 
     /** The horizon a goal due [days] from today sits in. */
@@ -407,10 +452,30 @@ object GoalPlanRules {
     )
     private val TIMES = Regex("""(?i)\b(once|twice|\d|one|two|three|four|five|six|seven)\s*(?:x|times?)?\s*(?:a|per|each|every)\s+week\b|\b(\d|one|two|three|four|five|six|seven)\s+days\s+a\s+week\b""")
 
+    /** "until 20 km", "till I reach £500", "until I've done 50 sessions", "until it's 12 books", "until the goal is reached". */
+    private val UNTIL_NUMBER = Regex(
+        """(?i)[\s,\-–—:]*\b(?:until|till|til)\s+(?:(?:i\s+(?:reach|hit|get\s+to|have\s+done|'ve\s+done)|i've\s+(?:done|run|read|saved)|i\s+have\s+(?:run|read|saved)|reaching|it\s+reaches|it'?s|it\s+is|the\s+goal\s+reaches|the\s+total\s+is)\s+)?([£${'$'}€]?\s?\d[\d,]*(?:\.\d{1,2})?\s?[kK]?(?:\s+(?!(?:is|reached|done|hit)\b)[A-Za-z]{1,20})?)(?:\s+(?:is\s+)?(?:reached|done|hit))?\s*${'$'}""",
+    )
+    private val UNTIL_REACHED = Regex(
+        """(?i)[\s,\-–—:]*\b(?:until|till|til)\s+(?:(?:the|my|this)\s+goal(?:'s|\s+is)?\s+(?:is\s+)?(?:reached|done|hit|met)|(?:it's|it\s+is)\s+(?:reached|done)|i\s+(?:reach|hit)\s+(?:it|the\s+goal|my\s+goal))\s*${'$'}""",
+    )
+
     internal fun readHabit(raw: String, today: Long, avoidHeading: Boolean): ReadHabit? {
         var t = raw.trim().replace('’', '\'')
         var until: Long? = null
+        var untilNumber: UntilNumber? = null
         UNTIL_SUFFIX.find(t)?.let { m -> dueIn(m.value.replace(Regex("""(?i)\b(until|till|til|up\s+to)\b"""), ""), today - 1)?.let { until = it; t = t.substring(0, m.range.first) } }
+        if (until == null) {
+            val n = UNTIL_NUMBER.find(t)
+            val target = n?.let { GoalMetricRules.parseTarget(it.groupValues[1].replace(Regex("""([£${'$'}€])\s"""), "$1")) }
+            if (n != null && target != null) {
+                untilNumber = UntilNumber(target.first, target.second, n.value.trim().trimStart(',', '-', '–', '—', ':').trim())
+                t = t.substring(0, n.range.first)
+            } else UNTIL_REACHED.find(t)?.let { m ->
+                untilNumber = UntilNumber(null, "", m.value.trim().trimStart(',', '-', '–', '—', ':').trim())
+                t = t.substring(0, m.range.first)
+            }
+        }
         val low = t.lowercase()
         val perWeek = when {
             Regex("""\b(weekdays|every\s+weekday)\b""").containsMatchIn(low) -> 5
@@ -435,7 +500,7 @@ object GoalPlanRules {
         Regex("""(?i)^avoid\b\s*[:\-–—]?\s*""").find(t)?.let { m -> avoid = true; t = "No " + t.substring(m.value.length) }
         if (AVOID.containsMatchIn(t)) avoid = true
         val title = clean(t) ?: return null
-        return ReadHabit(if (title.equals("No", true)) return null else title, avoid, list, perWeek, until)
+        return ReadHabit(if (title.equals("No", true)) return null else title, avoid, list, perWeek, until, untilNumber)
     }
 
     private val DAY_SUFFIX = Regex(
@@ -472,7 +537,14 @@ object GoalPlanRules {
 
     // ---- What the rows say ----
 
-    fun goalMeta(h: GoalHorizon, dueDay: Long?, today: Long, existing: Boolean): String {
+    /** The same unit: "km" and "km", "books" and "book", either one left blank. */
+    internal fun sameUnit(a: String, b: String): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return true
+        fun one(u: String) = u.lowercase().let { if (it.length > 3 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
+        return one(a) == one(b)
+    }
+
+    fun goalMeta(h: GoalHorizon, dueDay: Long?, today: Long, existing: Boolean, number: Pair<Long, String>? = null): String {
         if (existing) return "Already a goal · what's under it is added to it"
         val kind = when (h) {
             GoalHorizon.WEEK -> "Week goal"
@@ -481,7 +553,9 @@ object GoalPlanRules {
             GoalHorizon.YEAR -> "Year goal"
             GoalHorizon.SOMEDAY -> "Someday goal"
         }
-        return if (dueDay == null) kind else "$kind · by ${dayWord(dueDay, today)}"
+        return listOfNotNull(
+            kind, number?.let { "to reach ${GoalMetricRules.format(it.first, it.second)}" }, dueDay?.let { "by ${dayWord(it, today)}" },
+        ).joinToString(" · ")
     }
 
     internal fun habitMeta(h: ReadHabit, today: Long): String = buildList {
@@ -489,6 +563,7 @@ object GoalPlanRules {
         add(h.list)
         add(howOften(h.perWeek))
         h.untilDay?.let { add("until ${dayWord(it, today)}") }
+        h.untilText?.let { add("until the goal reaches $it") }
     }.joinToString(" · ")
 
     fun howOften(perWeek: Int): String = when (perWeek) {
@@ -582,7 +657,14 @@ data class GoalPlanRow(
     val perWeek: Int = 7,
     val untilDay: Long? = null,
     val day: Long? = null,
+    /** A new goal's number to reach (hundredths) and unit, read from its name; null for none. */
+    val targetX100: Long? = null,
+    val unit: String = "",
+    /** A habit that runs until its goal's number reaches this (hundredths); null for none. */
+    val untilX100: Long? = null,
 ) {
+    /** The goal's number as Goals' settings write it ("100 km", "£2,000"), for [Goals.setMetric]; null for none. */
+    val targetText: String? get() = targetX100?.let { GoalMetricRules.format(it, unit) }
     val isGoal: Boolean get() = kind == GoalPlanKind.GOAL
     val isHabit: Boolean get() = kind == GoalPlanKind.HABIT
     val isTask: Boolean get() = kind == GoalPlanKind.TASK
