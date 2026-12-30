@@ -380,8 +380,9 @@ struct TodayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Today's habits as chips to tick (Fold review 2026-10-09 07:26, item 3): the small clock carries no dots
         // (core WatchFaceRules.carriesDots), so they are always the chips; none, no row.
+        // Goals with habits, step 5: while the Habits card shows under Up next, it carries them and the chips step aside.
         let habitChips = HabitChipRules.shared.build(goals: model.goals)
-        if HabitDotRules.shared.chipsShown(faceShown: false, chips: habitChips) {
+        if HabitDotRules.shared.chipsShown(faceShown: false, chips: habitChips) && model.todayHabits(list: nil) == nil {
             HabitChipsRow(chips: habitChips, palette: palette, play: play)
                 .padding(.top, MekaSpace.xs)
         }
@@ -449,6 +450,13 @@ struct TodayView: View {
             // bar's "Then: …" is.
             if let e = today.timeline.nextEvent {
                 NextEventCard(next: e, palette: palette)
+                    .padding(.bottom, MekaSpace.l)
+                    .transition(.opacity)
+                    .staggeredAppear(step(.upNext), play: play)
+            }
+            // Goals with habits, step 5: the Habits card under Up next (design TodayHabits.dc.html, approved 2026-12-30).
+            if model.todayHabits(list: nil) != nil {
+                TodayHabitsCardView(palette: palette)
                     .padding(.bottom, MekaSpace.l)
                     .transition(.opacity)
                     .staggeredAppear(step(.upNext), play: play)

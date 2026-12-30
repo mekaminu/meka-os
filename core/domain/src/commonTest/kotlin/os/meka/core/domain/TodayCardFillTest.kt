@@ -15,6 +15,8 @@ class TodayCardFillTest {
     fun darkKeepsUpNextRaised() {
         assertEquals(CardFill.RAISED, TodayCardFill.fill(TodayCard.UP_NEXT, dark = true))
         assertEquals(CardFill.RAISED, TodayCardFill.fill(TodayCard.EVENING, dark = true))
+        // Goals with habits, step 5: the Habits card under Up next steps up as Up next does.
+        assertEquals(CardFill.RAISED, TodayCardFill.fill(TodayCard.HABITS, dark = true))
         assertEquals(CardFill.SURFACE, TodayCardFill.fill(TodayCard.TILE, dark = true))
         assertEquals(CardFill.SURFACE, TodayCardFill.fill(TodayCard.FASTING, dark = true))
     }

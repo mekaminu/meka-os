@@ -532,7 +532,7 @@ private struct HabitBoardRowView: View {
 
 /// Do: a target (a ring round a dot) on green; Avoid: a barred circle on red. 36 pt, rounded. Walk-through 2026-12-20
 /// A14 (g06 9): Do was a green "+", which read as an add button; no tile draws a plus (`HabitBoardRules.kindGlyph`).
-private struct HabitKindIcon: View {
+struct HabitKindIcon: View {
     let avoid: Bool
     let palette: MekaPalette
 

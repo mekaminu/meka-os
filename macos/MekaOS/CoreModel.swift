@@ -3702,6 +3702,35 @@ final class CoreModel {
         return said
     }
 
+    /// Goals with habits, step 5: Today's Habits card for the habits as drawn (any marks on their way), the list he
+    /// picked or the time of day's (`TodayHabitsRules`); nil when no habit asks for a mark today.
+    func todayHabits(list: String?) -> TodayHabitsCard? {
+        guard let goals else { return nil }
+        let shown = HabitBoardRules.shared.shown(view: goals, pending: habitMarks)
+        let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        let minute = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return TodayHabitsRules.shared.card(view: shown, minuteOfDay: Int32(minute), chosen: list)
+    }
+
+    /// Goals with habits, step 5: the card's tick (kept true), cross (false) or Undo (nil) on [day], shown at once.
+    func setHabitMarkToday(_ id: String, day: Int64, kept: Bool?) {
+        guard let core else { return }
+        let shown: HabitMark = kept.map { $0 ? HabitMark.done : HabitMark.missed } ?? HabitMark.clear
+        let landed = shown.name
+        let key = HabitBoardRules.shared.key(habitId: id, day: day)
+        habitMarks[key] = shown
+        Task {
+            // The core gets a value of its own, made here, so the one drawn never crosses to it (sent once).
+            let sent: HabitMark = kept.map { $0 ? HabitMark.done : HabitMark.missed } ?? HabitMark.clear
+            do {
+                _ = try await core.setHabitMark(id: id, day: day, mark: sent)
+            } catch {
+                offerEventUndo(InstantTapRules.shared.failedLine(what: "Mark", reason: error.localizedDescription), nil)
+            }
+            if habitMarks[key]?.name == landed { habitMarks[key] = nil }
+        }
+    }
+
     func setHabitAvoid(_ id: String, _ avoid: Bool) { MekaHaptics.tick(); run { _ = try await $0.setHabitAvoid(id: id, avoid: avoid) } }
     func setHabitList(_ id: String, _ list: String) { MekaHaptics.tick(); run { _ = try await $0.setHabitList(id: id, list: list) } }
     /// Habits, slice 3: a habit's daily reminder at `minute` after midnight; nil turns it off. The KotlinInt is made

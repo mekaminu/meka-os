@@ -485,7 +485,7 @@ private fun HabitRow(r: HabitBoardRow, onOpen: () -> Unit, onMark: () -> Unit) {
     val green = Meka.colors.success
     val red = Meka.colors.critical
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-        KindIcon(r.avoid)
+        HabitKindIcon(r.avoid)
         Spacer(Modifier.width(MekaSpace.m))
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(MekaRadius.s)).clickable(role = Role.Button, onClick = onOpen)
@@ -527,7 +527,7 @@ private fun HabitRow(r: HabitBoardRow, onOpen: () -> Unit, onMark: () -> Unit) {
  * A14 (g06 9): Do was a green "+", which read as an add button; no tile draws a plus ([HabitBoardRules.kindGlyph]).
  */
 @Composable
-private fun KindIcon(avoid: Boolean) {
+internal fun HabitKindIcon(avoid: Boolean) {
     val ink = if (avoid) Meka.colors.critical else Meka.colors.success
     val glyph = HabitBoardRules.kindGlyph(avoid)
     Box(Modifier.size(36.dp).clip(RoundedCornerShape(MekaRadius.s)).background(ink.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {

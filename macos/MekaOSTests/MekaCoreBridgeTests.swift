@@ -823,6 +823,29 @@ final class MekaCoreBridgeTests: XCTestCase {
         XCTAssertEqual(HabitChipRules.shared.stripTiles(tiles: tiles).map(\.kind), [.renewals])
     }
 
+    /// Goals with habits, step 5: Today's Habits card reaches the Mac: a night time habit marked from the card.
+    func testTodayHabitsReachSwift() async throws {
+        let core = MacCoreFactory.shared.create(
+            householdId: "test", deviceId: "mactest", syncUrl: nil, deviceSecret: nil,
+            databaseKeyHex: nil, encrypted: false,
+            databaseDirectory: NSTemporaryDirectory(), databaseName: "todayhabits-\(UUID().uuidString).db", deviceKey: nil
+        )
+        XCTAssertNil(TodayHabitsRules.shared.card(view: core.goalsView.value, minuteOfDay: 21 * 60, chosen: nil))
+        let read = try await core.addHabitToList(title: "Read 10 pages", avoid: false, list: "Night time", perWeek: 7, remindAt: nil)
+        _ = try await core.addHabitToList(title: "No late snack", avoid: true, list: "Night time", perWeek: 7, remindAt: nil)
+        let card = try XCTUnwrap(TodayHabitsRules.shared.card(view: core.goalsView.value, minuteOfDay: 21 * 60, chosen: nil))
+        XCTAssertEqual(card.list, "Night time")
+        XCTAssertEqual(card.count, "0 of 2")
+        XCTAssertEqual(card.rows.count, 2)
+        XCTAssertEqual(card.foot, "Last 2 for night time")
+        XCTAssertFalse(TodayHabitsRules.shared.TICK_IS_GOLD)
+        _ = try await core.setHabitMark(id: read, day: card.day, mark: .done)
+        let after = try XCTUnwrap(TodayHabitsRules.shared.card(view: core.goalsView.value, minuteOfDay: 21 * 60, chosen: nil))
+        XCTAssertEqual(after.count, "1 of 2")
+        XCTAssertEqual(after.foot, "Last one for night time")
+        XCTAssertEqual(after.rows.first?.keepLabel, "Kept off: No late snack")
+    }
+
     /// Team, simpler (approved 2026-11-11): the box words and the all-clear line reach the Mac's sheet.
     func testTeamSimplerReachesSwift() {
         XCTAssertEqual(TeamSimplerRules.shared.WAITING, "Waiting on you")

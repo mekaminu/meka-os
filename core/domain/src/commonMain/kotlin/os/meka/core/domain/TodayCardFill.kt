@@ -1,7 +1,7 @@
 package os.meka.core.domain
 
 /** The cards on Today's face, for [TodayCardFill]. */
-enum class TodayCard { TILE, HABIT_CHIP, FASTING, UP_NEXT, NEXT_EVENT, EVENING, MOTION, MAIL_MOMENT }
+enum class TodayCard { TILE, HABIT_CHIP, FASTING, UP_NEXT, NEXT_EVENT, EVENING, MOTION, MAIL_MOMENT, HABITS }
 
 /** A card's fill: the theme's surface (white in Light) or its raised surface (the step-up grey). */
 enum class CardFill { SURFACE, RAISED }
@@ -20,7 +20,7 @@ object TodayCardFill {
     /** In Light, every Today card is the surface (was: Up next and its siblings the raised grey). */
     const val LIGHT_CARDS_ARE_ONE_FILL = true
 
-    private val RAISED_IN_DARK = setOf(TodayCard.UP_NEXT, TodayCard.NEXT_EVENT, TodayCard.EVENING, TodayCard.MOTION, TodayCard.MAIL_MOMENT)
+    private val RAISED_IN_DARK = setOf(TodayCard.UP_NEXT, TodayCard.NEXT_EVENT, TodayCard.EVENING, TodayCard.MOTION, TodayCard.MAIL_MOMENT, TodayCard.HABITS)
 
     /** The fill [card] draws in the theme ([dark]). */
     fun fill(card: TodayCard, dark: Boolean): CardFill =

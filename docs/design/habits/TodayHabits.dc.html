@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Habits on Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.in{animation:slidein .28s cubic-bezier(.2,.8,.2,1) both}
+button{cursor:pointer;font-family:DM Sans,sans-serif}
+.bar{transition:width .35s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.in{animation:none}.bar{transition:none}}
+</style>
+</helmet>
+<div style="width:390px;min-height:900px;box-sizing:border-box;padding:16px 16px 28px;background:#000;color:#ededed;font-family:DM Sans,system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;position:relative">
+
+<div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:12.5px;color:#8f897f">Thursday 19 November</span><span style="font-size:22px;font-weight:700">Good evening, Alex</span></div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="3"><div style="background:#111113;border:1px solid #1a1a1d;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:1px"><span style="font-size:10.5px;letter-spacing:.1em;color:#8f897f">{{t.k}}</span><span style="font-size:16px;font-weight:600">{{t.v}}</span><span style="font-size:11.5px;color:#8f897f">{{t.s}}</span></div></sc-for>
+</div>
+
+<div style="background:#111113;border:1px solid #1a1a1d;border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:10.5px;letter-spacing:.1em;color:#8f897f">UP NEXT</span>
+<span style="font-size:15px;font-weight:600">Book the car service</span>
+</div>
+
+<div style="background:#111113;border:1px solid #1a1a1d;border-radius:16px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 14px 8px">
+<span style="display:flex;gap:8px;align-items:center"><span style="font-size:15px;font-weight:600">Habits</span><span style="font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;background:#18181b;color:#a8a29a">{{count}}</span></span>
+<button type="button" onClick="{{openAll}}" style="border:0;background:transparent;color:#c9b37e;font-size:12.5px;padding:0">See all ›</button>
+</div>
+<div style="padding:0 14px 8px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:2px;background:#18181b;border-radius:999px;padding:3px">
+<sc-for list="{{lists}}" as="l" hint-placeholder-count="3"><button type="button" onClick="{{l.go}}" style="{{l.style}}">{{l.name}}</button></sc-for>
+</div>
+<span style="height:4px;border-radius:2px;background:#1d1d20;overflow:hidden;display:flex"><span class="bar" style="{{keptBar}}"></span><span class="bar" style="{{missedBar}}"></span></span>
+</div>
+
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-direction:column;padding:0 14px">
+<sc-for list="{{rows}}" as="h" hint-placeholder-count="3">
+<div class="in" key="{{h.key}}" style="display:flex;align-items:center;gap:10px;min-height:58px;border-top:1px solid #1a1a1d">
+<span style="{{h.icon}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{h.path}}"></path></svg></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:14.5px;font-weight:500">{{h.name}}</span><span style="font-size:12px;color:#8f897f">{{h.meta}}</span></span>
+<button type="button" onClick="{{h.miss}}" aria-label="{{h.missLabel}}" style="width:44px;height:44px;border-radius:22px;border:1.5px solid #5a3a35;background:transparent;color:#e59a8c;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<button type="button" onClick="{{h.keep}}" aria-label="{{h.keepLabel}}" style="width:44px;height:44px;border-radius:22px;border:1.5px solid #c9b37e;background:transparent;color:#c9b37e;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px 13px;border-top:1px solid #1a1a1d;margin-top:2px">
+<span style="{{footStyle}}">{{foot}}</span>
+<sc-if value="{{undo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}" style="border:0;background:transparent;color:#c9b37e;font-size:12.5px;padding:0">Undo</button></sc-if>
+</div>
+</div>
+
+<div style="background:#111113;border:1px solid #1a1a1d;border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:10.5px;letter-spacing:.1em;color:#8f897f">SCHEDULE</span>
+<span style="font-size:13.5px;color:#a8a29a">18:00 · Training</span>
+</div>
+
+<div style="font-size:11.5px;color:#5a5650;line-height:1.5;padding:0 2px">Only the next three show, however many you have · the tick is kept or done, the cross is missed · the card shows the list for the time of day and folds to one line when the list is finished</div>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{false}}"><div class="in" style="position:sticky;bottom:16px;align-self:center;background:#2a2721;color:#f0e6cf;border-radius:12px;padding:10px 14px;font-size:13px">{{toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){super(p);
+this.H={Morning:[['Brush teeth','do',9],['Drink water','do',4],['Stretch','do',2],['Make the bed','do',12]],
+'All day':[['No shop coffee','avoid',6],['Walk 20 minutes','do',2],['No biscuits','avoid',0],['No fizzy drinks','avoid',3],['8 glasses of water','do',1]],
+'Night time':[['No biscuits after 8','avoid',0],['No cake','avoid',3],['Brush teeth','do',9],['Read 10 pages','do',1],['Phone away by 10','avoid',2],['Lay out clothes','do',5],['Pack the bag','do',4],['Lights out by 11','do',0],['No late snack','avoid',1],['Write tomorrow’s top 3','do',7]]};
+this.state={list:'Night time',marks:{},last:'',toast:''};}
+renderVals(){
+var s=this.state,self=this,all=this.H[s.list];
+var P={do:'M12 5v14M5 12h14',avoid:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8'};
+var key=function(h){return s.list+'|'+h[0];};
+var kept=all.filter(function(h){return s.marks[key(h)]===1;}).length,missed=all.filter(function(h){return s.marks[key(h)]===2;}).length;
+var open=all.filter(function(h){return !s.marks[key(h)];});
+var mark=function(h,v){return function(){var m=Object.assign({},s.marks);m[key(h)]=v;self.setState({marks:m,last:key(h),toast:''});};};
+var done=open.length===0;
+return {
+ tiles:[{k:'TASKS',v:'2 of 5',s:'done today'},{k:'NEXT',v:'18:00',s:'Training'},{k:'MAIL',v:'4',s:'need you'}],
+ count:(kept+missed)+' of '+all.length,
+ openAll:function(){self.setState({toast:'Opens the Habits page on today'});},
+ lists:['Morning','All day','Night time'].map(function(n){var on=s.list===n;return {name:n,go:function(){self.setState({list:n,last:'',toast:''});},style:'flex:1;border:0;border-radius:999px;height:30px;font-size:12.5px;'+(on?'background:#2a2721;color:#f0e6cf;font-weight:600':'background:transparent;color:#a8a29a')};}),
+ keptBar:'width:'+(kept/all.length*100)+'%;background:#6fcf8a',missedBar:'width:'+(missed/all.length*100)+'%;background:#e07a6a',
+ hasRows:!done,
+ rows:open.slice(0,3).map(function(h){var avoid=h[1]==='avoid';return {key:key(h),name:h[0],path:P[h[1]],
+  meta:(avoid?'Avoid':'Do')+(h[2]?' · '+h[2]+' day streak':' · start today'),
+  icon:'width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;'+(avoid?'background:#261615;color:#e59a8c':'background:#14201a;color:#86d39c'),
+  keep:mark(h,1),miss:mark(h,2),keepLabel:avoid?'Kept it':'Done',missLabel:avoid?'Slipped':'Missed'};}),
+ foot:done?s.list+' habits finished · '+kept+' kept, '+missed+' missed':(open.length>3?(open.length-3)+' more after these':'Last '+open.length+' for '+s.list.toLowerCase()),
+ footStyle:'font-size:12.5px;color:'+(done?'#86d39c':'#8f897f'),
+ undo:s.last?function(){var m=Object.assign({},s.marks);delete m[s.last];self.setState({marks:m,last:''});}:'',
+ toast:s.toast
+};
+}
+}
+</script>
+</body>
+</html>

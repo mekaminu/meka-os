@@ -259,6 +259,8 @@ private fun TodayRouteContent(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     /** The Fasting screen over Today, from the live Fasting card (Fasting rebuild slice 4). */
     var showFasting by rememberSaveable { mutableStateOf(false) }
+    /** Goals with habits, step 5: See all › on Today's Habits card opens Habits over Today. */
+    var showHabits by rememberSaveable { mutableStateOf(false) }
     /** Study plan, slice 2b rest: a course over Today, from the Sunday check-in's Change plan. */
     var studyOpen by rememberSaveable { mutableStateOf<String?>(null) }
     var studyShown by remember { mutableStateOf<String?>(null) }
@@ -468,6 +470,7 @@ private fun TodayRouteContent(
                         openDayRing = { showDayRing = true },
                         openQueue = { showQueue = true },
                         openFasting = { showFasting = true },
+                        openHabits = { showHabits = true },
                         openStudy = { id -> studyOpen = id },
                         openWeekAhead = { showWeekAhead = true },
                         openRenewal = { id -> openItem(OpenItem(os.meka.core.domain.SearchTarget.LISTS_RENEWALS, id)) },
@@ -567,6 +570,8 @@ private fun TodayRouteContent(
                 studyShown?.let { id -> os.meka.android.goals.StudyPane(core, id, onClose = { studyOpen = null }, onRemoved = { studyOpen = null }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             }
             MekaPane(visible = showFasting) { os.meka.android.goals.FastingPane(core, onClose = { showFasting = false }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
+            BackHandler(enabled = showHabits) { showHabits = false }
+            MekaPane(visible = showHabits) { os.meka.android.goals.HabitsPage(core, onClose = { showHabits = false }, backLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             MekaPane(visible = showQueue) { TrainQueuePane(core, onClose = { showQueue = false }, closeLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             MekaPane(visible = showWeekAhead) { WeekAheadPane(core, onClose = { showWeekAhead = false }, closeLabel = os.meka.core.domain.BackLabelRules.CLOSE) }
             BackHandler(enabled = showTomorrow) { showTomorrow = false }
@@ -863,6 +868,8 @@ private fun TodayPane(
     openDayList: () -> Unit = {},
     /** Tapping the live Fasting card opens the Fasting screen. */
     openFasting: () -> Unit = {},
+    /** Goals with habits, step 5: See all › on the Habits card opens Habits. */
+    openHabits: () -> Unit = {},
     /** Study plan, slice 2b rest: Change plan on the Sunday check-in opens the course. */
     openStudy: (String) -> Unit = {},
     /** Tapping "Your week ahead · …" (Sunday from 18:00) opens the week ahead. */
@@ -954,7 +961,7 @@ private fun TodayPane(
     val faceShown = today.timeline.dateLabel.isNotEmpty() && WatchFaceRules.carriesDots(cover = smallClock)
     val faceWeek = if (WatchFaceRules.carriesDots(cover = smallClock)) goalsNow.week else os.meka.core.domain.WeekGoals.EMPTY
     val habitDots = remember(habitChips, faceShown) { if (faceShown) HabitDotRules.dots(habitChips) else emptyList() }
-    val chipsShown = HabitDotRules.chipsShown(faceShown, habitChips)
+    val chipsShownByFace = HabitDotRules.chipsShown(faceShown, habitChips)
     // Fasting rebuild slice 4: a running fast has its own card on Today, so the strip drops its fast tile meanwhile.
     val fastCard = core?.let { os.meka.android.goals.rememberFastingTodayCard(it) }
     val endFast = core?.let { os.meka.android.goals.rememberFastingTodayEnd(it, undo) }
@@ -965,6 +972,28 @@ private fun TodayPane(
     }
     val chipHaptics = rememberMekaHaptics()
     val chipScope = rememberCoroutineScope()
+    // Goals with habits, step 5: Today's Habits card under Up next (approved 2026-12-30). Its marks show at once (taps
+    // feel instant, as on Habits); the list is the time of day's until he picks another; Undo takes the last mark back.
+    var habitsList by rememberSaveable { mutableStateOf<String?>(null) }
+    var habitPending by remember { mutableStateOf<Map<String, os.meka.core.domain.HabitMark>>(emptyMap()) }
+    var habitUndo by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    val habitsMinute = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+    val todayHabits = remember(goalsNow, habitPending, habitsList, habitsMinute) {
+        os.meka.core.domain.TodayHabitsRules.card(os.meka.core.domain.HabitBoardRules.shown(goalsNow, habitPending), habitsMinute, habitsList)
+    }
+    val markHabitToday: (String, Long, os.meka.core.domain.HabitMark) -> Unit = { id, day, m ->
+        val k = os.meka.core.domain.HabitBoardRules.key(id, day)
+        habitPending = habitPending + (k to m)
+        if (core != null) chipScope.launch {
+            runCatching { core.setHabitMark(id, day, m) }.exceptionOrNull()?.let { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                undo?.show(os.meka.core.domain.InstantTapRules.failedLine("Mark", e.message), null)
+            }
+            if (habitPending[k] == m) habitPending = habitPending - k
+        }
+    }
+    // The card carries today's habits, so the chips under the ticker step aside while it shows.
+    val chipsShown = chipsShownByFace && todayHabits == null
     // Session cards and quick alarms take a list item only while there is something to show.
     val sessionsFlow = remember(core) { core?.sessionsView ?: MutableStateFlow(os.meka.core.domain.SessionsView.EMPTY) }
     val sessionCards = sessionsFlow.collectAsState().value.cards.isNotEmpty()
@@ -1396,7 +1425,27 @@ private fun TodayPane(
                     NextEventCard(e, Modifier.animateItem().appear(rememberAppearance(nextStep, play)), openEvent)
                 }
             }
-            if (nowCard == null && (upNextCard != null || today.timeline.nextEvent != null)) {
+            // Goals with habits, step 5: the Habits card under Up next (design TodayHabits.dc.html, approved 2026-12-30).
+            if (core != null && todayHabits != null) item(key = "habits") {
+                val card = todayHabits
+                TodayHabitsCardView(
+                    card, canUndo = habitUndo?.second == card.day,
+                    pick = { l -> chipHaptics.tick(); habitsList = l; habitUndo = null },
+                    mark = { r, kept ->
+                        if (kept) chipHaptics.light() else chipHaptics.tick()
+                        markHabitToday(r.id, card.day, if (kept) os.meka.core.domain.HabitMark.DONE else os.meka.core.domain.HabitMark.MISSED)
+                        habitUndo = r.id to card.day
+                    },
+                    undo = {
+                        habitUndo?.let { (id, day) -> chipHaptics.tick(); markHabitToday(id, day, os.meka.core.domain.HabitMark.CLEAR) }
+                        habitUndo = null
+                    },
+                    seeAll = { chipHaptics.light(); openHabits() },
+                    modifier = Modifier.padding(top = if (upNextCard != null || today.timeline.nextEvent != null) MekaSpace.xs else 0.dp)
+                        .animateItem().appear(rememberAppearance(nextStep, play)),
+                )
+            }
+            if (nowCard == null && (upNextCard != null || today.timeline.nextEvent != null || (core != null && todayHabits != null))) {
                 item(key = "s-next") { Spacer(Modifier.height(MekaSpace.l)) }
             }
             // The Gym (booked habits): today's session, "Did you go?" once it's over, or where it was rebooked. Only when
