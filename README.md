@@ -160,6 +160,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/day-list/fold-light-added.png](docs/screens/fold/day-list/fold-light-added.png)
 - [fold/day-list/fold-light-sheet.png](docs/screens/fold/day-list/fold-light-sheet.png)
 - [fold/day-list/fold-light.png](docs/screens/fold/day-list/fold-light.png)
+- [fold/day-list/goals-today-dark.png](docs/screens/fold/day-list/goals-today-dark.png)
 - [fold/dinners/cover-dark-add-refused.png](docs/screens/fold/dinners/cover-dark-add-refused.png)
 - [fold/dinners/cover-dark-day-sheet.png](docs/screens/fold/dinners/cover-dark-day-sheet.png)
 - [fold/dinners/cover-dark-dinners-by-hand-planned.png](docs/screens/fold/dinners/cover-dark-dinners-by-hand-planned.png)
