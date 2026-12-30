@@ -243,6 +243,7 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/goals/inner-dark-many.png](docs/screens/fold/goals/inner-dark-many.png)
 - [fold/goals/inner-dark-one.png](docs/screens/fold/goals/inner-dark-one.png)
 - [fold/goals/inner-light-many.png](docs/screens/fold/goals/inner-light-many.png)
+- [fold/goals/top-priorities-dark.png](docs/screens/fold/goals/top-priorities-dark.png)
 - [fold/habits/cover-dark-empty.png](docs/screens/fold/habits/cover-dark-empty.png)
 - [fold/habits/cover-dark-full.png](docs/screens/fold/habits/cover-dark-full.png)
 - [fold/habits/cover-dark-open.png](docs/screens/fold/habits/cover-dark-open.png)
