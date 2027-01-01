@@ -23,7 +23,7 @@ enum class AskTab(val label: String) {
 enum class SettingsBox(val title: String, val rows: List<HelpPlace>) {
     YOU(
         "You and your day",
-        listOf(HelpPlace.ABOUT_YOU, HelpPlace.WORK, HelpPlace.PROTECTED, HelpPlace.CALENDARS, HelpPlace.MAIL, HelpPlace.FAMILY),
+        listOf(HelpPlace.ABOUT_YOU, HelpPlace.WORK, HelpPlace.PROTECTED, HelpPlace.TAGS, HelpPlace.CALENDARS, HelpPlace.MAIL, HelpPlace.FAMILY),
     ),
     OBI("Obi", listOf(HelpPlace.VOICE, HelpPlace.TALK, HelpPlace.SPEAK_UP, HelpPlace.AUTONOMY, HelpPlace.AI)),
     DEVICE("Phone, watch and look", listOf(HelpPlace.APPEARANCE, HelpPlace.NOTIFICATIONS, HelpPlace.WATCH)),

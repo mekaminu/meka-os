@@ -722,6 +722,14 @@ internal fun todayActions(
     someday = { id -> scope.launch { runCatching { core.moveToSomeday(id, SomedayKind.IDEA) }; if (selected() == id) setSelected(null) } },
     goals = core.goalsView,
     setGoal = { id, goalId -> scope.launch { runCatching { core.setTaskGoal(id, goalId) } } },
+    tags = core.taskTags,
+    tagIdOf = { t -> core.tagPill(t)?.tagId },
+    setTag = { id, tagId ->
+        scope.launch {
+            val line = runCatching { core.setTaskTag(id, tagId) }.getOrNull() ?: return@launch
+            undo?.show(line) { core.undoTaskTag() }
+        }
+    },
     whenOf = { t -> core.taskWhen(t) },
     setWhen = { id, day, minute -> scope.launch { runCatching { core.setWhen(id, day, minute) } } },
     setNotes = { id, notes -> TypingSaves.launch { core.setNotes(id, notes) } },
@@ -765,6 +773,10 @@ data class TodayActions(
     /** Open goals, for linking a task to one (its progress then counts the task). */
     val goals: StateFlow<GoalsView>,
     val setGoal: (String, String?) -> Unit,
+    /** Coloured tags (2027-01-01): his tags in order, the tag a task shows, and setting one (null takes it off). */
+    val tags: StateFlow<List<os.meka.core.domain.TaskTag>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList()),
+    val tagIdOf: (Task) -> String? = { null },
+    val setTag: (String, String?) -> Unit = { _, _ -> },
     /** When: the row as shown (day, optional time, chips). */
     val whenOf: (Task) -> TaskWhenView,
     /** Puts the task on a local epoch day, at a minute of the day or with no time. */
@@ -2315,6 +2327,7 @@ private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, 
             }
             Column(Modifier.appear(rememberAppearance(3))) { NotesSection(task, actions) }
             Column(Modifier.appear(rememberAppearance(4))) { ChecklistSection(task, actions) }
+            Column(Modifier.appear(rememberAppearance(5))) { TagSection(task, actions) }
             Column(Modifier.appear(rememberAppearance(5))) { GoalSection(task, actions) }
         }
         Spacer(Modifier.height(MotionMath.FOOT_FADE_DP.dp))

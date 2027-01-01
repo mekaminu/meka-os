@@ -51,7 +51,7 @@ class AskHubTest {
             AskHubRules.BOXES.map { it.title },
         )
         val settings = listOf(
-            HelpPlace.ABOUT_YOU, HelpPlace.WORK, HelpPlace.PROTECTED, HelpPlace.NOTIFICATIONS, HelpPlace.SPEAK_UP,
+            HelpPlace.ABOUT_YOU, HelpPlace.WORK, HelpPlace.PROTECTED, HelpPlace.TAGS, HelpPlace.NOTIFICATIONS, HelpPlace.SPEAK_UP,
             HelpPlace.APPEARANCE, HelpPlace.VOICE, HelpPlace.TALK, HelpPlace.CALENDARS, HelpPlace.MAIL, HelpPlace.FAMILY,
             HelpPlace.WATCH, HelpPlace.RECOVERY, HelpPlace.AUTONOMY, HelpPlace.AI, HelpPlace.ACTIVITY, HelpPlace.SETUP,
             HelpPlace.HEALTH, HelpPlace.VAULT, HelpPlace.YOUR_DATA,

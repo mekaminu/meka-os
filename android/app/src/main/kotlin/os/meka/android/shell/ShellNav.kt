@@ -88,6 +88,7 @@ enum class MoreItem(
     ABOUT_YOU(os.meka.core.domain.AboutYouRules.TITLE, os.meka.core.domain.AboutYouRules.ROW_LINE, null, MoreGroup.SETTINGS),
     WORK("Work mode", "Work hours and the Work switch", null, MoreGroup.SETTINGS),
     PROTECTED("Protected time", "Evenings and weekends, kept free of tasks", null, MoreGroup.SETTINGS),
+    TAGS(os.meka.core.domain.TaskTagRules.SETTINGS_TITLE, os.meka.core.domain.TaskTagRules.ROW_LINE, null, MoreGroup.SETTINGS),
     NOTIFICATIONS("Notifications", "Quiet hours, digests and what reaches you", null, MoreGroup.SETTINGS),
     SPEAK_UP(os.meka.core.domain.SpeakUpRules.TITLE, os.meka.core.domain.SpeakUpRules.ROW_LINE, null, MoreGroup.SETTINGS),
     APPEARANCE("Appearance", "Dark, Light or Auto", null, MoreGroup.SETTINGS),

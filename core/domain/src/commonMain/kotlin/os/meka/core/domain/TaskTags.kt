@@ -68,6 +68,20 @@ object TaskTagRules {
     const val ALL = "All"
     const val ONE_PER_TASK = "One tag per task for now"
     const val NEW_TAG = "New tag"
+    /** Settings → Tags' row line and its ⓘ. */
+    const val ROW_LINE = "Office, Home, Family · a colour each"
+    const val INTRO = "Put one on a task in its Tag row, or type it as you add: \"Call the bank #office\". Tap a tag to rename, recolour, move or delete it."
+    const val ADD = "Add"
+    const val DELETE = "Delete"
+    const val MOVE_UP = "Move up"
+    const val MOVE_DOWN = "Move down"
+    const val COLOUR = "Colour"
+    /** Why an Add or a rename didn't take. */
+    const val NAME_TAKEN = "There's a tag with that name already"
+    const val LIST_FULL = "That's 20 tags, the most there can be"
+
+    /** The row's spoken line: "Office tag, blue, 2 of 4". */
+    fun spoken(tag: TaskTag, index: Int, count: Int): String = "${tag.name} tag, ${tag.colour.label.lowercase()}, ${index + 1} of $count"
 
     val DEFAULTS: List<TaskTag> = listOf(
         TaskTag("office", "Office", TagColour.BLUE, 1 * RANK_STEP),

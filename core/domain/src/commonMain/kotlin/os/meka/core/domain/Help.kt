@@ -53,6 +53,8 @@ enum class HelpPlace(val key: String) {
     ABOUT_YOU("aboutYou"),
     WORK("work"),
     PROTECTED("protectedTime"),
+    /** Settings → Tags (coloured tags on tasks, 2027-01-01). */
+    TAGS("tags"),
     NOTIFICATIONS("notifications"),
     SPEAK_UP("speakUp"),
     APPEARANCE("appearance"),

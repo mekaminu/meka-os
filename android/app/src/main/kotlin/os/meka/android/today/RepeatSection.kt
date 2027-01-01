@@ -136,3 +136,49 @@ internal fun GoalSection(task: Task, actions: TodayActions) {
         }
     }
 }
+
+/** The task sheet's Tag row and one of its chips (screen tests). */
+internal const val TASK_SHEET_TAG_ROW = "task-sheet-tag-row"
+internal fun tagChipTag(id: String?): String = "task-sheet-tag-" + (id ?: "none")
+
+/**
+ * Coloured tags, slice 2 (Meka 2027-01-01 10:46): the sheet's Tag row, the same chip row as Goal's: "No tag" then his
+ * tags, each with its colour dot; one tag per task for now (said under the chips). A tap sets it with Undo on the
+ * screen's bar; the lit chip blends in (appear); reduced motion: the same, quicker.
+ */
+@Composable
+internal fun TagSection(task: Task, actions: TodayActions) {
+    val tags by actions.tags.collectAsState()
+    if (tags.isEmpty()) return
+    val current = actions.tagIdOf(task)
+    SectionLabel(os.meka.core.domain.TaskTagRules.ROW_TITLE, Modifier.padding(top = MekaSpace.l))
+    Column(Modifier.sheetCard().testTag(TASK_SHEET_CARD_TAG).padding(vertical = MekaSpace.xs)) {
+        Row(Modifier.testTag(TASK_SHEET_TAG_ROW).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
+            val options = listOf<Pair<String?, os.meka.core.domain.TaskTag?>>(null to null) + tags.map { it.id to it }
+            options.forEach { (id, tag) ->
+                val lit = id == current
+                val bg by animateColorAsState(if (lit) sheetChipFill(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.surfaceRaised, MekaMotion.appear(Meka.reducedMotion), label = "tag-chip")
+                Row(
+                    Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
+                        .semantics(mergeDescendants = true) { selected = lit; litGold = lit && TaskSheetGold.CHIP_IS_GOLD }
+                        .clickable(role = Role.Button) { if (!lit) actions.setTag(task.id, id) }
+                        .testTag(tagChipTag(id))
+                        .wrapContentHeight().clip(RoundedCornerShape(MekaRadius.pill)).background(bg)
+                        .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (tag != null) {
+                        os.meka.android.ask.TagDot(tag.colour, 8.dp)
+                        Spacer(Modifier.width(MekaSpace.xxs + 2.dp))
+                    }
+                    Text(
+                        tag?.name ?: os.meka.core.domain.TaskTagRules.NO_TAG, style = MekaType.caption,
+                        color = if (lit) sheetChipInk(TaskSheetGold.CHIP_IS_GOLD) else Meka.colors.textPrimary, maxLines = 1,
+                    )
+                }
+            }
+        }
+        Text(os.meka.core.domain.TaskTagRules.ONE_PER_TASK, style = MekaType.caption, color = Meka.colors.textTertiary,
+            modifier = Modifier.padding(top = MekaSpace.xxs))
+    }
+}

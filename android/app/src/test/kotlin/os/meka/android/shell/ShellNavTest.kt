@@ -95,10 +95,10 @@ class ShellNavTest {
         assertEquals(ShellNav.settings(connected = true).toSet(), boxed.toSet())
         assertEquals(boxed.size, boxed.toSet().size)
         assertEquals(
-            listOf(MoreItem.ABOUT_YOU, MoreItem.WORK, MoreItem.PROTECTED, MoreItem.CALENDARS, MoreItem.MAIL, MoreItem.FAMILY),
+            listOf(MoreItem.ABOUT_YOU, MoreItem.WORK, MoreItem.PROTECTED, MoreItem.TAGS, MoreItem.CALENDARS, MoreItem.MAIL, MoreItem.FAMILY),
             ShellNav.settingsRows(os.meka.core.domain.SettingsBox.YOU, connected = true),
         )
-        assertEquals(listOf(MoreItem.ABOUT_YOU, MoreItem.WORK, MoreItem.PROTECTED),
+        assertEquals(listOf(MoreItem.ABOUT_YOU, MoreItem.WORK, MoreItem.PROTECTED, MoreItem.TAGS),
             ShellNav.settingsRows(os.meka.core.domain.SettingsBox.YOU, connected = false))
         assertEquals(os.meka.core.domain.SettingsBox.DEVICE, ShellNav.settingsBox(MoreItem.APPEARANCE))
         assertNull(ShellNav.settingsBox(MoreItem.CAR))
