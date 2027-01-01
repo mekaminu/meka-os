@@ -312,8 +312,8 @@ class TagsScreensTest {
         until("the office task on the grid with its tag") { compose.onAllNodes(office).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", name))
         ScreenShots.assertSensible(compose, name)
-        if (compose.onAllNodes(hasContentDescription("Task Water the plants, ", substring = true)).fetchSemanticsNodes()
-                .any { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.contains(" tag") } }) {
+        val plainTagged = hasContentDescription("Task Water the plants, ", substring = true) and hasContentDescription(" tag", substring = true)
+        if (compose.onAllNodes(plainTagged).fetchSemanticsNodes().isNotEmpty()) {
             fail("$name: the untagged task says a tag")
         }
     }
