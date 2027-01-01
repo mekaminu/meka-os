@@ -284,4 +284,40 @@ class TagsScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER) fun dayListFilterCover() { dayListFilter("day-list-cover") }
     @Test @Config(qualifiers = ScreenShots.INNER) fun dayListFilterInner() { dayListFilter("day-list-inner") }
+
+    /**
+     * Slice 4: the Calendar's week grid draws a tagged task with its tag's dot (no room for the name) and says the tag;
+     * a task with no tag says none. Folded and open, Dark.
+     */
+    private fun weekDots(name: String) {
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, ThemeChoice.DARK)
+        val core = core()
+        context.useCoreForScreens(core)
+        runBlocking {
+            core.tick()
+            val day = core.weekBoard.value.todayEpochDay
+            core.addToDayList("Send the quarterly figures 30m #office\nWater the plants 10m", day)
+            core.tick()
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MekaTheme {
+                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) {
+                    os.meka.android.calendar.CalendarWeekView(core, onMode = {}, onEvent = {}, onAddOn = null)
+                }
+            }
+        }
+        val office = hasContentDescription("Task Send the quarterly figures, Office tag", substring = true)
+        until("the office task on the grid with its tag") { compose.onAllNodes(office).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", name))
+        ScreenShots.assertSensible(compose, name)
+        if (compose.onAllNodes(hasContentDescription("Task Water the plants, ", substring = true)).fetchSemanticsNodes()
+                .any { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.contains(" tag") } }) {
+            fail("$name: the untagged task says a tag")
+        }
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun weekDotsCover() { weekDots("week-cover") }
+    @Test @Config(qualifiers = ScreenShots.INNER) fun weekDotsInner() { weekDots("week-inner") }
 }

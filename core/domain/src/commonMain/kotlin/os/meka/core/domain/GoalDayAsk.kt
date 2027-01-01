@@ -83,7 +83,7 @@ object GoalDayAskRules {
                 GoalDayHabit(h.title.trim(), HabitBoardRules.listName(h), title[h.goalId].orEmpty(), h.avoid, h.doneToday,
                     !h.doneToday && last == HabitMark.MISSED)
             }
-        val priorities = TopPriorityRules.view(tasks, title, today, dayOf).rows.take(TopPriorityRules.ON_TODAY)
+        val priorities = TopPriorityRules.view(tasks, title, today, dayOf = dayOf).rows.take(TopPriorityRules.ON_TODAY)
         val topIds = priorities.map { it.id }.toSet()
         val next = open.mapNotNull { g ->
             val t = GoalsTodayRules.nextTask(tasks.filter { it.goalId == g.id }, dayOf) ?: return@mapNotNull null

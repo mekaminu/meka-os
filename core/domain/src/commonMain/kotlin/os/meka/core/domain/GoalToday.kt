@@ -31,6 +31,8 @@ data class GoalTodayTask(
     val whenLine: String,
     /** On Today's list now. */
     val onToday: Boolean,
+    /** Coloured tags, slice 4: the tag he put on the task, as its pill; null for none. */
+    val tag: TagPill? = null,
 )
 
 data class GoalToday(
@@ -101,6 +103,7 @@ object GoalTodayRules {
         tasks: List<Task>,
         todayTaskIds: Set<String>,
         today: Long,
+        tags: List<TaskTag> = emptyList(),
         dayOf: (Long) -> Long,
     ): GoalToday {
         val listOrder = { h: HabitItem ->
@@ -143,7 +146,7 @@ object GoalTodayRules {
                     d == today + 1 -> "Tomorrow"
                     else -> CivilDate.shortLabel(d)
                 }
-                GoalTodayTask(t.id, t.title.trim(), whenLine, on)
+                GoalTodayTask(t.id, t.title.trim(), whenLine, on, TaskTagRules.pill(t, tags))
             }
         val shown = open.take(TASKS_SHOWN)
         val more = (open.size - shown.size).takeIf { it > 0 }?.let { "+ $it more ${if (it == 1) "task" else "tasks"}" }

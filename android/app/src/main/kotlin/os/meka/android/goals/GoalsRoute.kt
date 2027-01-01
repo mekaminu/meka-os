@@ -157,6 +157,8 @@ fun GoalsRoute(core: MekaCore) {
     // Goals with habits, step 4: the goal whose "+ Habit towards this" sheet is open, and Today, so a goal's day reads again.
     var towardsGoal by rememberSaveable { mutableStateOf<String?>(null) }
     val todayNow by core.today.collectAsState()
+    // Coloured tags, slice 4: a tag set, renamed or recoloured reads Top priorities and a goal's tasks again.
+    val tagsNow by core.taskTags.collectAsState()
     // Study plan, slice 1: a course opens as a pane like Fasting; a removed course offers Undo here.
     val study by core.studyView.collectAsState()
     var studyOpen by rememberSaveable { mutableStateOf<String?>(null) }
@@ -325,7 +327,7 @@ fun GoalsRoute(core: MekaCore) {
                     move = { id, to -> core.moveTopPriority(id, to) },
                     link = { id, g -> core.setTaskGoal(id, g) },
                     undo = { core.undoTopPriority() },
-                    key = view to todayNow,
+                    key = Triple(view, todayNow, tagsNow),
                 ),
                 Modifier.animateItem().padding(top = MekaSpace.xl).appear(rememberAppearance(3)),
             )
@@ -381,7 +383,7 @@ fun GoalsRoute(core: MekaCore) {
                     goalTitles = view.goals.associate { it.id to it.title },
                     day = GoalTodayActions(
                         load = { core.goalTodayShown(g.id, view.habits) },
-                        key = view to todayNow,
+                        key = Triple(view, todayNow, tagsNow),
                         tick = { id, done -> haptics.light(); HabitTaps.tick(scope, core, id, done) },
                         addHabit = { towardsGoal = g.id },
                     ),

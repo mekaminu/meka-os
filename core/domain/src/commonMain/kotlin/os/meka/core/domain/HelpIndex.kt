@@ -693,7 +693,7 @@ internal object HelpIndex {
             keywords = listOf("tags", "tag", "coloured tags", "colored tags", "tag a task", "office tag", "home tag", "label a task", "labels", "hashtag"),
             what = "your own coloured tags for tasks (Office, Home, Family and Friends to start): each task can carry one, and it shows as a small coloured pill on the task.",
             how = "Open a task and pick a tag in its Tag row, or type it with the task: \"Call the bank #office\" or \"tag home\" sets the tag and leaves the title. Ask → Settings → Tags adds, renames, recolours, moves and deletes tags.",
-            tips = listOf("One tag per task for now.", "Deleting a tag takes it off its tasks; Undo brings it back with them.", "Tasks you filed under a part of life before tags keep it as their tag.", "On the Day list, tap a tag in the row over your tasks to see only its tasks; All shows them all again."),
+            tips = listOf("One tag per task for now.", "Deleting a tag takes it off its tasks; Undo brings it back with them.", "Tasks you filed under a part of life before tags keep it as their tag.", "On the Day list, tap a tag in the row over your tasks to see only its tasks; All shows them all again.", "On the Calendar's week a tagged task wears a dot in its tag's colour; Goals' tasks and Top priorities show the pill."),
             fold = HelpPlace.TAGS,
             foldWhere = "Ask → Settings → Tags",
             mac = null,

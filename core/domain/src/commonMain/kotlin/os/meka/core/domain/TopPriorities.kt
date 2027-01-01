@@ -11,6 +11,8 @@ data class TopPriorityRow(
     val goalLine: String?,
     /** Among the first [TopPriorityRules.ON_TODAY], so it shows on Today. */
     val onToday: Boolean,
+    /** Coloured tags, slice 4: the tag he put on the task, as its pill; null for none. */
+    val tag: TagPill? = null,
 )
 
 /** Top priorities on Goals: the rows in his order, the line under the label, and whether anything waits to be added. */
@@ -81,11 +83,14 @@ object TopPriorityRules {
         tasks.filter { it.topRank == null && isLoose(it, today, dayOf) }
             .sortedWith(compareByDescending<Task> { it.createdAtMs }.thenBy { it.id })
 
-    fun view(tasks: List<Task>, goalTitles: Map<String, String>, today: Long, dayOf: (Long) -> Long): TopPrioritiesView {
+    fun view(
+        tasks: List<Task>, goalTitles: Map<String, String>, today: Long,
+        tags: List<TaskTag> = emptyList(), dayOf: (Long) -> Long,
+    ): TopPrioritiesView {
         val l = list(tasks, today, dayOf)
         val rows = l.mapIndexed { i, t ->
             val goal = t.goalId?.let { goalTitles[it] }
-            TopPriorityRow(i + 1, t.id, t.title, t.goalId?.takeIf { goal != null }, goal?.let { "Towards $it" }, i < ON_TODAY)
+            TopPriorityRow(i + 1, t.id, t.title, t.goalId?.takeIf { goal != null }, goal?.let { "Towards $it" }, i < ON_TODAY, TaskTagRules.pill(t, tags))
         }
         val canAdd = l.size < MAX && candidates(tasks, today, dayOf).isNotEmpty()
         return TopPrioritiesView(rows, line(rows.size), canAdd)

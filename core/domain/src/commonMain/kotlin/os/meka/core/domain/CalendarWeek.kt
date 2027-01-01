@@ -51,6 +51,8 @@ data class WeekChip(
      * clash with work (walk-through 2026-12-01, A14, g4a 6: Friday's INSET day sat in a full work day with no note).
      */
     val clash: Boolean = false,
+    /** Coloured tags, slice 4: a task chip's tag, drawn as a dot in its colour (no room for the name); null for none. */
+    val tag: TagPill? = null,
 )
 
 /** One event block on the grid. */
@@ -131,9 +133,12 @@ data class WeekTaskBlock(
      * in. Its [time] is then "about 16:50" (no end: the length is a guess), so it never reads as booked.
      */
     val pencilled: Boolean = false,
+    /** Coloured tags, slice 4: the task's tag, drawn as a dot in its colour (no room for the name); null for none. */
+    val tag: TagPill? = null,
 ) {
-    /** "Task Pay the window cleaner, 12:00 to 12:30" · "Task Ring the school, pencilled in about 16:50" */
-    val spoken: String get() = if (pencilled) "Task $title, pencilled in $time" else "Task $title, " + time.replace("–", " to ")
+    /** "Task Pay the window cleaner, 12:00 to 12:30" · "Task Ring the school, Office tag, pencilled in about 16:50" */
+    val spoken: String get() = "Task $title, " + (tag?.let { "${it.name} tag, " } ?: "") +
+        if (pencilled) "pencilled in $time" else time.replace("–", " to ")
 
     fun oneLine(hourDp: Float): Boolean = heightDp(hourDp) < CalendarWeekRules.TWO_LINE_DP
 
@@ -446,12 +451,14 @@ object CalendarWeekRules {
         nowMs: Long,
         calendar: LocalCalendar,
         toneOf: (CalendarEvent) -> Int = { 1 },
+        tags: List<TaskTag> = emptyList(),
     ): WeekGrid {
         val today = calendar.epochDayOf(nowMs)
         val spans = (0 until count).flatMap { i -> timedSpans(start + i, events, board, calendar) }
         val firstHour = minOf(FIRST_HOUR, spans.minOfOrNull { it.first }?.let { it / 60 } ?: FIRST_HOUR)
         val endHour = maxOf(END_HOUR, spans.maxOfOrNull { it.second }?.let { (it + 59) / 60 } ?: END_HOUR).coerceAtMost(LATEST_HOUR)
         val days = (0 until count).map { i -> day(start + i, events, board, work, today, nowMs, calendar, toneOf, firstHour, endHour) }
+            .let { ds -> tagged(ds, board, tags) }
         val monday = monday(start)
         val weekMinutes = (monday until monday + 7).sumOf { d -> timedMinutes(d, events, calendar) }
         val shown = (start until start + count).toSet()
@@ -470,6 +477,30 @@ object CalendarWeekRules {
             firstHour = firstHour,
             endHour = endHour,
         )
+    }
+
+    /**
+     * Coloured tags, slice 4: each task chip and task block carries its task's tag colour, so the grid can draw a dot
+     * for it (there is no room for the name). Spoken too: "Task Ring Sam, Office tag, at 09:00".
+     */
+    private fun tagged(days: List<WeekGridDay>, board: WeekBoard?, tags: List<TaskTag>): List<WeekGridDay> {
+        if (tags.isEmpty() || board == null) return days
+        val cards = (board.days.flatMap { it.cards } + board.someday).associateBy { it.id }
+        fun tagOf(id: String?): TagPill? = id?.let { cards[it] }?.let { TaskTagRules.pill(it.task, tags) }
+        return days.map { d ->
+            d.copy(
+                chips = d.chips.map { c ->
+                    tagOf(c.taskId)?.let { t -> c.copy(tag = t, spoken = chipSpoken(c.spoken, cards.getValue(c.taskId!!).title, t)) } ?: c
+                },
+                taskBlocks = d.taskBlocks.map { b -> tagOf(b.taskId)?.let { t -> b.copy(tag = t) } ?: b },
+            )
+        }
+    }
+
+    /** "Task Ring Sam" → "Task Ring Sam, Office tag"; "Task Ring Sam, at 09:00" → "Task Ring Sam, Office tag, at 09:00". */
+    fun chipSpoken(spoken: String, title: String, tag: TagPill): String {
+        val head = "Task $title"
+        return if (spoken.startsWith(head)) head + ", ${tag.name} tag" + spoken.removePrefix(head) else "$spoken, ${tag.name} tag"
     }
 
     /**

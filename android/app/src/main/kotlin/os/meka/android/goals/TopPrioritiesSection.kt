@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -206,7 +207,11 @@ private fun PriorityLine(r: TopPriorityRow) {
         Spacer(Modifier.width(MekaSpace.xs))
         Column(Modifier.weight(1f)) {
             Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
-            r.goalLine?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
+            // Coloured tags, slice 4: its goal line, then the task's tag as its pill (fades in when set).
+            if (r.goalLine != null || r.tag != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                r.goalLine?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false)) }
+                os.meka.android.today.TaskTagPillSlot(r.tag, Modifier.padding(start = if (r.goalLine != null) MekaSpace.xs else 0.dp))
+            }
         }
     }
 }

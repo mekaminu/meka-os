@@ -152,7 +152,9 @@ fun CalendarWeekView(
         val count = if (wide) openDays else CalendarWeekRules.FOLDED_DAYS
         val start = CalendarWeekRules.start(anchor, count)
         // Rebuilt when the board does (a task, an event, the minute), or the days in view change.
-        val grid = remember(board, start, count) { core.calendarWeek(board, start, count) }
+        // Coloured tags, slice 4: a tag set or recoloured reaches the task chips' dots.
+        val tags by core.taskTags.collectAsState()
+        val grid = remember(board, start, count, tags) { core.calendarWeek(board, start, count) }
         val step: (Int) -> Unit = { d -> haptics.tick(); anchor = CalendarWeekRules.step(start, count, d) }
         Column(
             Modifier.fillMaxSize().padding(horizontal = MekaSpace.gutter).padding(top = MekaSpace.l, bottom = MekaSpace.xs),
@@ -647,12 +649,16 @@ private fun TaskBlock(t: WeekTaskBlock, hourDp: Float, widthDp: Float, modifier:
         val pad = Modifier.padding(horizontal = MekaSpace.xxs + 2.dp, vertical = if (oneLine) 0.dp else MekaSpace.xxs) // rhythm: ok (the mockup's 7 px inset)
         if (oneLine) {
             Row(pad.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                t.tag?.let { TagDotMark(it.colour) }
                 BlockTitle(t.title, lines, Modifier.weight(1f, fill = false)) { n, over -> laidOut = n; cut = over }
                 if (t.timeBeside(hourDp, widthDp)) Text(t.time.substringBefore("–"), style = TIME, color = Meka.colors.textTertiary, maxLines = 1)
             }
         } else {
             Column(pad) {
-                BlockTitle(t.title, lines, Modifier) { n, over -> laidOut = n; cut = over }
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+                    t.tag?.let { TagDotMark(it.colour, Modifier.padding(top = TAG_DOT_TOP)) }
+                    BlockTitle(t.title, lines, Modifier) { n, over -> laidOut = n; cut = over }
+                }
                 if (t.timeFitsUnder(laidOut, hourDp)) {
                     Text(t.time, style = TIME, color = Meka.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -691,6 +697,8 @@ private fun Chip(c: WeekChip, onTap: () -> Unit) {
             .clearAndSetSemantics { contentDescription = c.spoken; weekTitleCut = cut },
     ) {
         Box(Modifier.width(CalendarWeekRules.EDGE_DP.dp).fillMaxHeight().heightIn(min = 18.dp).background(edge))
+        // Coloured tags, slice 4: a tagged task's dot in its tag's colour (no room here for the name; it is spoken).
+        c.tag?.let { TagDotMark(it.colour, Modifier.padding(start = MekaSpace.xxs).align(Alignment.CenterVertically)) }
         Text(c.text, style = TITLE, color = Meka.colors.textPrimary, maxLines = CalendarWeekRules.CHIP_LINES,
             overflow = TextOverflow.Ellipsis, onTextLayout = { cut = it.hasVisualOverflow },
             modifier = (if (c.clash) Modifier.weight(1f, fill = false).padding(start = MekaSpace.xxs) else Modifier.padding(horizontal = MekaSpace.xxs))
@@ -700,6 +708,20 @@ private fun Chip(c: WeekChip, onTap: () -> Unit) {
         }
     }
 }
+
+/** Coloured tags, slice 4: a task's tag on the grid, a 6 dp dot in its colour; a recolour blends (catalogue: appear). */
+@Composable
+private fun TagDotMark(colour: os.meka.core.domain.TagColour, modifier: Modifier = Modifier) {
+    val ink by androidx.compose.animation.animateColorAsState(
+        os.meka.android.ask.tagInk(colour), os.meka.android.designsystem.MekaMotion.appear(Meka.reducedMotion), label = "week-tag-dot",
+    )
+    Box(modifier.size(6.dp).clip(CircleShape).background(ink).testTag(WEEK_TAG_DOT_TAG))
+}
+
+/** A tagged task's dot on the grid (screen tests). */
+internal const val WEEK_TAG_DOT_TAG = "week-tag-dot"
+/** The dot's drop from a two-line block's top, so it sits on the title's first line (11 sp on 13 sp lines). */
+private val TAG_DOT_TOP = 4.dp
 
 /** The approved grid's 11 sp regular titles and 10 sp times (Option A). */
 private val TITLE = MekaType.micro.copy(fontSize = 11.sp, lineHeight = 13.sp) // type: ok (the approved Week grid's 11 sp titles)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,8 +83,10 @@ internal fun GoalTodaySection(g: GoalItem, actions: GoalTodayActions) {
                         .testTag("goal-today-task-${t.id}"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(t.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(MekaSpace.xs))
+                    Text(t.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f, fill = false))
+                    // Coloured tags, slice 4: the task's tag as its pill after the title (fades in when set).
+                    os.meka.android.today.TaskTagPillSlot(t.tag, Modifier.padding(start = MekaSpace.xs))
+                    Spacer(Modifier.weight(1f).widthIn(min = MekaSpace.xs))
                     Text(t.whenLine, style = MekaType.itemMeta, color = if (t.onToday) Meka.colors.textPrimary else Meka.colors.textSecondary)
                 }
             }

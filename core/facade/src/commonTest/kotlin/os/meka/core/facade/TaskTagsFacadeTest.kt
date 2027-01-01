@@ -121,4 +121,46 @@ class TaskTagsFacadeTest {
         val again = fold.dayList(fold.weekBoard.value, day, timesOn = true)!!
         assertEquals(TagColour.TEAL, again.rows.first { it.id == added.ids[0] }.tag?.colour)
     }
+
+    @Test
+    fun goalsTopPrioritiesAndTheCalendarShowTheTag() = runTest {
+        val fold = core("android")
+        fold.tick()
+        // Goals: a goal's task and a Top priority carry their tag's pill.
+        val goal = fold.addGoal("Get fitter", null, os.meka.core.domain.GoalHorizon.YEAR)
+        val gym = (fold.captureTyped("Book a gym induction #home") as CaptureOutcome.TaskAdded).taskId
+        fold.setTaskGoal(gym, goal)
+        val loose = (fold.captureTyped("Sort the loft #family") as CaptureOutcome.TaskAdded).taskId
+        now += 1_000L
+        fold.tick()
+        assertEquals("Home", fold.goalToday(goal).tasks.first { it.id == gym }.tag?.name)
+        fold.addTopPriority(loose)
+        val row = fold.topPriorities().rows.first { it.id == loose }
+        assertEquals("Family", row.tag?.name)
+        fold.setTaskTag(loose, null)
+        assertNull(fold.topPriorities().rows.first { it.id == loose }.tag)
+
+        // The Calendar's week: a tagged task's chip or block carries the tag (a dot) and says it.
+        val day = fold.weekBoard.value.todayEpochDay
+        val added = fold.addToDayList("Call the bank #office\nWater the plants", day)!!
+        now += 1_000L
+        fold.tick()
+        val grid = fold.calendarWeek(fold.weekBoard.value, day, 1)
+        val chip = grid.days[0].chips.firstOrNull { it.taskId == added.ids[0] }
+        val block = grid.days[0].taskBlocks.firstOrNull { it.taskId == added.ids[0] }
+        val tag = chip?.tag ?: block?.tag
+        assertEquals(fold.taskTags.value.first { it.id == "office" }.colour, tag?.colour)
+        assertTrue((chip?.spoken ?: block!!.spoken).contains("Office tag"))
+        val plain = grid.days[0].chips.firstOrNull { it.taskId == added.ids[1] }?.tag
+            ?: grid.days[0].taskBlocks.firstOrNull { it.taskId == added.ids[1] }?.tag
+        assertNull(plain)
+    }
+
+    @Test
+    fun aChipSaysItsTagAfterItsTitle() {
+        val pill = os.meka.core.domain.TagPill("office", "Office", TagColour.values().first())
+        val r = os.meka.core.domain.CalendarWeekRules
+        assertEquals("Task Ring Sam, Office tag", r.chipSpoken("Task Ring Sam", "Ring Sam", pill))
+        assertEquals("Task Ring Sam, then Alex, Office tag, at 09:00", r.chipSpoken("Task Ring Sam, then Alex, at 09:00", "Ring Sam, then Alex", pill))
+    }
 }

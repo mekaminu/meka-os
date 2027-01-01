@@ -91,16 +91,16 @@ class TopPrioritiesTest {
         val b = add("Call the plumber")
         fold.replica.commitLocal(EntityTypes.TASK, a, mapOf(ActionableFields.GOAL_ID to FieldValue.Text("g1")))
         putAtEnd(a); putAtEnd(b)
-        val v = TopPriorityRules.view(fold.tasks.all(), mapOf("g1" to "Clear the garage"), today(), ::dayOf)
+        val v = TopPriorityRules.view(fold.tasks.all(), mapOf("g1" to "Clear the garage"), today(), dayOf = ::dayOf)
         assertEquals(listOf(1, 2), v.rows.map { it.number })
         assertEquals("Towards Clear the garage", v.rows[0].goalLine)
         assertNull(v.rows[1].goalLine)
         assertEquals("2 priorities · both lead Today", v.line)
         assertFalse(v.canAdd)
         add("Email Sam")
-        assertTrue(TopPriorityRules.view(fold.tasks.all(), emptyMap(), today(), ::dayOf).canAdd)
+        assertTrue(TopPriorityRules.view(fold.tasks.all(), emptyMap(), today(), dayOf = ::dayOf).canAdd)
         // A goal that's gone (finished or deleted) isn't named.
-        assertNull(TopPriorityRules.view(fold.tasks.all(), emptyMap(), today(), ::dayOf).rows[0].goalId)
+        assertNull(TopPriorityRules.view(fold.tasks.all(), emptyMap(), today(), dayOf = ::dayOf).rows[0].goalId)
     }
 
     @Test

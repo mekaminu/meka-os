@@ -3153,7 +3153,7 @@ class MekaCore(
      */
     fun calendarWeek(board: os.meka.core.domain.WeekBoard?, start: Long, count: Int): os.meka.core.domain.WeekGrid {
         val src = timelineSource
-        return os.meka.core.domain.CalendarWeekRules.build(start, count, src.events, board, src.work, nowMs(), ZoneCalendar(timeZone), src.toneOf)
+        return os.meka.core.domain.CalendarWeekRules.build(start, count, src.events, board, src.work, nowMs(), ZoneCalendar(timeZone), src.toneOf, _taskTags.value)
     }
 
     /** What the Board's timeline reads (set with the board itself, read from the screen's thread). */
@@ -7062,7 +7062,7 @@ class MekaCore(
         val t = _today.value
         val onToday = (listOfNotNull(t.upNext) + t.yourDay).map { it.id }.toSet()
         val all = onCore { tasks.all() }
-        return os.meka.core.domain.GoalTodayRules.view(goalId, habits, all, onToday, today) { cal.epochDayOf(it) }
+        return os.meka.core.domain.GoalTodayRules.view(goalId, habits, all, onToday, today, _taskTags.value) { cal.epochDayOf(it) }
     }
     /**
      * Goals with habits, step 5: "From your goals today" on today's Day list ([os.meka.core.domain.GoalsTodayRules]):
@@ -7135,7 +7135,7 @@ class MekaCore(
     suspend fun topPriorities(): os.meka.core.domain.TopPrioritiesView = onCore {
         val cal = ZoneCalendar(timeZone)
         os.meka.core.domain.TopPriorityRules.view(
-            tasks.all(), _goals.value.goals.associate { it.id to it.title }, cal.epochDayOf(nowMs()),
+            tasks.all(), _goals.value.goals.associate { it.id to it.title }, cal.epochDayOf(nowMs()), _taskTags.value,
         ) { cal.epochDayOf(it) }
     }
 
