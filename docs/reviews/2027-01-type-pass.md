@@ -120,7 +120,15 @@ and `upNextTitle` (26) are retired page by page.
    `cardTitle`; a caller's name, Obi on calls' row (its line `itemMeta`), the call switches, the work day's days, the
    shade's chats, Discord's channels and alert rows `rowTitle`; the Mac's spam and Work rules info sheets `nowTitle`.
    Marked `type: ok` for slice 4: the time stepper's figure and Work mode's pill buttons. `ROLE_DIRS` and the page
-   title check cover `android/work` and `MekaOS/Work`; `WorkTypeTest`. Left: 5c, the open Fold page by page.
+   title check cover `android/work` and `MekaOS/Work`; `WorkTypeTest`.
+   **Slice 5c part 1 (landed 2027-01-01):** Calendar's own pages on both apps. The Agenda ("Calendar"), Add event and
+   Plan your week are `pageTitle` (were `greeting` 34 sp on the Fold; `greeting` 26 pt and `upNextTitle` 20 pt on the
+   Mac); an event's sheet title and the typed event title `nowTitle` as a task's sheet; the Agenda's day headings, the
+   week's title and the Mac's Calendar help title `cardTitle` (were `itemTitle`), Free `rowTitle`. Marked `type: ok`
+   for slice 4: a day's number, the start time, a match score (figures), the time steppers (glyphs), Join and Next /
+   Accept (filled buttons). The Week board's files (`BoardCards`, `FoldedBoard`, `DayListBoard`, `BoardTimelineView`,
+   `CalendarWeekView`) keep their fitted steps for slice 4. The four pages on each app join `ROLE_PAGES`;
+   `CalendarTypeTest`. Left: the rest of the open Fold (Review, News, Mail, Search, Lists, Notifications, Your data).
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

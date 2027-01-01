@@ -19,7 +19,7 @@ struct PlanWeekSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(plan?.title ?? PlanWeekRules.shared.OPEN).font(MekaType.upNextTitle).staggeredAppear(0)
+            Text(plan?.title ?? PlanWeekRules.shared.OPEN).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             if let p = plan {
                 Text(p.range).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).staggeredAppear(0)
                 dots.padding(.top, MekaSpace.xs).staggeredAppear(1)

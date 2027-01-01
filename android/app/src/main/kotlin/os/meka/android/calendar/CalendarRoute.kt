@@ -351,7 +351,7 @@ private fun Agenda(
     Column(Modifier.widthIn(max = AGENDA_COLUMN_MAX).fillMaxHeight().testTag(AGENDA_COLUMN_TAG)) {
         Column(Modifier.padding(start = MekaSpace.gutter, end = MekaSpace.gutter, top = MekaSpace.xl)) {
             Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
-                Text("Calendar", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                Text("Calendar", style = MekaType.pageTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 CalendarInfoButton(onInfo, Modifier.padding(start = CALENDAR_INFO_SPACE))
                 Spacer(Modifier.weight(1f))
                 if (add.canAdd) AddEventButton(onClick = { add.onAdd(lit) })
@@ -450,7 +450,7 @@ private fun WeekTitle(v: CalendarView, page: Int, modifier: Modifier) {
         modifier = modifier,
     ) { w ->
         Row(Modifier.fillMaxWidth().padding(bottom = MekaSpace.xs), verticalAlignment = Alignment.Bottom) {
-            Text(w.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+            Text(w.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
             if (w.title != w.range) {
                 Spacer(Modifier.width(MekaSpace.xs))
                 Text(w.range, style = MekaType.caption, color = Meka.colors.textTertiary)
@@ -480,7 +480,7 @@ private fun Pill(d: DayPill, lit: Boolean, modifier: Modifier, onTap: () -> Unit
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(d.letter, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text(d.number, style = MekaType.itemTitle, color = numberColor, textAlign = TextAlign.Center)
+        Text(d.number, style = MekaType.itemTitle, color = numberColor, textAlign = TextAlign.Center) // type: ok (a day's number: slice 4's figure style)
         Row(Modifier.height(6.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) { // rhythm: ok (the dot pips under a day number)
             // Week 9 A15 (g07 10): today's number is the now mark; its busy dots are grey, as every day's.
             repeat(d.dots) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (d.isToday && os.meka.core.domain.CalendarGold.TODAY_DOTS_ARE_GOLD) Meka.colors.accent else Meka.colors.textSecondary)) }
@@ -561,7 +561,7 @@ private fun SectionHeader(s: AgendaSection, modifier: Modifier) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
             Text(
-                s.title, style = if (free) MekaType.body else MekaType.itemTitle,
+                s.title, style = if (free) MekaType.rowTitle else MekaType.cardTitle,
                 color = if (free) Meka.colors.textTertiary else Meka.colors.textPrimary,
             )
             s.subtitle?.let {

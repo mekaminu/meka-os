@@ -63,7 +63,7 @@ struct AddEventSheet: View {
     @ViewBuilder
     private func content(_ f: AddEventForm, _ v: AddEventView) -> some View {
         Text(editing == nil ? "Add event" : "Edit event")
-            .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+            .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
             .foregroundStyle(palette.textPrimary)
             .accessibilityAddTraits(.isHeader)
             .staggeredAppear(0)
@@ -72,7 +72,7 @@ struct AddEventSheet: View {
             field("Title", text: Binding(get: { f.title }, set: { text in
                 set(editing == nil ? form?.typeTitle(text: text) : form?.withTitle(text: text))
             }))
-                .font(MekaType.itemTitle)
+                .font(MekaType.nowTitle)
                 .focused($titleFocused)
             Text(v.summary).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
@@ -130,7 +130,8 @@ struct AddEventSheet: View {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 HStack(spacing: MekaSpace.xs) {
                     step("‹", "15 minutes earlier") { MekaHaptics.tick(); set(f.stepTime(steps: -1)) }
-                    Text(start).font(MekaType.itemTitle).monospacedDigit().foregroundStyle(palette.textPrimary)
+                    Text(start).font(MekaType.itemTitle).monospacedDigit() // type: ok (the start time: slice 4's figure style)
+                        .foregroundStyle(palette.textPrimary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: start)
                     step("›", "15 minutes later") { MekaHaptics.tick(); set(f.stepTime(steps: 1)) }
@@ -314,7 +315,7 @@ struct AddEventSheet: View {
 
     private func step(_ symbol: String, _ description: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol).font(MekaType.itemTitle).foregroundStyle(palette.accent)
+            Text(symbol).font(MekaType.itemTitle).foregroundStyle(palette.accent) // type: ok (a stepper glyph)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.surfaceRaised))
         }

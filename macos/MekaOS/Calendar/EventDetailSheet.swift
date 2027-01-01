@@ -36,7 +36,7 @@ struct EventDetailSheet: View {
                 } else if let e = model.openEvent, let d = model.eventDetail(e) {
                     content(d, event: e)
                 } else {
-                    Text("Event").font(MekaType.upNextTitle)
+                    Text("Event").font(MekaType.nowTitle)
                 }
                 if !editing {
                     HStack {
@@ -57,7 +57,7 @@ struct EventDetailSheet: View {
     @ViewBuilder
     private func content(_ d: EventDetailView, event: CalendarEvent) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(d.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+            Text(d.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text([d.whenLine, d.duration].compactMap { $0 }.joined(separator: " · "))
                 .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
@@ -289,7 +289,7 @@ struct EventDetailSheet: View {
                         MekaHaptics.tick()
                         openURL(url)
                     } label: {
-                        Text(join.label).font(MekaType.itemTitle).frame(maxWidth: .infinity)
+                        Text(join.label).font(MekaType.itemTitle).frame(maxWidth: .infinity) // type: ok (the filled Join button: slice 4)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(palette.accent) // week 9 A15: Join is the sheet's one gold (EventDetailGold)
@@ -496,7 +496,7 @@ private struct MatchResultView: View {
         HStack(spacing: MekaSpace.xs) {
             Text(label).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             Button("−") { step(side, by: -1) }.buttonStyle(MekaPressStyle())
-            Text(value < 0 ? "–" : "\(value)").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(value < 0 ? "–" : "\(value)").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary) // type: ok (a score: slice 4's figure style)
                 .monospacedDigit()
                 .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(max(value, 0))))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: value)

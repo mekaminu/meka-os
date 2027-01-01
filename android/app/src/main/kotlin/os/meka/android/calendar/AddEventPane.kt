@@ -131,13 +131,13 @@ fun AddEventPane(
             modifier = Modifier.clickable(role = Role.Button) { onClose() }.minTouch(),
         )
         Text(
-            if (editing != null) "Edit event" else "Add event", style = MekaType.greeting, color = Meka.colors.textPrimary,
+            if (editing != null) "Edit event" else "Add event", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
             modifier = Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(0)).semantics { heading() },
         )
         Column(Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(1))) {
             FormField(
                 f.title, "Title", { set(if (editing != null) f.withTitle(it) else f.typeTitle(it)) }, singleLine = true,
-                style = MekaType.itemTitle, modifier = Modifier.focusRequester(focus),
+                style = MekaType.nowTitle, modifier = Modifier.focusRequester(focus),
             )
             FadeLine(v.summary) { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs)) }
             val reduced = Meka.reducedMotion
@@ -198,7 +198,7 @@ fun AddEventPane(
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
                 Step("‹", "15 minutes earlier") { haptics.tick(); set(f.stepTime(-1)) }
-                FadeLine(start) { Text(it, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.padding(horizontal = MekaSpace.xs)) }
+                FadeLine(start) { Text(it, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.padding(horizontal = MekaSpace.xs)) } // type: ok (the start time: slice 4's figure style)
                 Step("›", "15 minutes later") { haptics.tick(); set(f.stepTime(1)) }
                 v.endLabel?.let { end ->
                     FadeLine("until $end") { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(start = MekaSpace.xs)) }
@@ -384,7 +384,7 @@ private fun FormChip(label: String, lit: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Step(symbol: String, description: String, onClick: () -> Unit) {
     Text(
-        symbol, style = MekaType.itemTitle, color = Meka.colors.accent,
+        symbol, style = MekaType.itemTitle, color = Meka.colors.accent, // type: ok (a stepper glyph)
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }

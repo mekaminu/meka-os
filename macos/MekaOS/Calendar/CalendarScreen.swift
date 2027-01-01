@@ -69,7 +69,7 @@ struct CalendarScreen: View {
                 if !model.calendarShowsBoard {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Calendar")
-                        .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                        .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                         .foregroundStyle(palette.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     // Found and fixing, week 8, A9 (g4a 7): the tab's ⓘ.
@@ -188,7 +188,7 @@ struct CalendarScreen: View {
                     .keyboardShortcut("[", modifiers: .command)
                     .help("Previous week")
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                    Text(w.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(w.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                     if w.title != w.range {
                         Text(w.range).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
@@ -263,7 +263,7 @@ private struct DayPillView: View {
         Button(action: tap) {
             VStack(spacing: MekaSpace.xxs) {
                 Text(day.letter).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                Text(day.number).font(MekaType.itemTitle).monospacedDigit()
+                Text(day.number).font(MekaType.itemTitle).monospacedDigit() // type: ok (a day's number: slice 4's figure style)
                     .foregroundStyle(day.isToday ? palette.accent : (day.inRange ? palette.textPrimary : palette.textTertiary))
                 HStack(spacing: 2) { // rhythm: ok (the dot pips under a day number)
                     ForEach(0..<Int(day.dots), id: \.self) { _ in
@@ -359,7 +359,7 @@ private struct AgendaSectionView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
                 Text(section.title)
-                    .font(free ? MekaType.body : MekaType.itemTitle)
+                    .font(free ? MekaType.rowTitle : MekaType.cardTitle)
                     .foregroundStyle(free ? palette.textTertiary : palette.textPrimary)
                 if let sub = section.subtitle {
                     // The quality gate's Agenda shots (2026-10-22): a date that doesn't fit beside the Work label is
@@ -659,7 +659,7 @@ struct CalendarInfoButton: View {
         .help(CalendarTabHelp.shared.SPOKEN)
         .popover(isPresented: $open, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                Text(CalendarTabHelp.shared.TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(CalendarTabHelp.shared.TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 ForEach(Array(CalendarTabHelp.shared.LINES.enumerated()), id: \.offset) { _, l in
                     Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

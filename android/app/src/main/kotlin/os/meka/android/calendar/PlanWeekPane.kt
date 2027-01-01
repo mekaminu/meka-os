@@ -87,7 +87,7 @@ fun PlanWeekPane(
         )
         val p = plan
         Column(Modifier.padding(top = MekaSpace.xs).appear(rememberAppearance(0))) {
-            Text(p?.title ?: PlanWeekRules.OPEN, style = MekaType.greeting, color = Meka.colors.textPrimary)
+            Text(p?.title ?: PlanWeekRules.OPEN, style = MekaType.pageTitle, color = Meka.colors.textPrimary)
             p?.let { Text(it.range, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs)) }
         }
         StepDots(step, Modifier.padding(top = MekaSpace.m).appear(rememberAppearance(1)))
@@ -131,7 +131,7 @@ fun PlanWeekPane(
             val enabled = !last || p.canAccept
             Text(
                 if (last) PlanWeekRules.ACCEPT else PlanWeekRules.NEXT,
-                style = MekaType.itemTitle,
+                style = MekaType.itemTitle, // type: ok (the filled Next / Accept button: slice 4)
                 color = if (enabled) Meka.colors.onAccent else Meka.colors.textTertiary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
                     .background(if (enabled) Meka.colors.accent else Meka.colors.surfaceRaised)

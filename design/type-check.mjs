@@ -59,6 +59,9 @@ export const ROLE_PAGES = [
   'today/TriageCardView.kt', 'today/ConnectCard.kt', 'today/BriefPane.kt', 'today/ShutdownPane.kt',
   'Today/GoalsTodayCardView.swift', 'Today/TodayHabitsCard.swift', 'Today/FastingTodayCard.swift', 'Shell/RequestCardsView.swift',
   'Shell/TriageCardsView.swift', 'DesignSystem/MotionSetting.swift', 'Today/BriefSheet.swift', 'Today/ShutdownSheet.swift',
+  // Slice 5c: Calendar's own pages (the Agenda, an event, Add event, Plan your week); the board's files keep their fitted steps.
+  'calendar/CalendarRoute.kt', 'calendar/EventDetailPane.kt', 'calendar/AddEventPane.kt', 'calendar/PlanWeekPane.kt',
+  'Calendar/CalendarScreen.swift', 'Calendar/EventDetailSheet.swift', 'Calendar/AddEventSheet.swift', 'Calendar/PlanWeekSheet.swift',
 ];
 /** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too; slice 5b: Work mode's pages (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
 export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//, /\/android\/goals\//, /MekaOS\/Goals\//, /\/android\/work\//, /MekaOS\/Work\//];

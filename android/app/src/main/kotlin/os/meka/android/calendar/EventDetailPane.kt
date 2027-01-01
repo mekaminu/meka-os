@@ -147,7 +147,7 @@ private fun DetailContent(
         os.meka.android.ask.PageClose(onClose)
 
         Column(Modifier.padding(top = MekaSpace.xs, bottom = MekaSpace.l).appear(rememberAppearance(0))) {
-            Text(d.title, style = MekaType.greeting, color = Meka.colors.textPrimary)
+            Text(d.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
             Text(
                 listOfNotNull(d.whenLine, d.duration).joinToString(" · "), style = MekaType.itemMeta,
                 color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs),
@@ -391,7 +391,7 @@ private fun DetailContent(
 
         d.join?.let { j ->
             Text(
-                j.label, style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                j.label, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (the filled Join button: slice 4)
                 modifier = Modifier.fillMaxWidth().padding(bottom = MekaSpace.l).appear(rememberAppearance(1))
                     .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                     .clickable(role = Role.Button) {
@@ -612,7 +612,7 @@ private fun ScoreStepper(label: String, value: Int, reduced: Boolean, minus: () 
             targetState = value,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "score-$label",
-        ) { v -> Text(if (v < 0) "–" else "$v", style = MekaType.itemTitle, color = Meka.colors.textPrimary) }
+        ) { v -> Text(if (v < 0) "–" else "$v", style = MekaType.itemTitle, color = Meka.colors.textPrimary) } // type: ok (a score: slice 4's figure style)
         ActionChip("+") { plus() }
     }
 }
