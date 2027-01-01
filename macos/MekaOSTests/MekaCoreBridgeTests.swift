@@ -1952,12 +1952,12 @@ final class MekaCoreBridgeTests: XCTestCase {
         let rules = DayListRules.shared
         XCTAssertEqual(rules.LINK, "Day list ›")
         XCTAssertEqual(rules.PASTE, "Paste a list")
-        let e = rules.parse(text: "Call the school 15m #family 14:00")
+        let e = rules.parse(text: "Call the school 15m #family 14:00", tags: [])
         XCTAssertEqual(e?.title, "Call the school")
         XCTAssertEqual(e?.minutes?.intValue, 15)
         XCTAssertEqual(e?.startMinute?.intValue, 14 * 60)
         XCTAssertEqual(e?.area, BoardArea.family)
-        XCTAssertEqual(rules.pasted(text: "- Milk\n- Bread\n\n- Eggs").map(\.title), ["Milk", "Bread", "Eggs"])
+        XCTAssertEqual(rules.pasted(text: "- Milk\n- Bread\n\n- Eggs", tags: []).map(\.title), ["Milk", "Bread", "Eggs"])
         XCTAssertEqual(rules.fitFrom(isToday: false, nowMinute: 14 * 60), rules.DAY_START)
         XCTAssertEqual(rules.fitLabel(fromMinute: rules.DAY_START), "Fit times from 09:00")
         // Drag to reorder (slice 1c): the grip's spoken moves.
