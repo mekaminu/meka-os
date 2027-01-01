@@ -71,6 +71,11 @@ final class CoreModel {
     /// Protected time (V1, slice 1): the evenings and weekends Plan my day and Move to later keep tasks out of
     /// (Ask → More → Protected time). Synced with the Fold.
     private(set) var protectedTime: ProtectedView?
+    /// Coloured tags on tasks (Meka 2027-01-01 10:46), slice 6: his tags in his order, synced with the Fold
+    /// (Ask → Settings → Tags, the task detail's Tag row).
+    private(set) var taskTags: [TaskTag] = []
+    /// Ask → Settings → Tags.
+    var showTags = false
     /// "Leaving now" (V1): the draft to his wife when an office day's work ends; set here or on the Fold.
     private(set) var leaving: LeavingView?
     /// Ask → More → Protected time.
@@ -644,6 +649,9 @@ final class CoreModel {
         })
         observers.append(Task { [weak self] in
             for await r in core.requests { self?.requests = r }
+        })
+        observers.append(Task { [weak self] in
+            for await t in core.taskTags { self?.taskTags = t }
         })
         observers.append(Task { [weak self] in
             for await d in core.doneForYou { self?.doneForYou = d }
@@ -4488,6 +4496,57 @@ final class CoreModel {
         run { try await $0.setReminderAt(taskId: id, atMs: at) }
     }
     func resolve(_ choice: ConflictChoice, with option: String) { run { try await $0.resolve(choice: choice, chosenOption: option) } }
+    // MARK: Coloured tags on tasks (slice 6, the Mac)
+
+    /// The pill a task row shows (its tag's name and colour), or nil.
+    func tagPill(_ task: MekaTask) -> TagPill? { core?.tagPill(task: task) }
+
+    /// Settings → Tags → New tag: nil when added (or nothing typed), else why it didn't take.
+    func addTaskTag(_ name: String) async -> String? {
+        guard let core, TaskTagRules.shared.cleanName(name: name) != nil else { return nil }
+        MekaHaptics.light()
+        let full = taskTags.count >= Int(TaskTagRules.shared.MAX_TAGS)
+        let id = try? await core.addTaskTag(name: name, colour: nil)
+        if id != nil { return nil }
+        return full ? TaskTagRules.shared.LIST_FULL : TaskTagRules.shared.NAME_TAKEN
+    }
+
+    /// A rename: nil when it took (or the field was emptied, which keeps the name), else why not.
+    func renameTaskTag(_ id: String, _ name: String) async -> String? {
+        guard let core, TaskTagRules.shared.cleanName(name: name) != nil else { return nil }
+        let ok = (try? await core.renameTaskTag(id: id, name: name))?.boolValue ?? false
+        return ok ? nil : TaskTagRules.shared.NAME_TAKEN
+    }
+
+    func recolourTaskTag(_ id: String, _ colour: TagColour) {
+        MekaHaptics.tick()
+        run { _ = try await $0.recolourTaskTag(id: id, colour: colour) }
+    }
+
+    /// Move up (−1) or Move down (+1) from place [index].
+    func moveTaskTag(_ id: String, from index: Int, by: Int) {
+        MekaHaptics.tick()
+        run { _ = try await $0.moveTaskTag(id: id, to: Int32(index + by)) }
+    }
+
+    /// Delete: the tag leaves the list and its tasks; the undo bar brings it back with them.
+    func removeTaskTag(_ id: String) {
+        MekaHaptics.tick()
+        Task {
+            guard let core, let line = try? await core.removeTaskTag(id: id) else { return }
+            offerEventUndo(line, .restoreTaskTag(id))
+        }
+    }
+
+    /// The task detail's Tag row: puts [tagId] on the task (nil takes it off), with Undo.
+    func setTaskTag(_ taskId: String, _ tagId: String?) {
+        MekaHaptics.tick()
+        Task {
+            guard let core, let line = try? await core.setTaskTag(taskId: taskId, tagId: tagId) else { return }
+            offerEventUndo(line, .taskTag)
+        }
+    }
+
     // MARK: Repeating tasks and routines
 
     /// The Repeat menu for a task: "Doesn't repeat" and the presets for its day, the current one selected.
@@ -5474,6 +5533,8 @@ final class CoreModel {
         case .boardHintAway: run { _ = try await $0.undoHintDismiss() }
         case .block: run { _ = try await $0.undoBlock() }
         case .goalTag: run { _ = try await $0.undoTagOnBoard() }
+        case .taskTag: run { try await $0.undoTaskTag() }
+        case .restoreTaskTag(let id): run { try await $0.restoreTaskTag(id: id) }
         case .boardArea: run { _ = try await $0.undoBoardArea() }
         case .boardList: run { _ = try await $0.undoBoardList() }
         case .boardGoal: run { _ = try await $0.undoBoardGoal() }
@@ -9704,6 +9765,10 @@ struct EventUndoOffer: Identifiable, Equatable {
         case block
         /// For a goal on a Board card (slice 7): the goal it had comes back.
         case goalTag
+        /// The task detail's Tag row (coloured tags, slice 6): the tag it had comes back.
+        case taskTag
+        /// Delete in Settings → Tags: the tag comes back, with its tasks.
+        case restoreTaskTag(String)
         /// Area on a Board card (Option B slice 3): the area it had comes back.
         case boardArea
         /// A card dropped on Someday, Side hustle or House (Option B slice 3): its day or week and its area come back.

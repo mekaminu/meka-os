@@ -281,6 +281,7 @@ struct AskScreen: View {
         case .aboutYou: model.showAboutYou = true
         case .work: model.showWork = true
         case .protectedTime: model.showProtected = true
+        case .tags: model.showTags = true
         case .notifications: model.showNotifications = true
         case .speakUp: model.showSpeakUp = true
         case .autonomy: model.showAutonomy = true

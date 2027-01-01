@@ -696,8 +696,8 @@ internal object HelpIndex {
             tips = listOf("One tag per task for now.", "Deleting a tag takes it off its tasks; Undo brings it back with them.", "Tasks you filed under a part of life before tags keep it as their tag.", "On the Day list, tap a tag in the row over your tasks to see only its tasks; All shows them all again.", "On the Calendar's week a tagged task wears a dot in its tag's colour; Goals' tasks and Top priorities show the pill."),
             fold = HelpPlace.TAGS,
             foldWhere = "Ask → Settings → Tags",
-            mac = null,
-            macWhere = null,
+            mac = HelpPlace.TAGS,
+            macWhere = "Ask → Settings → Tags",
             macHow = null,
         ),
         HelpEntry(

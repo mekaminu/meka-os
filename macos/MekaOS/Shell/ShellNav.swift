@@ -63,7 +63,7 @@ enum MoreGroup: Int, CaseIterable, Identifiable {
 /// which shows its choices in the row itself (`ShellNav.unfoldsInPlace`), or MEKA's AI, which only says how it is
 /// (`ShellNav.opens`). Life tiles carry their `tile` (the core's live line) and an SF Symbol.
 enum MoreItem: Int, CaseIterable, Identifiable {
-    case lists, goals, people, dinners, bins, dateNight, school, kids, appointments, leave, gifts, countdowns, trips, errands, car, money, emergency, facts, workingOn, routines, team, brief, weekAhead, news, shutdown, trainQueue, reading, voiceNotes, lifeAdmin, review, aboutYou, work, protectedTime, notifications, speakUp, appearance, voice, talk, calendars, mail, family, watch, recovery, autonomy, ai, activity, setup, health, vault, yourData, settings
+    case lists, goals, people, dinners, bins, dateNight, school, kids, appointments, leave, gifts, countdowns, trips, errands, car, money, emergency, facts, workingOn, routines, team, brief, weekAhead, news, shutdown, trainQueue, reading, voiceNotes, lifeAdmin, review, aboutYou, work, protectedTime, tags, notifications, speakUp, appearance, voice, talk, calendars, mail, family, watch, recovery, autonomy, ai, activity, setup, health, vault, yourData, settings
     var id: Int { rawValue }
 
     var label: String {
@@ -101,6 +101,7 @@ enum MoreItem: Int, CaseIterable, Identifiable {
         case .aboutYou: AboutYouRules.shared.TITLE
         case .work: "Work mode"
         case .protectedTime: "Protected time"
+        case .tags: TaskTagRules.shared.SETTINGS_TITLE
         case .notifications: "Notifications"
         case .speakUp: SpeakUpRules.shared.TITLE
         case .appearance: "Appearance"
@@ -158,6 +159,8 @@ enum MoreItem: Int, CaseIterable, Identifiable {
         case .aboutYou: AboutYouRules.shared.ROW_LINE
         case .work: "Work hours and the Work switch"
         case .protectedTime: "Evenings and weekends, kept free of tasks"
+        // Coloured tags (Meka 2027-01-01 10:46), slice 6: his tags, a name and a colour each.
+        case .tags: TaskTagRules.shared.ROW_LINE
         case .notifications: "Quiet hours, digests and what reaches you"
         case .speakUp: SpeakUpRules.shared.ROW_LINE
         case .appearance: "Dark, Light or Auto"
@@ -183,7 +186,7 @@ enum MoreItem: Int, CaseIterable, Identifiable {
         switch self {
         case .lists, .goals, .people, .dinners, .bins, .dateNight, .school, .kids, .appointments, .leave, .gifts, .countdowns, .trips, .errands, .car, .money, .emergency, .facts: .life
         case .workingOn, .routines, .team, .brief, .weekAhead, .news, .shutdown, .trainQueue, .reading, .voiceNotes, .lifeAdmin, .review: .daily
-        case .aboutYou, .work, .protectedTime, .notifications, .speakUp, .appearance, .voice, .talk, .calendars, .mail, .family, .watch, .recovery, .autonomy, .ai, .activity, .setup, .health, .vault, .yourData, .settings: .settings
+        case .aboutYou, .work, .protectedTime, .tags, .notifications, .speakUp, .appearance, .voice, .talk, .calendars, .mail, .family, .watch, .recovery, .autonomy, .ai, .activity, .setup, .health, .vault, .yourData, .settings: .settings
         }
     }
 

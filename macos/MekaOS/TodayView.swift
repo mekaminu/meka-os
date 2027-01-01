@@ -1569,13 +1569,15 @@ private struct DetailContent: View {
                         NotesEditor(task: task, palette: palette).staggeredAppear(3)
                         StepsList(task: task, palette: palette).staggeredAppear(4)
                         GoalMenu(task: task, palette: palette).staggeredAppear(5)
+                        // Coloured tags, slice 6: the Tag row, as the Fold's.
+                        TagMenu(task: task, palette: palette).staggeredAppear(6)
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
                 // Walk-through 2026-12-20 A10 (g01 11): the rows take only their own height, so the pills follow them
                 // instead of sitting under a dead band at the pane's foot; rows taller than the pane scroll.
                 .frame(maxHeight: TaskSheetLayout.shared.ROWS_FILL_PANE || rowsHeight < 0 ? .infinity : rowsHeight)
-                DetailActionPills(task: task, palette: palette, doneIsGold: doneIsGold).staggeredAppear(6)
+                DetailActionPills(task: task, palette: palette, doneIsGold: doneIsGold).staggeredAppear(7)
             } else {
                 Spacer()
                 Text("Select something to see it here.")

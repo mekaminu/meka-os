@@ -62,6 +62,9 @@ object TaskTagRules {
     const val MAX_NAME = 24
     const val MAX_TAGS = 20
 
+    /** The eight colours in the swatches' order (the Mac draws them from this list). */
+    val COLOURS: List<TagColour> = TagColour.entries.toList()
+
     const val SETTINGS_TITLE = "Tags"
     const val ROW_TITLE = "Tag"
     const val NO_TAG = "No tag"

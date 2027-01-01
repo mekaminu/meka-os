@@ -607,5 +607,9 @@ private struct ShellSheetsD: ViewModifier {
             .sheet(isPresented: Binding(get: { model.showJunkReview }, set: { model.showJunkReview = $0 })) {
                 JunkReviewSheet(palette: palette)
             }
+            // Tags (coloured tags on tasks, slice 6): add, rename, recolour, move and delete his tags.
+            .sheet(isPresented: Binding(get: { model.showTags }, set: { model.showTags = $0 })) {
+                TagsSheet(palette: palette)
+            }
     }
 }
