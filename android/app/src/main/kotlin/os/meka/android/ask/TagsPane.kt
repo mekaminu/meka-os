@@ -208,11 +208,14 @@ private fun TagEditor(
             cursorBrush = SolidColor(Meka.colors.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onRename(name) }),
-            modifier = Modifier.fillMaxWidth().minTouchInPlace().clip(fieldShape).background(Meka.colors.surfaceRaised)
-                .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
+            // The whole 48 dp field is the tap; its words sit 16 dp in (the padding is the decoration's, not the field's).
+            modifier = Modifier.fillMaxWidth().heightIn(min = MekaSpace.touch).clip(fieldShape).background(Meka.colors.surfaceRaised)
                 .semantics { contentDescription = "Name of the ${tag.name} tag" }
                 // A rename saves itself on leaving the field, as well as on Done.
                 .onFocusChanged { f -> if (f.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; if (name != tag.name) onRename(name) } },
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs), contentAlignment = Alignment.CenterStart) { inner() }
+            },
         )
         said?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
         Text(TaskTagRules.COLOUR.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
