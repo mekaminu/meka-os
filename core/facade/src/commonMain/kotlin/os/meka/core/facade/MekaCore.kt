@@ -177,6 +177,11 @@ class MekaCore(
     private var newsDown: List<os.meka.core.domain.NewsFeedDown> = emptyList()
     private var newsDownAskedMs: Long? = null
     private val tasks = Tasks(replica, ids::next, nowMs, ZoneCalendar(timeZone))
+    /** Coloured tags on tasks (2027-01-01): his tags, a name and a colour each. */
+    private val taskTagStore = os.meka.core.domain.TaskTags(replica, ids::next)
+    private val _taskTags = MutableStateFlow<List<os.meka.core.domain.TaskTag>>(emptyList())
+    /** Task id → the tag it shows, as of the last refresh (read by the filter row off the core's thread). */
+    private var taskTagIndex: Map<String, String> = emptyMap()
     private val events = CalendarEvents(replica)
     /**
      * The Week board (j): the phone's own calendars as the Fold last read them ([setPhoneCalendars]); in memory on this
@@ -2646,7 +2651,10 @@ class MekaCore(
                 else os.meka.core.domain.CaptureOutcome.AlarmSet(id, q.kind, os.meka.core.domain.QuickAlarmRules.setLine(q, nowMs(), cal))
             }
         }
-        val id = capture(text, null) ?: return os.meka.core.domain.CaptureOutcome.Empty
+        // Coloured tags: "#office" or "tag office" typed with the task puts that tag on it and leaves the title.
+        val tagged = onCore { os.meka.core.domain.TaskTagRules.extract(text, taskTagStore.all(tasks.all())) }
+        val id = capture(tagged.text, null) ?: return os.meka.core.domain.CaptureOutcome.Empty
+        tagged.tagId?.let { tag -> onCore { tasks.setTag(id, tag) } }
         return os.meka.core.domain.CaptureOutcome.TaskAdded(id)
     }
     /** Cancels a quick alarm or timer on every device (Today's ✕, or Undo after setting it). */
@@ -3896,6 +3904,59 @@ class MekaCore(
         }
     }
 
+    // ---- Coloured tags on tasks (Meka 2027-01-01 10:46), slice 1 ----
+
+    /** His tags in his order (Settings → Tags, the task sheet's Tag row, the filter row), refreshed with every change. */
+    val taskTags: StateFlow<List<os.meka.core.domain.TaskTag>> = _taskTags.asStateFlow()
+
+    /** The pill a task row shows ("● Office"), or null for none. */
+    fun tagPill(task: os.meka.core.domain.Task): os.meka.core.domain.TagPill? =
+        os.meka.core.domain.TaskTagRules.pill(task, _taskTags.value)
+
+    /** The filter row over a list ("All · Office · Home · …"), [selected] lit. */
+    fun tagChips(selected: String?): List<os.meka.core.domain.TagFilterChip> =
+        os.meka.core.domain.TaskTagRules.chips(_taskTags.value, selected)
+
+    /** Which of [taskIds] show [tagId] (all of them for null): the filter row's rows. */
+    fun taskIdsTagged(taskIds: List<String>, tagId: String?): List<String> {
+        if (tagId == null) return taskIds
+        val index = taskTagIndex
+        return taskIds.filter { index[it] == tagId }
+    }
+
+    /** Settings → Tags → New tag: its id, or null when the name is empty, already a tag or the list is full. */
+    suspend fun addTaskTag(name: String, colour: os.meka.core.domain.TagColour?): String? = onCore { taskTagStore.add(name, colour, tasks.all()) }
+    suspend fun renameTaskTag(id: String, name: String): Boolean = onCore { taskTagStore.rename(id, name, tasks.all()) }
+    suspend fun recolourTaskTag(id: String, colour: os.meka.core.domain.TagColour): Boolean = onCore { taskTagStore.recolour(id, colour, tasks.all()) }
+    /** Drag to reorder in Settings → Tags: [id] to place [to]. */
+    suspend fun moveTaskTag(id: String, to: Int): Boolean = onCore { taskTagStore.move(id, to, tasks.all()) }
+    /** Deletes a tag (its tasks show none); the undo bar's line ("Removed the Office tag"), or null. Undo is [restoreTaskTag]. */
+    suspend fun removeTaskTag(id: String): String? = onCore { taskTagStore.remove(id, tasks.all())?.let { os.meka.core.domain.TaskTagRules.removedLine(it) } }
+    suspend fun restoreTaskTag(id: String) = onCore { taskTagStore.restore(id) }
+
+    /**
+     * The task sheet's Tag row: puts [tagId] on the task, or takes its tag off (null). Returns the undo bar's line;
+     * Undo is [undoTaskTag] with the value [taskTagBefore] gave.
+     */
+    suspend fun setTaskTag(taskId: String, tagId: String?): String? = onCore {
+        val t = tasks.get(taskId) ?: return@onCore null
+        val tags = taskTagStore.all(tasks.all())
+        val tag = tagId?.let { id -> tags.firstOrNull { it.id == id } ?: return@onCore null }
+        taskTagUndo = taskId to tasks.setTag(taskId, tag?.id ?: os.meka.core.domain.TaskTagRules.NONE)
+        os.meka.core.domain.TaskTagRules.line(t.title, tag)
+    }
+
+    /** Takes back the last [setTaskTag] on this device. */
+    suspend fun undoTaskTag() = onCore {
+        val (id, before) = taskTagUndo ?: return@onCore
+        taskTagUndo = null
+        if (tasks.get(id) != null) tasks.setTag(id, before)
+    }
+    private var taskTagUndo: Pair<String, String?>? = null
+
+    /** Every task as the replica holds it now (tests only). */
+    internal suspend fun allTasksForTest(): List<os.meka.core.domain.Task> = onCore { tasks.all() }
+
     // ---- The Day list (approved 2026-11-08), slice 1 ----
 
     /**
@@ -3914,7 +3975,8 @@ class MekaCore(
      * Returns the tasks made and the line under the bar, or null when nothing could be added.
      */
     suspend fun addToDayList(text: String, day: Long): os.meka.core.domain.DayListAdded? {
-        val entries = os.meka.core.domain.DayListRules.pasted(text)
+        val tagList = onCore { taskTagStore.all(tasks.all()) }
+        val entries = os.meka.core.domain.DayListRules.pasted(text, tagList)
         if (entries.isEmpty()) return null
         return onCore {
             val cal = ZoneCalendar(timeZone)
@@ -3928,6 +3990,7 @@ class MekaCore(
                 if (target > today || e.startMinute != null) tasks.setWhen(id, target, e.startMinute)
                 e.minutes?.let { tasks.setEstimate(id, it) }
                 e.area?.let { tasks.setArea(id, os.meka.core.domain.BoardAreaRules.raw(it)) }
+                e.tagId?.let { tasks.setTag(id, it) }
                 id
             }
             val moved = runCatching { os.meka.core.domain.DayListRules.moved(before, listNow(), ids) }.getOrDefault(emptyList())
@@ -15362,6 +15425,8 @@ class MekaCore(
             discordChanged()
         }
         val all = tasks.all()
+        _taskTags.value = taskTagStore.all(all)
+        taskTagIndex = all.mapNotNull { t -> os.meka.core.domain.TaskTagRules.tagIdOf(t, _taskTags.value)?.let { t.id to it } }.toMap()
         val marks = eventActions.marks(all)
         _eventMarks.value = marks
         val allEvents = currentEvents()

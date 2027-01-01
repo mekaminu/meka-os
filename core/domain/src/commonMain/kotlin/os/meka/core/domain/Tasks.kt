@@ -56,6 +56,8 @@ data class Task(
     val boardHintNo: String? = null,
     /** Its place in Top priorities ([TopPriorityRules]); null when it isn't in the list. */
     val topRank: Long? = null,
+    /** The tag he put on it ([TaskFields.TAG]: a tag id or [TaskTagRules.NONE]); read through [TaskTagRules.tagOf]. */
+    val tag: String? = null,
 ) {
     val isDone: Boolean get() = lifecycle == Lifecycle.DONE
 
@@ -113,6 +115,7 @@ data class Task(
                 area = s[TaskFields.AREA].textOrNull,
                 boardHintNo = s[TaskFields.BOARD_HINT_NO].textOrNull,
                 topRank = s[TaskFields.TOP_RANK].longOrNull,
+                tag = s[TaskFields.TAG].textOrNull,
             )
         }
     }
@@ -261,6 +264,16 @@ class Tasks(
         val before = (get(id) ?: throw ValidationException("Task not found")).area
         if (raw != null && raw != BoardAreaRules.NONE && BoardAreaRules.stored(raw) == null) throw ValidationException("Unknown area")
         if (before != raw) replica.commitLocal(EntityTypes.TASK, id, mapOf(TaskFields.AREA to (raw?.fv() ?: FieldValue.Null)))
+        return before
+    }
+
+    /**
+     * Coloured tags: the task's tag as stored ([TaskFields.TAG]): a tag id, [TaskTagRules.NONE], or null to forget it
+     * (an area he set shows its tag again). Returns what it stored before, for Undo.
+     */
+    fun setTag(id: String, raw: String?): String? {
+        val before = (get(id) ?: throw ValidationException("Task not found")).tag
+        if (before != raw) replica.commitLocal(EntityTypes.TASK, id, mapOf(TaskFields.TAG to (raw?.fv() ?: FieldValue.Null)))
         return before
     }
 

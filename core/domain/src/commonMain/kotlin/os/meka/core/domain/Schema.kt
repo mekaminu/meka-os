@@ -179,6 +179,8 @@ object EntityTypes {
     const val SPEND_PLAN = "spend_plan"
     /** Spending plans, slice 1 (2026-11-12): one person or thing on a plan, with its amount and month. */
     const val SPEND_PLAN_ITEM = "spend_plan_item"
+    /** Coloured tags on tasks (2027-01-01): one of his tags, a name and a colour ([TaskTags]); the defaults are never written until changed. */
+    const val TASK_TAG = "task_tag"
 
     val ALL = listOf(
         HOUSEHOLD, PERSON, TASK, CHECKLIST_ITEM, COMMITMENT, OBLIGATION, DECISION,
@@ -192,6 +194,7 @@ object EntityTypes {
         FOLLOW_UP_WAIT, DISCORD_POST, MONEY_ACCOUNT, MONEY_TXN, MONEY_RULE, MONEY_TIPS, MONEY_ALERT, MONEY_WORTH,
         TRADING_WALLET, MONEY_SHARED, READING_ITEM, VAULT_KEY, VAULT_MEMBER, VAULT_WRAP, DEVICE_JOIN, TRIP_ITEM, TRIP_TEMPLATE,
         STUDY_COURSE, STUDY_LESSON, MONEY_CATEGORY, OBI_JOB, ROUTINE, BOOKING_CALL, COUNTDOWN, COUNTDOWN_SETTING, SPEND_PLAN, SPEND_PLAN_ITEM,
+        TASK_TAG,
     )
 }
 
@@ -280,6 +283,11 @@ object TaskFields {
      * ([BoardHintRules.withDismissed]); absent until he puts one away.
      */
     const val BOARD_HINT_NO = "boardHintNo"
+    /**
+     * Coloured tags (2027-01-01, additive, Lww): the id of the tag he put on the task ([TaskTags]), or
+     * [TaskTagRules.NONE] once he takes it off; absent until he tags it (an area he set shows its tag meanwhile).
+     */
+    const val TAG = "tag"
 }
 
 object ChecklistFields {
@@ -666,6 +674,8 @@ object MekaSchema : SchemaRegistry {
         // Spending plans: a plan or thing removed on any device is gone for good; ticks and amounts, the latest edit wins.
         (entityType == EntityTypes.SPEND_PLAN || entityType == EntityTypes.SPEND_PLAN_ITEM) && field == ActionableFields.DELETED -> MergePolicy.TrueWins
         entityType == EntityTypes.SPEND_PLAN || entityType == EntityTypes.SPEND_PLAN_ITEM -> MergePolicy.Lww
+        // Tags: a rename, recolour, move, removal or its Undo on any device, the latest wins.
+        entityType == EntityTypes.TASK_TAG -> MergePolicy.Lww
         entityType == EntityTypes.CHECKLIST_ITEM && field == ChecklistFields.CHECKED -> MergePolicy.TrueWins
         field in userVisible -> MergePolicy.UserVisible
         else -> MergePolicy.Lww

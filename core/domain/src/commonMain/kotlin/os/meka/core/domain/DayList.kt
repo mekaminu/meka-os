@@ -5,7 +5,14 @@ package os.meka.core.domain
  * Navilife understood, how long it takes ("30m", "1h", "1h30", "45 min"), a start time ("9:00", "14:30") and an area
  * ("#work", "#family", "#house", "#money", "#side"). Anything not understood stays in the title.
  */
-data class DayListEntry(val title: String, val minutes: Int?, val startMinute: Int?, val area: BoardArea?)
+data class DayListEntry(
+    val title: String,
+    val minutes: Int?,
+    val startMinute: Int?,
+    val area: BoardArea?,
+    /** Coloured tags: the tag "#office" or "tag office" named, when one of his tags matched (then [area] is null). */
+    val tagId: String? = null,
+)
 
 /** One row of the Day list: tick · time · title · area dot and name · length chip. */
 data class DayListRow(
@@ -214,8 +221,9 @@ object DayListRules {
     }
 
     /** Reads one typed line; null when nothing is left to be a title. */
-    fun parse(text: String): DayListEntry? {
-        var s = " " + text.replace(SPACE, " ").trim() + " "
+    fun parse(text: String, tags: List<TaskTag> = emptyList()): DayListEntry? {
+        val tagged = TaskTagRules.extract(text.replace(SPACE, " ").trim(), tags)
+        var s = " " + tagged.text + " "
         var minutes: Int? = null
         LENGTH.find(s)?.let { m ->
             val mins = if (m.groupValues[3].isNotEmpty()) m.groupValues[3].toInt()
@@ -233,19 +241,19 @@ object DayListRules {
         var area: BoardArea? = null
         for (m in TAG.findAll(s).toList().reversed()) {
             val a = areaOf(m.groupValues[1]) ?: continue
-            if (area == null) area = a
+            if (area == null && tagged.tagId == null) area = a
             s = s.removeRange(m.range)
         }
         val title = s.replace(SPACE, " ").trim().trim(',', ';', '·', '-').trim()
         if (title.isEmpty()) return null
-        return DayListEntry(title.take(QuickCapture.MAX_TITLE), minutes, start, area)
+        return DayListEntry(title.take(QuickCapture.MAX_TITLE), minutes, start, area, tagged.tagId)
     }
 
     /** Paste a list: one entry per non-empty line (at most [MAX_PASTE]), bullets and numbering stripped. */
-    fun pasted(text: String): List<DayListEntry> =
+    fun pasted(text: String, tags: List<TaskTag> = emptyList()): List<DayListEntry> =
         text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
             .map { it.replace(BULLET, "") }
-            .mapNotNull { parse(it) }
+            .mapNotNull { parse(it, tags) }
             .take(MAX_PASTE)
 
     /** True when the field holds more than one line (the add bar then offers "Add N tasks"). */
