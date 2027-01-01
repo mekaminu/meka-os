@@ -46,6 +46,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -273,6 +275,14 @@ fun DayListPane(
             // Week 7 A6 (g4a 3): on the open Fold the last row ("Book the MOT") sat sliced under the add bar with no cue;
             // while rows run on below the list's foot, they fade into the page there, so a cut row reads as "more below".
             val listState = rememberLazyListState()
+            // Coloured tags, slice 3: with the filter row a full day can just overflow once the Undo bar's room is added
+            // under the rows. A list that ended on its last row when the bar came keeps following its foot while the room
+            // opens, so that row stays clear above the bar (week 10 A4) rather than sliding under it.
+            LaunchedEffect(undoPx > 0) {
+                if (undoPx > 0 && !listState.canScrollForward && dragId == null) {
+                    snapshotFlow { undoRoom }.collect { listState.scrollBy(100_000f) }
+                }
+            }
             // Found and fixing week 8, A7 (g4a 5): the fade still read as a sliced row. At rest the list ends on a whole
             // row: anything below the last row that fits is left undrawn, and "↓ 1 more" in the freed room says what a
             // scroll shows. While it scrolls or a row is held, everything draws as before (with the fade).
