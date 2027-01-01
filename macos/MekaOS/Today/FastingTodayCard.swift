@@ -40,7 +40,7 @@ struct FastingTodayCardView: View {
                     .frame(width: 76, height: 76)
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         Text(card.label.uppercased()).font(MekaType.sectionLabel).foregroundStyle(palette.textSecondary).lineLimit(1)
-                        Text(card.stage).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
+                        Text(card.stage).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
                         Text(card.line).font(MekaType.caption).monospacedDigit()
                             .foregroundStyle(TodayGold.shared.FASTING_LINE_IS_GOLD ? palette.accent : palette.textSecondary)
                     }

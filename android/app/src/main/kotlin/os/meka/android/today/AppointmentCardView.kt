@@ -60,7 +60,7 @@ internal fun AppointmentCardView(
     ) {
         Text(card.line, style = MekaType.itemMeta, color = Meka.colors.accent,
             modifier = Modifier.semantics { contentDescription = card.spoken })
-        Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(card.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
         Text(card.question, style = MekaType.body, color = Meka.colors.textSecondary)
         Text(card.detail, style = MekaType.caption, color = Meka.colors.textTertiary)
         Row(Modifier.padding(top = MekaSpace.m), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {

@@ -26,7 +26,7 @@ struct TodayHabitsCardView: View {
     private func face(_ card: TodayHabitsCard) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
-                Text(TodayHabitsRules.shared.TITLE).font(MekaType.upNextCardTitle).foregroundStyle(palette.textPrimary)
+                Text(TodayHabitsRules.shared.TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text(card.count).font(MekaType.captionStrong).foregroundStyle(palette.textSecondary)
                     .padding(.horizontal, MekaSpace.xs).padding(.vertical, MekaSpace.xxs)

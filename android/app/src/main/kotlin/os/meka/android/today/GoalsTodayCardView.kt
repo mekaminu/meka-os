@@ -59,7 +59,7 @@ internal fun GoalsTodayCardView(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                Text(card.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 AnimatedContent(
                     card.line,
                     transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },

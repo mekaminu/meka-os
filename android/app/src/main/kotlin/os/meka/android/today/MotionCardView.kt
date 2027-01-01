@@ -36,7 +36,7 @@ internal fun MotionSystemCard(card: MotionCard, motion: MotionControl, modifier:
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(todayCardFill(os.meka.core.domain.TodayCard.MOTION)).lightCardEdge(RoundedCornerShape(MekaRadius.l)).padding(MekaSpace.l)
             .semantics { contentDescription = "${card.title}. ${card.line}" },
     ) {
-        Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(card.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
         Text(card.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
         Row(Modifier.padding(top = MekaSpace.m), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Chip(card.turnOn, lit = true) { haptics.light(); motion.set(MotionRules.CARD_TURN_ON) }

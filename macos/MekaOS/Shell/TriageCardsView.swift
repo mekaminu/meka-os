@@ -240,7 +240,7 @@ private struct TriageChatRow: View {
                 }
                 // Done at the card's far right, beside the name, as on every Needs you card (Meka, 2026-10-20 17:33).
                 HStack(alignment: .center, spacing: MekaSpace.xs) {
-                    Text(chat.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).lineLimit(1)
+                    Text(chat.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     DonePill(palette: palette, label: rules.DONE, spoken: "Done with \(chat.title)") { model.doneTriageChat(chat) }
                 }
@@ -322,7 +322,7 @@ private struct TriageCardRow: View {
             }
             // One strong line (who · what they need), the rest muted (Mac presentation pass, item 6).
             let look = NeedsYouCardRules.shared
-            Text(look.headline(card: card)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
+            Text(look.headline(card: card)).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary).lineLimit(2)
             Text(look.meta(card: card)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).lineLimit(1)
             if let draft = card.draft {
                 Text(draft).font(MekaType.body).foregroundStyle(palette.textSecondary)

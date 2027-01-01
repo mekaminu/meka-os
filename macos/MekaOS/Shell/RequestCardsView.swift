@@ -50,7 +50,7 @@ struct RequestCardRow: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(card.from).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             Text(card.quote).font(MekaType.body).foregroundStyle(palette.textSecondary).lineLimit(3)
-            Text(card.action).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).padding(.top, MekaSpace.xxs)
+            Text(card.action).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary).padding(.top, MekaSpace.xxs)
             if let detail = card.detail {
                 Text(detail).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             }

@@ -480,7 +480,7 @@ internal fun BriefDayRow(r: BriefDayLine, modifier: Modifier = Modifier, onCompl
 @Composable
 private fun WaitingLine(w: WaitingItem, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs)) {
-        Text(LoneWordGlue.kept(w.title), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(LoneWordGlue.kept(w.title), style = MekaType.rowTitle, color = Meka.colors.textPrimary)
         Text(LoneWordGlue.kept(w.meta), style = MekaType.caption, color = if (w.state == DueState.DUE) Meka.colors.accent else Meka.colors.textTertiary)
     }
 }
@@ -494,7 +494,7 @@ private fun HeadlineLine(h: BriefHeadline, modifier: Modifier, open: (String) ->
             .then(if (url != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open in browser") { open(url) } else Modifier)
             .padding(vertical = MekaSpace.xs),
     ) {
-        Text(LoneWordGlue.kept(h.title), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(LoneWordGlue.kept(h.title), style = MekaType.rowTitle, color = Meka.colors.textPrimary)
         Text(LoneWordGlue.kept(h.meta), style = MekaType.caption, color = Meka.colors.textTertiary)
     }
 }
@@ -507,7 +507,7 @@ private fun NewsNote(text: String) {
 @Composable
 private fun AttentionLine(a: BriefLine, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs)) {
-        Text(LoneWordGlue.kept(a.title), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(LoneWordGlue.kept(a.title), style = MekaType.rowTitle, color = Meka.colors.textPrimary)
         a.detail?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.accent) }
     }
 }
@@ -527,7 +527,7 @@ private fun GotItCheck(visible: Boolean) {
             Modifier.testTag(BRIEF_READ_LINE_TAG).semantics(mergeDescendants = true) { contentDescription = BRIEF_READ_LINE },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("✓", style = MekaType.itemTitle, color = Meka.colors.accent)
+            Text("✓", style = MekaType.itemTitle, color = Meka.colors.accent) // type: ok (a glyph)
             Spacer(Modifier.width(MekaSpace.xs))
             Text(BRIEF_READ_LINE, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
@@ -538,7 +538,7 @@ private fun GotItCheck(visible: Boolean) {
 private fun BriefButton(label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Text(
         // Walk-through 2026-12-06 A15: Got it is filled gold (the lead); the read brief's Done is quiet, its word in ink.
-        label, style = MekaType.itemTitle,
+        label, style = MekaType.itemTitle, // type: ok (a button's label; buttons are slice 4)
         color = when { filled -> Meka.colors.onAccent; BriefGold.DONE_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary },
         modifier = modifier.fillMaxWidth().semantics { litGold = if (filled) BriefGold.GOT_IT_IS_GOLD else BriefGold.DONE_IS_GOLD }
             .clip(RoundedCornerShape(MekaRadius.pill))
@@ -572,7 +572,7 @@ internal fun BriefCard(v: MorningBriefView, onOpen: () -> Unit, modifier: Modifi
         modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.l)).background(Meka.colors.surfaceRaised)
             .clickable(role = Role.Button) { onOpen() }.padding(MekaSpace.l),
     ) {
-        Text("Morning brief", style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = titleModifier)
+        Text("Morning brief", style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = titleModifier)
         // "16° · drizzle from 15:00 · 2 tasks · Barça v Getafe tomorrow 17:30" (Fold review 2026-10-09 07:26, item 4);
         // it cross-fades as the weather or the day changes.
         Crossfade(v.cardLine, Modifier.padding(top = MekaSpace.xxs), animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "brief-card-line") { line ->

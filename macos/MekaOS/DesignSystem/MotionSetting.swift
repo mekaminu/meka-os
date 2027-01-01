@@ -92,7 +92,7 @@ struct MotionSystemCardView: View {
     var body: some View {
         if let card = MotionRules.shared.systemCard(stored: MotionSetting.stored(stored), systemOff: systemReduce, mac: true) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(card.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(card.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Text(card.line).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 HStack(spacing: MekaSpace.xs) {
                     Button(card.turnOn) {

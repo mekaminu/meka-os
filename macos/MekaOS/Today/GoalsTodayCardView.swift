@@ -36,7 +36,7 @@ struct GoalsTodayCardView: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             HStack(alignment: .center, spacing: MekaSpace.xs) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(c.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Text(c.line).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                         .contentTransition(.opacity)

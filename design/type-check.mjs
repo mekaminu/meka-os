@@ -53,6 +53,12 @@ export const ROLE_PAGES = [
   'today/TaskDetailRows.kt', 'today/RepeatSection.kt', 'today/TaskTitleField.kt', 'today/ChecklistSection.kt',
   'today/PlanPane.kt', 'today/NeedsYouMeanwhileItems.kt', 'today/DayListPane.kt',
   'MekaOS/TaskDetailRows.swift', 'MekaOS/RepeatViews.swift', 'Shell/NeedsYouMeanwhileView.swift', 'Today/DayListSheet.swift',
+  // Slice 2: Today's cards (card titles cardTitle, the rows inside them rowTitle).
+  'today/TodayRoute.kt', 'today/AppointmentCardView.kt', 'today/DateNightCardView.kt', 'today/MotionCardView.kt',
+  'today/SchoolCoverCardView.kt', 'today/GoalsTodayCardView.kt', 'today/TodayHabitsCardView.kt', 'today/RequestCardView.kt',
+  'today/TriageCardView.kt', 'today/ConnectCard.kt', 'today/BriefPane.kt', 'today/ShutdownPane.kt',
+  'Today/GoalsTodayCardView.swift', 'Today/TodayHabitsCard.swift', 'Today/FastingTodayCard.swift', 'Shell/RequestCardsView.swift',
+  'Shell/TriageCardsView.swift', 'DesignSystem/MotionSetting.swift', 'Today/BriefSheet.swift', 'Today/ShutdownSheet.swift',
 ];
 const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 

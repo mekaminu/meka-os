@@ -453,7 +453,7 @@ private fun ShutDownCheck(visible: Boolean, line: String) {
                 Modifier.testTag(SHUTDOWN_CHECK_TAG).size(SHUTDOWN_CHECK_SIZE).clip(CircleShape).background(Meka.colors.accent),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("✓", style = MekaType.upNextTitle, color = Meka.colors.onAccent)
+                Text("✓", style = MekaType.upNextTitle, color = Meka.colors.onAccent) // type: ok (a glyph)
             }
             Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
         }
@@ -502,7 +502,7 @@ internal fun shutOutlineWords() = if (ShutdownRules.OUTLINE_IS_GOLD) Meka.colors
 private fun ShutdownButton(label: String, filled: Boolean, modifier: Modifier = Modifier, outlined: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else shutOutlineWords(),
+        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else shutOutlineWords(), // type: ok (a button's label; buttons are slice 4)
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
@@ -540,7 +540,7 @@ internal fun ShutdownCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Shut down the day", style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = titleModifier)
+            Text("Shut down the day", style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = titleModifier)
             Text(v.cardLine, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
         }
         // Done for the day, completeness: Later puts the card (and its heads-up) off an hour, never past 23:00.

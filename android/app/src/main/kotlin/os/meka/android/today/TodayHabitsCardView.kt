@@ -92,7 +92,7 @@ internal fun TodayHabitsCardView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
         ) {
-            Text(TodayHabitsRules.TITLE, style = MekaType.upNextCardTitle, color = colors.textPrimary, modifier = Modifier.semantics { heading() })
+            Text(TodayHabitsRules.TITLE, style = MekaType.cardTitle, color = colors.textPrimary, modifier = Modifier.semantics { heading() })
             Text(
                 card.count, style = MekaType.captionStrong, color = colors.textSecondary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(colors.track)

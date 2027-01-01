@@ -220,7 +220,7 @@ internal fun TriageChatView(
             }
             // Done at the card's far right, beside the name, as on every Needs you card (Meka, 2026-10-20 17:33).
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                Text(chat.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(chat.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).semantics { contentDescription = chat.spoken })
                 os.meka.android.designsystem.DonePill("Done with ${chat.title}, ${chat.cards.size} messages", label = TriageChatRules.DONE,
                     tag = "triage-chat-done-${chat.key}") { haptics.light(); onFinish(ChatFinishTap.DONE) }

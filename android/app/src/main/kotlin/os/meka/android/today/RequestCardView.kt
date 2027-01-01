@@ -60,7 +60,7 @@ internal fun RequestCardView(card: RequestCard, onChoice: (RequestChoice) -> Uni
         Text(card.from, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
             modifier = Modifier.semantics { contentDescription = card.spoken })
         Text(card.quote, style = MekaType.body, color = Meka.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(card.action, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.padding(top = MekaSpace.xxs))
+        Text(card.action, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.padding(top = MekaSpace.xxs))
         card.detail?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary) }
         // "Handle this", slice 3: a reply card shows its whole draft (selectable) before Copy reply.
         card.draft?.let { draft ->

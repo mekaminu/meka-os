@@ -76,7 +76,14 @@ and `upNextTitle` (26) are retired page by page.
    habits and the Edited-on-two-devices choices are row titles; the Day list's board column is a card
    title. Fold and Mac. `design/type-check.mjs` now fails the build if `itemTitle` or `upNextTitle` comes back on
    these pages (`ROLE_PAGES`; a figure or glyph says `type: ok`), and `TaskSheetTypeTest` asserts the sheet's rows.
-2. **Slice 2:** Today's cards: every card title `cardTitle`; Today's page joins `ROLE_PAGES`.
+2. **Slice 2 (landed 2027-01-01):** Today's cards. Every card's title is `cardTitle` (17 sp / 14 pt bold): the
+   appointment, date night, motion, school cover, request, goals today, chats, morning brief, shut down, connect and
+   Habits cards on the Fold; goals today, Habits, fasting, request, chats, motion, morning brief and shut down on the
+   Mac (Up next, Money and renewals already drew the same step). The morning brief's rows (waiting for, headlines,
+   needs attention) are `rowTitle`; the brief's and shut down's sheet titles on the Mac `nowTitle`. Left on purpose,
+   marked `type: ok`: buttons (slice 4), glyphs, the all-clear line and the brief's greeting (page titles, slice 3).
+   The swipe stack's big title (`DecisionStack`, 26 sp) stays for slice 4's eye. These files join `ROLE_PAGES`;
+   `TodayCardTypeTest` asserts two cards.
 3. **Slice 3:** Ask: one page-title role for every page (Fold and Mac); rows in pages `rowTitle` with a meta line;
    the hub's rows the same; Life's card titles `cardTitle`; Ask's pages join `ROLE_PAGES`.
 4. **Slice 4:** the token values to the look's numbers (meta 14, body 16, label 11, greeting 28), one label style,

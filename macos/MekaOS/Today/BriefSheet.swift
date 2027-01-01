@@ -25,7 +25,7 @@ struct BriefSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let v = model.brief {
-                Text(String(CallNameRules.shared.opening(greeting: v.greeting, name: model.aboutYou?.callName).dropLast())).font(MekaType.upNextTitle).staggeredAppear(0)
+                Text(String(CallNameRules.shared.opening(greeting: v.greeting, name: model.aboutYou?.callName).dropLast())).font(MekaType.upNextTitle).staggeredAppear(0) // type: ok (the greeting; page titles are slice 3)
                 Text(LoneWordGlue.shared.kept(line: [v.dateLabel, v.workLine].compactMap { $0 }.joined(separator: " · ")))
                     .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                     .staggeredAppear(0)
@@ -69,7 +69,7 @@ struct BriefSheet: View {
                         .popover(isPresented: $aiInfoOpen, arrowEdge: .trailing) {
                             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                                 HStack {
-                                    Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                    Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                                     Spacer()
                                     Button(MoneyTabs.shared.INFO_DONE) { aiInfoOpen = false }.keyboardShortcut(.defaultAction)
                                 }
@@ -148,7 +148,7 @@ struct BriefSheet: View {
                                 }
                                 ForEach(v.waiting, id: \.id) { w in
                                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                        Text(LoneWordGlue.shared.kept(line: w.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                        Text(LoneWordGlue.shared.kept(line: w.title)).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                                         Text(LoneWordGlue.shared.kept(line: w.meta)).font(MekaType.caption)
                                             .foregroundStyle(w.state == .due ? palette.accent : palette.textTertiary)
                                     }
@@ -167,7 +167,7 @@ struct BriefSheet: View {
                                 SectionLabel("On your lists", palette)
                                 ForEach(v.attention, id: \.id) { a in
                                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                        Text(LoneWordGlue.shared.kept(line: a.title)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                        Text(LoneWordGlue.shared.kept(line: a.title)).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                                         if let d = a.detail { Text(LoneWordGlue.shared.kept(line: d)).font(MekaType.caption).foregroundStyle(palette.accent) }
                                     }
                                     .padding(.vertical, MekaSpace.xs)
@@ -232,7 +232,7 @@ struct BriefSheet: View {
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.scale(scale: 0.6).combined(with: .opacity))
                 }
             } else {
-                Text("Morning brief").font(MekaType.upNextTitle)
+                Text("Morning brief").font(MekaType.nowTitle)
                 SkeletonRows(count: 4, palette: palette)
             }
 
@@ -372,7 +372,7 @@ private struct HeadlineRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(LoneWordGlue.shared.kept(line: headline.title)).font(MekaType.itemTitle)
+            Text(LoneWordGlue.shared.kept(line: headline.title)).font(MekaType.rowTitle)
                 .foregroundStyle(hovering && url != nil ? palette.accent : palette.textPrimary)
             Text(LoneWordGlue.shared.kept(line: headline.meta)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
         }
@@ -416,7 +416,7 @@ struct BriefCard: View {
     var body: some View {
         Button { model.showBrief = true } label: {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text("Morning brief").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text("Morning brief").font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 // "16° · drizzle from 15:00 · 2 tasks · Barça v Getafe tomorrow 17:30" (Fold review 2026-10-09 07:26, item 4);
                 // it cross-fades as the weather or the day changes.
                 Text(LoneWordGlue.shared.kept(line: brief.cardLine)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
