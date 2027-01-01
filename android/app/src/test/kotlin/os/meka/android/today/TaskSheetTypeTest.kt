@@ -22,6 +22,7 @@ import os.meka.android.designsystem.MekaType
 import os.meka.android.screens.ShotApplication
 import os.meka.core.domain.GoalsView
 import os.meka.core.domain.Lifecycle
+import os.meka.core.domain.ReminderChoice
 import os.meka.core.domain.Task
 import os.meka.core.domain.TaskReminderView
 import os.meka.core.domain.TaskWhenView
@@ -58,7 +59,7 @@ class TaskSheetTypeTest {
             )
         },
         setWhen = { _, _, _ -> }, setNotes = { _, _ -> },
-        reminderOf = { TaskReminderView(label = "Off", isSet = false, atMs = null, choices = emptyList()) },
+        reminderOf = { TaskReminderView(label = "Off", isSet = false, atMs = null, choices = listOf(ReminderChoice("At 14:30", 1L, false))) },
         setReminder = { _, _ -> },
     )
 

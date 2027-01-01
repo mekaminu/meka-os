@@ -38,7 +38,8 @@ eventTitle 6, greetingCompact 5, clock 4.
 - The sheet's title (the task's name) was `upNextTitle`, 26 sp, on Today's sheet; the Day list's own task sheet drew
   the same name at 19 sp medium. Two sizes for the same title, both off the look's Title step.
 - Rows that are tasks in all but name were `itemTitle` 19 sp medium: Plan my day's rows, the habits in Needs you
-  → Meanwhile, the habits on Goals (Fold and Mac), the "Edited on two devices" choices.
+  → Meanwhile, the habits on Goals (Fold and Mac), the "Edited on two devices" choices. (Goals' habit cards stay
+  for the Goals slice: at 16 sp their week-dots row falls under its 48 dp tap, so the card's layout moves with them.)
 - The Day list's page title is `greeting` (34 sp) on the Fold and `upNextTitle` (20 pt) on the Mac; the board
   column's name inside it was 19 sp medium.
 
@@ -72,7 +73,7 @@ and `upNextTitle` (26) are retired page by page.
 
 1. **Slice 1 (landed 2027-01-01):** tasks. A task sheet's When, Remind me and Repeat rows are row titles with their
    value in meta; the sheet's title is 22 sp on both task sheets (was 26 and 19); Plan my day's rows, Meanwhile's
-   habits, Goals' habits and the Edited-on-two-devices choices are row titles; the Day list's board column is a card
+   habits, and the Edited-on-two-devices choices are row titles; the Day list's board column is a card
    title. Fold and Mac. `design/type-check.mjs` now fails the build if `itemTitle` or `upNextTitle` comes back on
    these pages (`ROLE_PAGES`; a figure or glyph says `type: ok`), and `TaskSheetTypeTest` asserts the sheet's rows.
 2. **Slice 2:** Today's cards: every card title `cardTitle`; Today's page joins `ROLE_PAGES`.
