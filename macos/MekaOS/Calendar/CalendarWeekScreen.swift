@@ -37,6 +37,8 @@ struct CalendarWeekScreen: View {
         // Rebuilt each minute (the now line) and whenever the board or the calendar change.
         TimelineView(.periodic(from: .now, by: 60)) { _ in
             let today = model.todayEpochDay
+            // Coloured tags, slice 8: a tag set, renamed or recoloured rebuilds the grid (the task chips' dots).
+            let _ = model.taskTagsKey
             let count = Int32(rules.openDays(stored: KotlinInt(value: Int32(clamping: storedDays))))
             let start = rules.start(anchor: anchor ?? today, count: count)
             if let grid = model.calendarWeek(start: start, count: count) {
@@ -561,13 +563,25 @@ private struct WeekTaskBlockView: View {
     }
 
     private var title: some View {
-        Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary).lineLimit(1).truncationMode(.tail)
+        HStack(spacing: MekaSpace.xxs) {
+            dot
+            Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary).lineLimit(1).truncationMode(.tail)
+        }
     }
 
     private var wrapped: some View {
-        Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary)
-            .lineLimit(Int(block.titleLines(hourDp: hourPt, widthDp: CalendarWeekRules.shared.ONE_LINE_TIME_DP)))
-            .truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: MekaSpace.xxs) {
+            // Dropped so it sits on the title's first line.
+            dot.padding(.top, 4) // rhythm: ok (the caption's first line, as the Fold's TAG_DOT_TOP)
+            Text(block.title).font(MekaType.caption).foregroundStyle(palette.textPrimary)
+                .lineLimit(Int(block.titleLines(hourDp: hourPt, widthDp: CalendarWeekRules.shared.ONE_LINE_TIME_DP)))
+                .truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Coloured tags, slice 8 (the Mac): the task's tag as a dot in its colour (no room for the name; it is spoken).
+    @ViewBuilder private var dot: some View {
+        if let tag = block.tag { TagDot(colour: tag.colour) }
     }
 }
 
@@ -588,6 +602,8 @@ private struct WeekChipView: View {
                 .lineLimit(Int(CalendarWeekRules.shared.CHIP_LINES)).truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MekaSpace.xxs)
+            // Coloured tags, slice 8 (the Mac): a tagged task's dot in its tag's colour (no room for the name; it is spoken).
+            if let tag = chip.tag { TagDot(colour: tag.colour).padding(.trailing, MekaSpace.xxs) }
             // A school day off on an office day: the clash's amber dot (walk-through 2026-12-01, A14, g4a 6).
             if chip.clash { Circle().fill(palette.calendar3).frame(width: 6, height: 6) }
             Spacer(minLength: 0)

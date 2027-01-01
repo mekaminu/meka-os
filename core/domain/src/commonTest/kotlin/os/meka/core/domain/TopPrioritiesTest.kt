@@ -110,4 +110,11 @@ class TopPrioritiesTest {
         assertEquals(4, TopPriorityRules.dropIndex(2, 900f, 56f, 5))
         assertEquals(2, TopPriorityRules.dropIndex(2, 20f, 56f, 5))
     }
+
+    @Test
+    fun aRowSaysItsTag() {
+        val tagged = TopPriorityRow(1, "t1", "Email Sam", "g1", "Towards Clear the garage", true, TagPill("office", "Office", TagColour.TEAL))
+        assertEquals("1, Email Sam, Office tag, towards Clear the garage, leads Today", TopPriorityRules.spoken(tagged))
+        assertEquals("2, Email Sam", TopPriorityRules.spoken(TopPriorityRow(2, "t1", "Email Sam", null, null, false)))
+    }
 }

@@ -46,6 +46,8 @@ struct GoalTodayView: View {
                 ForEach(d.tasks, id: \.id) { t in
                     HStack(spacing: MekaSpace.xs) {
                         Text(t.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                        // Coloured tags, slice 8 (the Mac): the task's tag as its pill after the title (fades in when set).
+                        TaskTagPillSlot(pill: t.tag, palette: palette)
                         Spacer(minLength: MekaSpace.xs)
                         Text(t.whenLine).font(MekaType.itemMeta)
                             .foregroundStyle(t.onToday ? palette.textPrimary : palette.textSecondary)
@@ -59,7 +61,7 @@ struct GoalTodayView: View {
             GoalAddRowButton(row: R.addHabitRow, palette: palette, gold: false, inCard: true) { adding = true }
         }
         .animation(MekaMotion.replan(reduced: reduceMotion), value: day?.line)
-        .task(id: key) { day = await model.goalToday(goal.id) }
+        .task(id: [AnyHashable(key), AnyHashable(model.taskTagsKey)]) { day = await model.goalToday(goal.id) }
         .sheet(isPresented: $adding) {
             HabitTowardsSheet(goalID: goal.id, goalTitle: goal.title, palette: palette) { adding = false }
         }

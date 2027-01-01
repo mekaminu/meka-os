@@ -73,7 +73,15 @@ struct TopPrioritiesSection: View {
                     .frame(minWidth: MekaSpace.l, alignment: .leading)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(r.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
-                    if let g = r.goalLine { Text(g).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }
+                    // Coloured tags, slice 8 (the Mac): its goal line, then the task's tag as its pill (fades in when set).
+                    if r.goalLine != nil || r.tag != nil {
+                        HStack(spacing: MekaSpace.xs) {
+                            if let g = r.goalLine {
+                                Text(g).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary).layoutPriority(1)
+                            }
+                            TaskTagPillSlot(pill: r.tag, palette: palette)
+                        }
+                    }
                 }
                 Spacer(minLength: 0)
             }

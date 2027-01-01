@@ -4501,6 +4501,14 @@ final class CoreModel {
     /// The pill a task row shows (its tag's name and colour), or nil.
     func tagPill(_ task: MekaTask) -> TagPill? { core?.tagPill(task: task) }
 
+    /// Changes when a tag is added, renamed, recoloured, moved or deleted (slice 8), so views that read the core's
+    /// tagged rows (a goal's tasks, Top priorities, the Calendar's week) build them again. Only Swift values leave here.
+    var taskTagsKey: Int {
+        var h = Hasher()
+        taskTags.forEach { h.combine($0.id); h.combine($0.name); h.combine($0.colour.name) }
+        return h.finalize()
+    }
+
     /// The Day list's filter row ("All · Office · …"), [selected] lit (slice 7).
     func tagChips(_ selected: String?) -> [TagFilterChip] { core?.tagChips(selected: selected) ?? [] }
 

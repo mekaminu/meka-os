@@ -165,6 +165,8 @@ struct GoalsScreen: View {
         var h = Hasher()
         model.today?.yourDay.forEach { h.combine($0.id); h.combine($0.title); h.combine($0.goalId) }
         h.combine(model.today?.upNext?.id)
+        // Coloured tags, slice 8: a tag renamed or recoloured reaches the rows' pills.
+        h.combine(model.taskTagsKey)
         model.goals?.goals.forEach { h.combine($0.id); h.combine($0.title) }
         return h.finalize()
     }

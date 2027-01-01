@@ -60,7 +60,8 @@ object TopPriorityRules {
     val addRow = GoalAddRow(ADD_ROW, "Pick from your tasks with no time or day")
     /** What a row says to a screen reader: "1, Email Sam, towards Clear the garage, leads Today". */
     fun spoken(r: TopPriorityRow): String = listOfNotNull(
-        "${r.number}", r.title, r.goalLine?.replaceFirstChar { it.lowercase() }, if (r.onToday) "leads Today" else null,
+        "${r.number}", r.title, r.tag?.let { "${it.name} tag" }, r.goalLine?.replaceFirstChar { it.lowercase() },
+        if (r.onToday) "leads Today" else null,
     ).joinToString(", ")
 
     /** Open (not done, not Someday), with no time and no day after [today], not parked on the Board. */

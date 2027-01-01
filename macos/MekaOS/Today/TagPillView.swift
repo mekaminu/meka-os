@@ -91,3 +91,19 @@ private struct TagFilterChipView: View {
         .accessibilityIdentifier("tag-filter-\(chip.tagId ?? "all")")
     }
 }
+
+/// Coloured tags, slice 8 (the Mac): a task's tag where there is no room for its name (the Calendar week's task chips
+/// and blocks), a 6 pt dot in its colour, as the Fold's `TagDotMark`. A recolour blends (catalogue: appear; Reduce
+/// Motion: at once). Hidden from VoiceOver: the chip or block says the tag.
+struct TagDot: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.mekaReduceMotion) private var reduceMotion
+    let colour: TagColour
+
+    var body: some View {
+        Circle().fill(colour.ink(dark: scheme == .dark)).frame(width: 6, height: 6)
+            .animation(MekaMotion.appear(reduced: reduceMotion), value: colour)
+            .accessibilityHidden(true)
+            .accessibilityIdentifier("week-tag-dot")
+    }
+}
