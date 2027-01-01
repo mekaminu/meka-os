@@ -128,7 +128,7 @@ struct ObiCallsSheet: View {
             }
         })) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(t.title).font(MekaType.body)
+                Text(t.title).font(MekaType.rowTitle)
                 Text(LoneWordGlue.shared.kept(line: t.sub)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 if let line = t.line {
                     Text(LoneWordGlue.shared.kept(line: line)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -148,7 +148,7 @@ struct ObiCallsSheet: View {
     private func knows(_ c: CallsChip) -> some View {
         Toggle(isOn: Binding(get: { c.on }, set: { on in if on != c.on { model.toggleCallKnows(c.key) } })) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(c.label).font(MekaType.body)
+                Text(c.label).font(MekaType.rowTitle)
                 Text(LoneWordGlue.shared.kept(line: CallsChoiceRules.shared.knowsLine(key: c.key))).font(MekaType.caption)
                     .foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true)
             }
@@ -163,7 +163,7 @@ struct ObiCallsSheet: View {
     private func choice(_ row: NotifyChoiceRow, _ sheet: NotifyChoiceSheet, onPick: @escaping (String) -> Void) -> some View {
         let lit = sheet.choices.first(where: { $0.lit })?.name ?? ""
         return HStack(spacing: MekaSpace.xs) {
-            Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+            Text(LoneWordGlue.shared.kept(line: row.title)).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
             Spacer(minLength: MekaSpace.xs)
             Picker(row.title, selection: Binding(get: { lit }, set: { name in if name != lit { onPick(name) } })) {
                 ForEach(sheet.choices, id: \.name) { c in Text(c.label).tag(c.name) }

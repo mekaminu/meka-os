@@ -18,7 +18,7 @@ struct AfterWorkSheet: View {
     var body: some View {
         let summary = model.afterWork
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text(summary?.title ?? "While you were at work").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text(summary?.title ?? "While you were at work").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             HStack {
                 Text(summary?.headline ?? "Nothing came in.")
                     .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
@@ -94,7 +94,7 @@ struct AfterWorkSheet: View {
             HStack(alignment: .center, spacing: MekaSpace.xs) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     HStack(spacing: MekaSpace.xs) {
-                        Text(p.personName).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).lineLimit(1)
+                        Text(p.personName).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary).lineLimit(1)
                         if p.urgent {
                             Text("Urgent").font(MekaType.captionStrong).foregroundStyle(palette.critical)
                         }
@@ -216,7 +216,7 @@ struct AfterWorkCard: View {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         // Title with an Open › affordance, then the first two names (Fold review 2026-10-12 17:56, item 3).
                         HStack {
-                            Text(summary.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(summary.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                             Spacer(minLength: MekaSpace.xs)
                             Button(AfterWorkDone.shared.CLEAR_ALL) {
                                 model.clearAfterWorkCards(summary.people, line: AfterWorkDone.shared.clearedAll(s: summary))

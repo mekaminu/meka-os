@@ -60,8 +60,8 @@ export const ROLE_PAGES = [
   'Today/GoalsTodayCardView.swift', 'Today/TodayHabitsCard.swift', 'Today/FastingTodayCard.swift', 'Shell/RequestCardsView.swift',
   'Shell/TriageCardsView.swift', 'DesignSystem/MotionSetting.swift', 'Today/BriefSheet.swift', 'Today/ShutdownSheet.swift',
 ];
-/** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
-export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//, /\/android\/goals\//, /MekaOS\/Goals\//];
+/** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too; slice 5b: Work mode's pages (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
+export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//, /\/android\/goals\//, /MekaOS\/Goals\//, /\/android\/work\//, /MekaOS\/Work\//];
 const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 
 /**
@@ -69,7 +69,7 @@ const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's ste
  * is the text that travels from Ask's row into the page (`sharedTitleInPane(` on the Fold, on its line or the line after
  * the style) or, on the Mac, a sheet's first Text that appears first (`staggeredAppear(0)`). Any other token there is an offence.
  */
-const PAGE_DIRS = [/\/ask\//, /\/goals\//, /MekaOS\/Ask\//, /MekaOS\/Goals\//];
+const PAGE_DIRS = [/\/ask\//, /\/goals\//, /\/work\//, /MekaOS\/Ask\//, /MekaOS\/Goals\//, /MekaOS\/Work\//];
 function pageTitleOffences(path, lines) {
   if (!PAGE_DIRS.some((re) => re.test(path))) return [];
   const out = [];

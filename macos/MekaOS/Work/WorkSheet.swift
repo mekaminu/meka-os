@@ -45,7 +45,7 @@ struct WorkSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text("Work mode").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text("Work mode").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             Text(LoneWordGlue.shared.kept(line: model.work?.line ?? " "))
                 .font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .contentTransition(.opacity)
@@ -206,7 +206,7 @@ struct WorkSheet: View {
                 .popover(isPresented: $commuteInfoOpen, arrowEdge: .trailing) {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         HStack {
-                            Text(rules.TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(rules.TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                             Spacer()
                             Button(MoneyTabs.shared.INFO_DONE) { commuteInfoOpen = false }.keyboardShortcut(.defaultAction)
                         }
@@ -392,7 +392,7 @@ struct WorkSheet: View {
                     // long explanation never pushes Done out of reach.
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         HStack {
-                            Text(SpamProtectionRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(SpamProtectionRules.shared.INFO_TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                             Spacer()
                             Button(MoneyTabs.shared.INFO_DONE) { spamInfoOpen = false }.keyboardShortcut(.defaultAction)
                         }
@@ -604,7 +604,7 @@ struct WorkSheet: View {
                 let sheet = DiscordChoiceRules.shared.channelSheet(row: row)
                 HStack(spacing: MekaSpace.m) {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(row.label).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                        Text(row.label).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                         Text(DiscordChoiceRules.shared.channelLine(row: row)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                             .contentTransition(.opacity)
                     }
@@ -677,7 +677,7 @@ struct WorkSheet: View {
         let rules = DiscordChoiceRules.shared
         let sheet = rules.alertSheet(text: text, person: person, alerting: alerting)
         return HStack(spacing: MekaSpace.m) {
-            Text(rules.entryLabel(text: text, person: person)).font(MekaType.body).foregroundStyle(palette.textPrimary)
+            Text(rules.entryLabel(text: text, person: person)).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
             Spacer()
             choiceMenu(sheet) { name in
                 guard let add = rules.alertNamed(alerting: alerting, name: name)?.boolValue else { return }

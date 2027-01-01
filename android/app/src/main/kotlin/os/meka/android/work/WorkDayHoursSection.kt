@@ -75,7 +75,7 @@ private fun DayHoursRow(row: WorkDayRow, open: Boolean, onToggle: () -> Unit, on
                 .semantics { contentDescription = "${row.name}: ${row.line}" }.minTouch(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(row.dayShort, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.width(48.dp))
+            Text(row.dayShort, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = Modifier.width(48.dp))
             Crossfade(row.line, Modifier.weight(1f), MekaMotion.appear(reduced), label = "day-hours-text") { line ->
                 Text(line, style = MekaType.itemMeta, color = lineColor)
             }

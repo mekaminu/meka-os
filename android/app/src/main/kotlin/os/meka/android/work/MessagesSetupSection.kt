@@ -160,7 +160,7 @@ internal fun MessagesSetupSection(core: MekaCore, store: CaptureStore, listening
             Text(ChatShadeRules.ARRIVAL_SETTING_LINE, style = MekaType.caption, color = Meka.colors.textTertiary)
             settings.clearOnArrival.entries.sortedBy { it.value }.forEach { (key, title) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = MekaSpace.xxs), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+                    Text(title, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                     SettingChip("Stop", false, spoken = "Stop clearing $title from the shade") {
                         haptics.tick(); store.setClearOnArrival(settings.clearOnArrival - key)
                     }

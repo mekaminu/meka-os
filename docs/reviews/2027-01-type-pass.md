@@ -115,6 +115,12 @@ and `upNextTitle` (26) are retired page by page.
    fasting's tile, stage and done line, a study course, a session card and the priority picker's heading `cardTitle`.
    Marked `type: ok` for slice 4: Top priorities' numbers and the fast's end time (figures), fasting's › (a glyph) and
    the Mac's menu and offer buttons. `ROLE_DIRS` covers `android/goals` and `MekaOS/Goals`; `GoalsTypeTest`.
+   **Slice 5b (landed 2027-01-01):** Work mode on both apps. Work mode's and While you were at work's page titles are
+   `pageTitle` (were `greeting` 34 sp on the Fold, `upNextTitle` 20 pt on the Mac); the after-work card's title
+   `cardTitle`; a caller's name, Obi on calls' row (its line `itemMeta`), the call switches, the work day's days, the
+   shade's chats, Discord's channels and alert rows `rowTitle`; the Mac's spam and Work rules info sheets `nowTitle`.
+   Marked `type: ok` for slice 4: the time stepper's figure and Work mode's pill buttons. `ROLE_DIRS` and the page
+   title check cover `android/work` and `MekaOS/Work`; `WorkTypeTest`. Left: 5c, the open Fold page by page.
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

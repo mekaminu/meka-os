@@ -87,9 +87,9 @@ internal fun ObiCallsEntry(line: String, modifier: Modifier = Modifier, onOpen: 
         horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(CallsSettingsRules.ENTRY, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
+            Text(CallsSettingsRules.ENTRY, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
             Crossfade(line, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "obi-calls-entry-line") { l ->
-                Text(LoneWordGlue.kept(l), style = MekaType.caption, color = Meka.colors.textSecondary)
+                Text(LoneWordGlue.kept(l), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
             }
         }
         Text("›", style = MekaType.body, color = Meka.colors.textTertiary)
@@ -276,7 +276,7 @@ private fun KnowsRow(c: CallsChip, onToggle: () -> Unit) {
 @Composable
 private fun SwitchHead(title: String, switch: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-        Text(title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+        Text(title, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
         switch()
     }
 }

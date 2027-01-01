@@ -235,7 +235,7 @@ fun WorkPane(core: MekaCore, onClose: () -> Unit) {
             color = if (os.meka.core.domain.WorkPageGold.CLOSE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
             modifier = Modifier.clickable(role = Role.Button) { onClose() }
                 .semantics { litGold = os.meka.core.domain.WorkPageGold.CLOSE_IS_GOLD }.minTouch())
-        Text("Work mode", style = MekaType.greeting, color = Meka.colors.textPrimary,
+        Text("Work mode", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WORK)).appear(rememberAppearance(0)))
         Text(LoneWordGlue.kept(work.line), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(0)))
 
@@ -499,7 +499,7 @@ fun AfterWorkPane(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         PageClose(onClose)
-        Text(summary.title, style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.appear(rememberAppearance(0)))
+        Text(summary.title, style = MekaType.pageTitle, color = Meka.colors.textPrimary, modifier = Modifier.appear(rememberAppearance(0)))
         // Clear all sits beside the headline (Meka, 2026-10-15 20:28), not at the foot of a long sheet.
         Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
             AnimatedContentText(summary.headline, Modifier.weight(1f))
@@ -561,7 +561,7 @@ fun AfterWorkCard(
     ) {
         // Title with an Open › affordance, then the first two names over the counts (Fold review 2026-10-12 17:56, item 3).
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(summary.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(summary.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             val app = context.applicationContext as MekaApplication
             Text(AfterWorkDone.CLEAR_ALL, style = MekaType.captionStrong, color = Meka.colors.accent,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
@@ -694,7 +694,7 @@ internal fun PersonCard(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-                    Text(p.personName, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 1,
+                    Text(p.personName, style = MekaType.rowTitle, color = Meka.colors.textPrimary, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (p.urgent) Text("Urgent", style = MekaType.captionStrong, color = Meka.colors.critical)
                     if (p.isFamily) Text("Family", style = MekaType.caption, color = Meka.colors.accent)
@@ -846,7 +846,7 @@ internal fun TimeStepper(label: String, minute: Int, modifier: Modifier, ink: Bo
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.LESS, "$label 15 minutes earlier", atEnd = false,
             tag = "work-step-less-$label", ink = ink) { onChange((minute - STEP_MINUTES + day) % day) }
-        Text(LocalClock.formatMinute(minute), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(LocalClock.formatMinute(minute), style = MekaType.itemTitle, color = Meka.colors.textPrimary) // type: ok, a stepper's figure (slice 4)
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.MORE, "$label 15 minutes later", atEnd = true,
             tag = "work-step-more-$label", ink = ink) { onChange((minute + STEP_MINUTES) % day) }
     }
@@ -859,7 +859,7 @@ private fun PillButton(label: String, filled: Boolean, outlined: Boolean = false
     // outline is the hairline (WorkPageGold.OUTLINE_IS_GOLD).
     val inkGold = os.meka.core.domain.WorkPageGold.OUTLINE_IS_GOLD
     Text(
-        label, style = MekaType.itemTitle,
+        label, style = MekaType.itemTitle, // type: ok, a filled button (slice 4)
         color = if (filled) Meka.colors.onAccent else if (inkGold) Meka.colors.accent else Meka.colors.textPrimary,
         modifier = Modifier.fillMaxWidth().clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)
