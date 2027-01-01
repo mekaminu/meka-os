@@ -121,7 +121,9 @@ if (process.argv.includes('--self-test')) {
     ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.itemTitle)', 1],
     ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.rowTitle)', 0],
     ['x/today/TaskDetailRows.kt', 'Text(time, style = MekaType.itemTitle) // type: ok (a figure)', 0],
-    ['x/today/TodayRoute.kt', 'Text("x", style = MekaType.itemTitle)', 0],
+    ['x/today/CalendarsPane.kt', 'Text("x", style = MekaType.itemTitle)', 0],
+    ['x/today/TodayRoute.kt', 'Text("x", style = MekaType.itemTitle)', 1],
+    ['x/today/DateNightCardView.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
     ['MekaOS/Today/DayListSheet.swift', 'Text(t).font(MekaType.upNextTitle)', 1],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
