@@ -1688,7 +1688,7 @@ private fun TradingEquityBlock(t: TradingView, range: String, onRange: (String) 
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = t.spoken },
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 Crossfade(total, animationSpec = MekaMotion.appear(reduced), label = "trading-total") { l ->
-                    Text(l, style = MekaType.upNextTitle, color = Meka.colors.textPrimary)
+                    Text(l, style = MekaType.upNextTitle, color = Meka.colors.textPrimary) // type: ok (the trading total, a figure: slice 4)
                 }
                 t.totalLine?.let { l -> Text(moneyShown(l), style = MekaType.caption, color = Meka.colors.textSecondary) }
             }
@@ -2092,7 +2092,7 @@ private fun ReviewBlock(r: TradingReviewView) {
 
 @Composable
 private fun Arrow(glyph: String, spoken: String, enabled: Boolean, onClick: () -> Unit) {
-    Text(glyph, style = MekaType.itemTitle, color = if (enabled) spendInk(SpendingGold.ARROW_IS_GOLD) else Meka.colors.textTertiary,
+    Text(glyph, style = MekaType.itemTitle, color = if (enabled) spendInk(SpendingGold.ARROW_IS_GOLD) else Meka.colors.textTertiary, // type: ok (a figure or glyph: slice 4)
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, enabled = enabled, onClick = onClick)
             // Walk-through 2026-12-01 A21: a whole 48 × 48 target, never only the glyph and its sides (about 40 dp wide).
             .semantics { contentDescription = spoken; litGold = enabled && SpendingGold.ARROW_IS_GOLD }.minTouchSquare().padding(horizontal = MekaSpace.m))
@@ -2171,7 +2171,7 @@ private fun BusinessBlock(
             Column(Modifier.semantics(mergeDescendants = true) { contentDescription = b.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 b.yearLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 Crossfade(profit, animationSpec = MekaMotion.appear(reduced), label = "money-biz-profit") { l ->
-                    Text(l, style = MekaType.itemTitle, color = spendInk(b.profitUp && MoneyMoreGold.FIGURE_IS_GOLD),
+                    Text(l, style = MekaType.itemTitle, color = spendInk(b.profitUp && MoneyMoreGold.FIGURE_IS_GOLD), // type: ok (a figure or glyph: slice 4)
                         modifier = Modifier.semantics { litGold = b.profitUp && MoneyMoreGold.FIGURE_IS_GOLD })
                 }
                 Crossfade(listOfNotNull(b.inLine, b.outLine).joinToString("\n"), animationSpec = MekaMotion.appear(reduced), label = "money-biz-inout") { l ->
@@ -2395,7 +2395,7 @@ private fun SharedBlock(
             Column(Modifier.semantics(mergeDescendants = true) { contentDescription = sh.spoken }, verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
                 sh.sinceLine?.let { Text(moneyShown(it), style = MekaType.caption, color = Meka.colors.textTertiary) }
                 Crossfade(bal, animationSpec = MekaMotion.appear(reduced), label = "money-shared-balance") { l ->
-                    Text(l, style = MekaType.itemTitle, color = spendInk(sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD),
+                    Text(l, style = MekaType.itemTitle, color = spendInk(sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD), // type: ok (a figure or glyph: slice 4)
                         modifier = Modifier.semantics { litGold = sh.balanceLit && MoneyMoreGold.FIGURE_IS_GOLD })
                 }
                 // Week 10 A11 (g05 5): just settled with nothing since, there are no lines here, so no empty one.

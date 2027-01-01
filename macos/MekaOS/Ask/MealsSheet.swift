@@ -160,7 +160,7 @@ struct MealsSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let day = rules.day(view: v, key: key) {
                 let d = day.day
-                Text(day.label).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(day.label).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(day.title ?? MealRules.shared.NOT_PLANNED).font(MekaType.body)
                     .foregroundStyle(day.title == nil ? palette.textTertiary : palette.textPrimary)
                     .contentTransition(.opacity)
@@ -178,7 +178,7 @@ struct MealsSheet: View {
                     }
                 }
             } else if key == rules.KEY_SHOP {
-                Text(rules.SHOPPING).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(rules.SHOPPING).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 // Week 10, A11 (g24 6): the button has no count; the tile says it.
                 if let label = rules.shopButton(view: v) {
                     Button(label) { model.mealsToShopping() }
@@ -201,7 +201,7 @@ struct MealsSheet: View {
                 }
             } else if let meal = rules.meal(view: v, key: key) {
                 let id = meal.id
-                Text(meal.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(meal.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(meal.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(rules.PLAN_FOR).font(MekaType.caption).foregroundStyle(palette.textTertiary)

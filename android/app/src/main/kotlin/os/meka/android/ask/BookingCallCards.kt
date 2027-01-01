@@ -116,7 +116,7 @@ fun BookingCallCard(
     ) {
         Text(LoneWordGlue.kept(r.status).uppercase(), style = MekaType.sectionLabel,
             color = if (r.needsYou) Meka.colors.textPrimary else Meka.colors.textTertiary)
-        Text(r.business, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+        Text(r.business, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         if (r.live) {
             LiveView(r, onHangUp, onTakeOver, onListen)
             return@Column

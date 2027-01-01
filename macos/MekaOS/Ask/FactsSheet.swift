@@ -131,7 +131,7 @@ struct FactsSheet: View {
                 let id = row.id
                 let label = row.label
                 let kept = row.keptFromAi
-                Text(label).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(label).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.groupLabel(row: row)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 if let line = row.aiLine {
                     Text(line).font(MekaType.caption).foregroundStyle(gold.KEPT_IS_GOLD ? palette.accent : palette.textSecondary)

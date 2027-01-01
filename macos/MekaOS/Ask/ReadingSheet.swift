@@ -133,7 +133,7 @@ struct ReadingSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let item = rules.item(view: v, key: key) {
                 let id = item.id
-                Text(item.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(item.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(item.meta).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     Text(item.progress).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -181,7 +181,7 @@ struct ReadingSheet: View {
                 }
                 if let said { saidLine(said) }
             } else if key == rules.KEY_GOAL {
-                Text(rules.GOAL).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(rules.GOAL).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 if let g = v.goal {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         HStack {

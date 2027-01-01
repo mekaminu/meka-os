@@ -878,7 +878,7 @@ struct MoneySheet: View {
             )
                 .popover(isPresented: $setChallengeOpen, arrowEdge: .trailing) {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                        Text(MoneyPlanLayout.shared.SET_CHALLENGE_SHEET).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        Text(MoneyPlanLayout.shared.SET_CHALLENGE_SHEET).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                         challengeFields(ch)
                         if let s = said { Text(s.line).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                         Button(MoneyCards.shared.DONE) { setChallengeOpen = false }.keyboardShortcut(.defaultAction)
@@ -946,7 +946,7 @@ struct MoneySheet: View {
     /// Add a £ goal: what for and how much, then Add goal (Return in the amount adds it too); closes once it's added.
     private func addGoalPopover() -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(MoneyPlanMore.shared.ADD_SHEET).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(MoneyPlanMore.shared.ADD_SHEET).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             TextField(MoneyPlanMore.shared.ADD_NAME_HINT, text: $addGoalName).textFieldStyle(.roundedBorder)
             TextField(MoneyPlanMore.shared.ADD_AMOUNT_HINT, text: $addGoalAmount).textFieldStyle(.roundedBorder)
                 .onSubmit { addGoal() }
@@ -1114,7 +1114,7 @@ struct MoneySheet: View {
         .accessibilityLabel(id.hasPrefix("foot") ? MoneyTabs.shared.INFO_SPOKEN : "About \(title.lowercased())")
         .popover(isPresented: Binding(get: { infoOpen == id }, set: { if !$0 && infoOpen == id { infoOpen = nil } }), arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                Text(title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
                     Text(l).font(i == 0 ? MekaType.body : MekaType.caption)
                         .foregroundStyle(i == 0 ? palette.textPrimary : palette.textSecondary)
@@ -1222,7 +1222,7 @@ struct MoneySheet: View {
             if let bal = sh.balanceLine {
                 VStack(alignment: .leading, spacing: 0) {
                     if let l = sh.sinceLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                    Text(bal).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(sh.balanceLit && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity)
+                    Text(bal).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(sh.balanceLit && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity) // type: ok (a figure or stepper: slice 4's figure style)
                     if let l = sh.youLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let l = sh.partnerLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let l = sh.splitLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
@@ -1334,7 +1334,7 @@ struct MoneySheet: View {
             if let profit = b.profitLine {
                 VStack(alignment: .leading, spacing: 0) {
                     if let y = b.yearLine { Text(y).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                    Text(profit).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(b.profitUp && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity)
+                    Text(profit).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(b.profitUp && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity) // type: ok (a figure or stepper: slice 4's figure style)
                     if let i = b.inLine { Text(i).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let o = b.outLine { Text(o).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                 }
@@ -1543,7 +1543,7 @@ struct MoneySheet: View {
                             lit: MoneyPlanLayout.shared.whatIfOn(f: f)) { whatIfOpen = true }
                         .popover(isPresented: $whatIfOpen, arrowEdge: .trailing) {
                             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                                Text(MoneyPlanLayout.shared.WHAT_IF_SHEET).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                Text(MoneyPlanLayout.shared.WHAT_IF_SHEET).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                                 whatIf(f)
                                 Button(MoneyCards.shared.DONE) { whatIfOpen = false }.keyboardShortcut(.defaultAction)
                             }
@@ -1627,10 +1627,10 @@ struct MoneySheet: View {
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Button { MekaHaptics.tick(); said = nil; ideaOpenId = id } label: {
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.m) {
-                    Text(i.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(i.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: MekaSpace.xs)
-                    Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
+                    Text(i.figure).font(MekaType.cardTitle).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
                 }
                 .contentShape(Rectangle())
             }
@@ -1693,9 +1693,9 @@ struct MoneySheet: View {
         let act = i.actKey
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text(i.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(i.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Spacer(minLength: MekaSpace.xs)
-                Text(i.figure).font(MekaType.itemTitle).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary)
+                Text(i.figure).font(MekaType.cardTitle).foregroundStyle(i.lit ? palette.textPrimary : palette.textSecondary)
             }
             .accessibilityElement(children: .combine)
             // A22: why breaks at its dot where it wraps.
@@ -1953,7 +1953,7 @@ struct MoneySheet: View {
         .accessibilityLabel(r.spoken)
         .popover(isPresented: Binding(get: { refundOpenId == id }, set: { if !$0 && refundOpenId == id { refundOpenId = nil } }), arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                Text(r.name).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(r.name).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 refund(r)
                 if let f = foot { Text(f).font(MekaType.caption).foregroundStyle(palette.textTertiary).fixedSize(horizontal: false, vertical: true) }
                 Button(MoneyCards.shared.DONE) { refundOpenId = nil }.keyboardShortcut(.defaultAction)
@@ -1968,7 +1968,7 @@ struct MoneySheet: View {
     private func refund(_ r: MoneyRefundRow) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(r.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(r.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Text(r.line).font(MekaType.caption).foregroundStyle(palette.billsWarning(r.lit))
                     .contentTransition(.opacity)
             }
@@ -2768,7 +2768,7 @@ struct MoneySheet: View {
             if let total = t.total {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(total).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).contentTransition(.opacity)
+                        Text(total).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).contentTransition(.opacity) // type: ok (a figure or stepper: slice 4's figure style)
                         if let l = t.totalLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary) }
                     }
                     .accessibilityElement(children: .combine)

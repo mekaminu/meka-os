@@ -354,7 +354,7 @@ private fun QueueReader(core: MekaCore, id: String, onBack: () -> Unit) {
             itemsIndexed(p.blocks, key = { i, _ -> "b-$i" }) { i, b ->
                 Text(
                     b.text,
-                    style = if (b.heading) MekaType.itemTitle else MekaType.body,
+                    style = if (b.heading) MekaType.cardTitle else MekaType.body,
                     color = Meka.colors.textPrimary,
                     modifier = Modifier.padding(top = if (b.heading) MekaSpace.xs else 0.dp)
                         .appear(rememberAppearance(2 + i)),

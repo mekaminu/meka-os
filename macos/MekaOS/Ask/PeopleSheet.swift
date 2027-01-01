@@ -245,7 +245,7 @@ private struct PersonDetailView: View {
         let waiting = row.waiting
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(row.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(row.name).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 if let listed = row.listed {
                     Text(listed).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 }

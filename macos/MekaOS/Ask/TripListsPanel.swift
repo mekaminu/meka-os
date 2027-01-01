@@ -215,7 +215,7 @@ struct TripListsPanel: View {
             withAnimation(MekaMotion.expand(reduced: reduceMotion)) { editing.toggle() }
         } label: {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(v.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                Text(v.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Text(v.dates).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity)
                 Text(v.countdown).font(MekaType.captionStrong).foregroundStyle(v.countdownLit ? (TripPageGold.shared.COUNTDOWN_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                     .contentTransition(.opacity)
@@ -239,7 +239,7 @@ struct TripListsPanel: View {
         // on the panel; the sheet stays open while he picks and closes on Done.
         .sheet(isPresented: $editing, onDismiss: { leaveSaid = nil }) {
             VStack(alignment: .leading, spacing: MekaSpace.m) {
-                Text(TripListRules.shared.EDIT).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                Text(TripListRules.shared.EDIT).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 goingEditor(v)
             }
             .padding(MekaSpace.l)

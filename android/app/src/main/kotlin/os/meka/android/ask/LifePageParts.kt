@@ -392,13 +392,13 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
                 Column(Modifier.weight(1f)) {
                     // A row's name is matched as typed (search, the tests), so it wraps freely; the empty line and tiles are held.
                     // Two lines, so a long title (a book's) is read before it's cut (the quality gate's "cut after 0 characters").
-                    Text(r.name, style = MekaType.body, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(r.name, style = MekaType.rowTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (r.line.isNotEmpty()) {
                         // Two lines too: a long fact or emergency line comes whole from the core and is cut by the row's width,
                         // read for a line before any "…" (walk-through 2026-11-15, A14).
                         // Walk-through 2026-11-22, A22: where it wraps it breaks at a dot and drops it, each part keeping its
                         // page's glue ("Mon 21 Dec – Fri 1 Jan / 7 work days", not "… Fri 1 Jan · / 7 work days").
-                        os.meka.android.designsystem.DotListLine(r.line, style = MekaType.caption, color = Meka.colors.textSecondary,
+                        os.meka.android.designsystem.DotListLine(r.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary,
                             modifier = Modifier.testTag(LIFE_ROW_LINE_TAG), glue = { DotBreak.partAsDrawn(r.line, it) },
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -406,7 +406,7 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
                 if (r.whenText.isNotEmpty()) {
                     // A lit day (due within a week) reads in the strong ink, semibold, not gold (walk-through 2026-12-06 A15).
                     val strong = LifePageRules.rowDay(r) == PageInk.STRONG
-                    Text(r.whenText, style = if (strong) MekaType.captionStrong else MekaType.caption,
+                    Text(r.whenText, style = if (strong) MekaType.metaStrong else MekaType.itemMeta,
                         color = if (strong) Meka.colors.textPrimary else Meka.colors.textSecondary,
                         maxLines = 1, softWrap = false, modifier = Modifier.padding(start = MekaSpace.xs).semantics { litGold = false })
                 }
@@ -435,10 +435,10 @@ internal fun LifePageCard(card: PageCard, modifier: Modifier = Modifier, onMore:
 @Composable
 private fun LifeCardTitle(title: String, count: Int?, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
-    val style = androidx.compose.material3.LocalTextStyle.current.merge(MekaType.itemTitle)
+    val style = androidx.compose.material3.LocalTextStyle.current.merge(MekaType.cardTitle)
     Layout(
         content = {
-            Text(title, style = MekaType.itemTitle, color = Meka.colors.textPrimary,
+            Text(title, style = MekaType.cardTitle, color = Meka.colors.textPrimary,
                 modifier = Modifier.testTag(LIFE_CARD_TITLE_TAG).semantics { heading() })
             if (count != null) Text(
                 "$count", style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, softWrap = false,
@@ -535,8 +535,8 @@ internal fun AddChoiceRows(choices: List<AddChoice>, chosen: String?, chosenIsGo
                 .semantics(mergeDescendants = true) {}
                 .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
         ) {
-            Text(c.label, style = MekaType.body, color = if (lit && chosenIsGold) Meka.colors.accent else Meka.colors.textPrimary)
-            Text(LifePageRules.shown(c.hint), style = MekaType.caption, color = Meka.colors.textSecondary)
+            Text(c.label, style = MekaType.rowTitle, color = if (lit && chosenIsGold) Meka.colors.accent else Meka.colors.textPrimary)
+            Text(LifePageRules.shown(c.hint), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
     }
 }
@@ -555,7 +555,7 @@ internal fun LifeEmptyCard(line: String, button: String, modifier: Modifier = Mo
     ) {
         Text(os.meka.core.domain.LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         Text(
-            button, style = MekaType.itemTitle, color = Meka.colors.onAccent,
+            button, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button; buttons move off itemTitle in slice 4)
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                 .clickable(role = Role.Button) { onClick() }.minTouch()
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),

@@ -106,7 +106,7 @@ struct DateNightSheet: View {
                 let label = night.label
                 let booked = night.booked
                 let skipped = night.skipped
-                Text(label).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(label).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 let line = rules.sheetLine(r: night)
                 Text(line).font(MekaType.body)
                     .foregroundStyle(skipped ? palette.textTertiary : palette.textPrimary)

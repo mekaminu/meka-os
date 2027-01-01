@@ -202,7 +202,7 @@ internal fun SettingsBoxCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(box.title, style = MekaType.metaStrong, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                Text(box.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
                 if (!open) {
                     FittingLine(AskHubRules.peekFitting(rows.map { it.label }), MekaType.caption, askQuietInk())
                 }

@@ -143,7 +143,7 @@ struct BinsSheet: View {
         let rules = BinsPageRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let bin = rules.bin(view: v, key: key) {
-                Text(bin.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(bin.name).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Group {
                     Text(bin.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     if let note = bin.note { Text(note).font(MekaType.body).foregroundStyle(palette.textPrimary) }
@@ -151,12 +151,12 @@ struct BinsSheet: View {
                 .accessibilityElement(children: .combine)
                 removeButton("Remove \(bin.name)") { model.removeBin(bin.id) }
             } else if let move = rules.oneOff(view: v, key: key) {
-                Text(move.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(move.name).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(move.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 removeButton("Remove the one-off for \(move.name), \(move.line)") { model.removeBinMove(move.id) }
             } else if key == rules.KEY_REMIND {
                 let minute = Int(v.remindMinute)
-                Text(rules.REMINDER).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(rules.REMINDER).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Picker("Reminder", selection: Binding(get: { minute }, set: { model.setBinReminder(minute: $0) })) {
                     ForEach(v.remindChoices.map { Int($0.int32Value) }, id: \.self) { m in
                         Text(LocalClock.companion.formatMinute(m: Int32(m))).tag(m)
@@ -169,7 +169,7 @@ struct BinsSheet: View {
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.remindLine)
             } else if key == rules.KEY_COUNCIL {
-                Text(rules.COUNCIL).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(rules.COUNCIL).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.councilStatus(view: v)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 HStack(spacing: MekaSpace.xs) {
                     pill(rules.councilAction(view: v) + "…", isGold: gold.councilIsGold(view: v)) { chooseCalendar() }

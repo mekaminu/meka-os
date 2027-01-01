@@ -329,9 +329,9 @@ private struct AiSpendRow: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                            Text(MoreItem.ai.label).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                            Text(MoreItem.ai.label).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                             Text(LoneWordGlue.shared.kept(line: ai?.line ?? "Checking…"))
-                                .font(MekaType.caption)
+                                .font(MekaType.itemMeta)
                                 .foregroundStyle(ai?.lit == true ? warning : palette.textSecondary)
                                 .contentTransition(.opacity)
                                 .animation(MekaMotion.appear(reduced: reduceMotion), value: ai?.line)
@@ -395,7 +395,7 @@ private struct AiSpendRow: View {
     private func fallbackList(_ fallbacks: [AiFallbackLine]) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack {
-                Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Button(MoneyTabs.shared.INFO_DONE) { infoOpen = false }.keyboardShortcut(.defaultAction)
             }
@@ -431,9 +431,9 @@ private struct MoreRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     // Places and settings you open, not things you act on: the regular weight (type weight, 2026-10-06).
-                    Text(item.label).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
+                    Text(item.label).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                     Text(LoneWordGlue.shared.kept(line: line))
-                        .font(MekaType.caption)
+                        .font(MekaType.itemMeta)
                         .foregroundStyle(lit ? palette.accent : palette.textSecondary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: lit)
@@ -556,8 +556,8 @@ private struct AppearanceRow: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(MoreItem.appearance.label).font(MekaType.itemMeta).foregroundStyle(palette.textPrimary)
-                    Text(MoreItem.appearance.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
+                    Text(MoreItem.appearance.label).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
+                    Text(MoreItem.appearance.line).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
                 choiceMenu(choices.themeSheet(id: appearance)) { name in
@@ -865,7 +865,7 @@ private struct SettingsBoxView<Row: View>: View {
             Button(action: toggle) {
                 HStack {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(box.title).font(MekaType.metaStrong).foregroundStyle(palette.textPrimary)
+                        Text(box.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                         if !open {
                             FittingLine(choices: AskHubRules.shared.peekFitting(labels: rows.map(\.label)),

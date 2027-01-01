@@ -135,7 +135,7 @@ struct LifePageCardView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: MekaSpace.xs) {
                 // Walk-through 2026-12-06 A6 (g11a 1): a long title wraps; the count and "See all ›" keep their whole width.
-                Text(card.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(card.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if card.showsCount {
                     Text("\(card.count)").font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -165,12 +165,12 @@ struct LifePageCardView: View {
                 Button { onRow(r) } label: {
                     HStack(spacing: MekaSpace.xs) {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                            Text(r.name).font(MekaType.body).foregroundStyle(palette.textPrimary).lineLimit(1)
+                            Text(r.name).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary).lineLimit(1)
                             if !r.line.isEmpty {
                                 // Two lines: a long fact or emergency line comes whole from the core (A14). A22: where it
                                 // wraps it breaks at a dot, each part keeping its page's glue ("… Fri 1 Jan / 7 work days").
                                 let line = r.line
-                                DotListText(text: line, style: .caption, glue: { DotBreak.shared.partAsDrawn(line: line, part: $0) }, maxLines: 2)
+                                DotListText(text: line, style: .itemMeta, glue: { DotBreak.shared.partAsDrawn(line: line, part: $0) }, maxLines: 2)
                                     .foregroundStyle(palette.textSecondary).lineLimit(2)
                             }
                         }
@@ -178,7 +178,7 @@ struct LifePageCardView: View {
                         if !r.whenText.isEmpty {
                             // A lit day reads in the strong ink, semibold, not gold (walk-through 2026-12-06 A15).
                             let strong = LifePageRules.shared.rowDay(r: r) == .strong
-                            Text(r.whenText).font(strong ? MekaType.captionStrong : MekaType.caption)
+                            Text(r.whenText).font(strong ? MekaType.metaStrong : MekaType.itemMeta)
                                 .foregroundStyle(strong ? palette.textPrimary : palette.textSecondary)
                         }
                     }

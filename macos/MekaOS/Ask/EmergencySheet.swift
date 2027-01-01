@@ -129,7 +129,7 @@ struct EmergencySheet: View {
                 let id = row.id
                 let section = row.section
                 let title = row.title
-                Text(title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.partLabel(row: row)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 // Walk-through 2026-12-20 A2 (g20 1): the field holds the details to change in place (empty for a name
                 // alone), its hint names the line, and Save shows while what's typed differs from what's kept.

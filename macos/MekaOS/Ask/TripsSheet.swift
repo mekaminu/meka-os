@@ -267,7 +267,7 @@ struct TripsSheet: View {
     private func rowDetail(_ key: String, _ v: TripsView, _ today: Int64) -> some View {
         let rules = TripsPageRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(rules.sheetTitle(view: v, key: key, today: today)).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+            Text(rules.sheetTitle(view: v, key: key, today: today)).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if let trip = rules.trip(view: v, key: key) {
                 TripDetail(

@@ -521,7 +521,7 @@ private fun RunningCard(c: RoutineRunCard, actions: RunActions, modifier: Modifi
             Text(RoutineRules.RUNNING_NOW.uppercase(), style = MekaType.sectionLabel, color = (if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary),
                 modifier = Modifier.semantics { litGold = RoutinesGold.RUN_MARKS_ARE_GOLD })
             if (named) Text(LoneWordGlue.kept(c.name), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
-            Text(LoneWordGlue.kept(c.stepTitle), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+            Text(LoneWordGlue.kept(c.stepTitle), style = MekaType.cardTitle, color = Meka.colors.textPrimary)
             Text("${c.progress} · ${c.place} · ${c.state}", style = MekaType.caption,
                 color = if (c.waitingOnYou) (if (RoutinesGold.RUN_MARKS_ARE_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textTertiary)
         }

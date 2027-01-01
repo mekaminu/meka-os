@@ -60,6 +60,8 @@ export const ROLE_PAGES = [
   'Today/GoalsTodayCardView.swift', 'Today/TodayHabitsCard.swift', 'Today/FastingTodayCard.swift', 'Shell/RequestCardsView.swift',
   'Shell/TriageCardsView.swift', 'DesignSystem/MotionSetting.swift', 'Today/BriefSheet.swift', 'Today/ShutdownSheet.swift',
 ];
+/** Slice 3b: every page under Ask, both apps (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
+export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//];
 const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 
 /**
@@ -95,7 +97,7 @@ function pageTitleOffences(path, lines) {
 export function offences(path, text) {
   const kotlin = path.endsWith('.kt');
   const base = kotlin ? KOTLIN : path.endsWith('.swift') ? SWIFT : [];
-  const rules = ROLE_PAGES.some((p) => path.endsWith(p)) ? [...base, ROLE_RULE] : base;
+  const rules = ROLE_PAGES.some((p) => path.endsWith(p)) || ROLE_DIRS.some((re) => re.test(path)) ? [...base, ROLE_RULE] : base;
   const out = [];
   const lines = text.split('\n');
   lines.forEach((line, i) => {
@@ -159,10 +161,15 @@ if (process.argv.includes('--self-test')) {
     ['x/ask/WatchPane.kt', 'Text("Watch", style = MekaType.greeting, color = c,\n    modifier = Modifier.sharedTitleInPane(k))', 1],
     ['x/ask/WatchPane.kt', 'Text("Watch", style = MekaType.pageTitle, color = c,\n    modifier = Modifier.sharedTitleInPane(k))', 0],
     ['x/today/BriefPane.kt', 'Text("x", style = MekaType.greeting,\n    modifier = Modifier.sharedTitleInPane(k))', 0],
-    ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.upNextTitle).staggeredAppear(0)', 1],
+    ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.upNextTitle).staggeredAppear(0)', 2], // the role rule and the page-title rule,
     ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)', 0],
     ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.pageTitle).staggeredAppear(0)\nText(s).font(MekaType.caption).staggeredAppear(0)', 0],
     ['MekaOS/Ask/AskMekaSection.swift', 'Text(line).font(MekaType.body).staggeredAppear(0)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/ask/SchoolPane.kt', 'Text(card.title, style = MekaType.itemTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/ask/SchoolPane.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
+    ['macos/MekaOS/Ask/BinsSheet.swift', 'Text(bin.name).font(MekaType.upNextTitle)', 1],
+    ['macos/MekaOS/Ask/LeaveSheet.swift', 'Text(value).font(MekaType.itemTitle) // type: ok (a figure)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/goals/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 0],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

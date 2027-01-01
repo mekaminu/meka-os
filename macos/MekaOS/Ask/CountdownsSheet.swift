@@ -186,7 +186,7 @@ private struct HeroCard: View {
                     Text(onToday ? "NEXT UP · ON TODAY" : "NEXT UP")
                         .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                         .foregroundStyle(CountdownsGold.shared.NEXT_UP_IS_GOLD ? palette.accent : palette.textSecondary)
-                    Text(row.name).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                    Text(row.name).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                     Text(row.dateLine).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     if let extra = row.extra {
                         Text(extra).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -240,7 +240,7 @@ private struct SmallCard: View {
                     Text(row.dateLine).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(1)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: MekaSpace.xs) {
-                    Text(row.number).font(row.number.count > 3 ? MekaType.upNextTitle : MekaType.greetingCompact)
+                    Text(row.number).font(row.number.count > 3 ? MekaType.upNextTitle : MekaType.greetingCompact) // type: ok (a figure or stepper: slice 4's figure style)
                         .foregroundStyle(palette.textPrimary).contentTransition(.numericText())
                     if !row.unit.isEmpty {
                         Text(row.unit).font(MekaType.micro).foregroundStyle(palette.textSecondary)
@@ -296,7 +296,7 @@ private struct BigCountdown: View {
                     Text(row.number).font(row.number.count > 3 ? MekaType.clock : .system(size: 120, weight: .bold)) // type: ok, the design's huge number
                         .foregroundStyle(palette.textPrimary)
                     if !row.unit.isEmpty {
-                        Text("\(row.unit) to go").font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                        Text("\(row.unit) to go").font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary) // type: ok (a figure or stepper: slice 4's figure style)
                     }
                     Text(row.dateLine + (row.extra.map { " · \($0)" } ?? "")).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                     HStack(spacing: MekaSpace.xs) {

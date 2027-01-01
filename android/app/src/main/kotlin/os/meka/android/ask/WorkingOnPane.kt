@@ -388,7 +388,7 @@ internal fun JobCard(
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         // Found and fixing week 8, A7: laid for its width, so a hold never leaves an errand's first word alone on its line.
-        EasedText(j.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+        EasedText(j.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(LoneWordGlue.kept(j.status), style = MekaType.caption,
             color = if (j.needsYou) Meka.colors.textPrimary else Meka.colors.textSecondary)
         Text(WorkingOnRules.DID.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary,
@@ -526,7 +526,7 @@ internal fun ErrandCard(c: WorkingOnCard, modifier: Modifier, gold: Boolean = fa
             .testTag("working-on-card"),
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
-        Text(c.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
+        Text(c.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(WorkingOnRules.DID.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
         // Walk-through 2026-11-22, A22: the Birthday keeper's "… Sun 25 Oct · in / 4 days" split "in" from its number; the
         // line breaks at a dot where it wraps, so "in 4 days" goes down whole.

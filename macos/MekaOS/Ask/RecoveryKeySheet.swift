@@ -100,7 +100,7 @@ struct RecoveryKeySheet: View {
     @ViewBuilder private var words: some View {
         if let d = draft {
             let rows = d.rows
-            Text("Your 24 words").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text("Your 24 words").font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
             Text(LoneWordGlue.shared.kept(line: page.WORDS_NOTE)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let replaces = model.recoveryKey?.warning {
@@ -137,7 +137,7 @@ struct RecoveryKeySheet: View {
     @ViewBuilder private var confirm: some View {
         if let d = draft {
             let labels = d.confirmLabels
-            Text(RecoveryKeyRules.shared.CONFIRM).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(RecoveryKeyRules.shared.CONFIRM).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
             fieldsCard(labels)
             HStack(spacing: MekaSpace.xs) {
                 let ready = page.saveIsGold(answers: answers, busy: model.recoveryBusy)

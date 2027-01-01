@@ -140,7 +140,7 @@ struct LeaveSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let row = rules.leave(view: v, key: key) {
                 let id = row.id
-                Text(row.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(row.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(row.lineShown).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 if let note = row.note {
                     Text(note).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -153,7 +153,7 @@ struct LeaveSheet: View {
                 .accessibilityLabel("Remove \(row.title)")
             } else if let h = rules.holiday(view: v, key: key) {
                 let id = h.id
-                Text(h.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(h.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(h.lineShown).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 Text(h.noteShown).font(MekaType.caption)
                     .foregroundStyle(h.nudge ? warning : palette.textTertiary)
@@ -180,7 +180,7 @@ struct LeaveSheet: View {
             } else if key == rules.KEY_ALLOWANCE {
                 let allowance = v.allowance
                 let month = v.yearStartMonth
-                Text(rules.ALLOWANCE).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(rules.ALLOWANCE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 stepper(rules.DAYS_A_YEAR, LeaveRules.shared.daysWord(n: allowance)) {
                     model.setLeaveAllowance(days: max(Int32(LeaveRules.shared.MIN_ALLOWANCE), allowance - 1), yearStartMonth: month)
                 } more: {
@@ -205,18 +205,18 @@ struct LeaveSheet: View {
         HStack(spacing: MekaSpace.xs) {
             Text(title).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             Spacer()
-            Button("−", action: less).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD))
+            Button("−", action: less).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD)) // type: ok (a figure or stepper: slice 4's figure style)
                 .accessibilityLabel("\(title): fewer")
             // A19: centred in the widest value's width, so − and + line up on both steppers.
-            Text(LeavePageRules.shared.STEPPER_WIDEST).font(MekaType.itemTitle).hidden()
+            Text(LeavePageRules.shared.STEPPER_WIDEST).font(MekaType.itemTitle).hidden() // type: ok (a figure or stepper: slice 4's figure style)
                 .accessibilityHidden(true)
                 .overlay {
-                    Text(value).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(value).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary) // type: ok (a figure or stepper: slice 4's figure style)
                         .fixedSize()
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: value)
                 }
-            Button("+", action: more).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD))
+            Button("+", action: more).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD)) // type: ok (a figure or stepper: slice 4's figure style)
                 .accessibilityLabel("\(title): more")
         }
     }

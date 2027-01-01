@@ -171,7 +171,7 @@ struct FamilySheet: View {
         let rules = FamilyPageRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if key == rules.LINKS_KEY {
-                Text(rules.LINKS_TITLE).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(rules.LINKS_TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 ForEach(model.family?.rows ?? [], id: \.id) { r in
                     let rowKey = rules.rowKey(id: r.id)
                     Button {
@@ -195,7 +195,7 @@ struct FamilySheet: View {
                 }
             } else if let row = rules.link(v: model.family, rowKey: key) {
                 let id = row.id
-                Text(row.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(row.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(LoneWordGlue.shared.kept(line: row.line)).font(MekaType.body).foregroundStyle(palette.textPrimary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: row.line)

@@ -220,7 +220,7 @@ private fun StatusSection(view: RecoveryKeyView?, saved: Boolean, busy: Boolean,
 @Composable
 private fun WordsSection(draft: RecoveryKeyDraft, warning: String?, onWritten: () -> Unit, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text("Your 24 words", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text("Your 24 words", style = MekaType.cardTitle, color = Meka.colors.textPrimary)
         Text(LoneWordGlue.kept(RecoveryKeyPageRules.WORDS_NOTE), style = MekaType.caption, color = Meka.colors.textSecondary)
         warning?.let { Text(LoneWordGlue.kept(it), style = MekaType.caption, color = Meka.colors.textSecondary) }
         Column(
@@ -254,7 +254,7 @@ private fun ConfirmSection(
     draft: RecoveryKeyDraft, answers: MutableList<String>, busy: Boolean, problem: String?, onSave: () -> Unit, onBack: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
-        Text(RecoveryKeyRules.CONFIRM, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(RecoveryKeyRules.CONFIRM, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
         // Week 9, A11 (g18 18; RecoveryKeyPageRules.FIELDS_IN_CARD): the labels and fields are one raised card, each field
         // on the page's surface inside it, and why the words don't match is its last line, over the buttons.
         val cardShape = RoundedCornerShape(MekaRadius.m)

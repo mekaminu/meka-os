@@ -670,7 +670,7 @@ private fun KidsEmptyCard(line: String, onAboutYou: () -> Unit) {
     ) {
         Text(LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         Text(
-            KidsPageRules.OPEN_ABOUT_YOU, style = MekaType.itemTitle, color = Meka.colors.onAccent,
+            KidsPageRules.OPEN_ABOUT_YOU, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button: slice 4)
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                 .clickable(role = Role.Button) { onAboutYou() }.minTouch()
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),

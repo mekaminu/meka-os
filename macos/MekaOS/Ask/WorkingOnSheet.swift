@@ -155,7 +155,7 @@ struct WorkingOnSheet: View {
         let copyLeads = j.copyLeads && canCopy && draft != nil
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             // Found and fixing week 8, A7, as the Fold: laid for its width, so a hold never leaves the first word alone.
-            EasedText(text: j.title, font: MekaType.itemTitle, baseSize: 15).foregroundStyle(palette.textPrimary)
+            EasedText(text: j.title, font: MekaType.cardTitle, baseSize: 14).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(LoneWordGlue.shared.kept(line: j.status)).font(MekaType.caption)
                 .foregroundStyle(j.needsYou ? palette.textPrimary : palette.textSecondary)
@@ -255,7 +255,7 @@ struct WorkingOnSheet: View {
             Text(r.status.uppercased()).font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                 .foregroundStyle(r.needsYou ? palette.textPrimary : palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(r.business).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(r.business).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if r.live {
                 liveView(r)
@@ -402,7 +402,7 @@ struct WorkingOnSheet: View {
     /// Read the call: the whole call in words and how long it's kept.
     private func readPanel(_ r: BookingCallRow) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(BookingLiveRules.shared.READ_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(BookingLiveRules.shared.READ_TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             Text(LoneWordGlue.shared.kept(line: [r.lengthLine ?? r.business, r.result].compactMap { $0 }.joined(separator: " · ")))
                 .font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -533,7 +533,7 @@ struct WorkingOnSheet: View {
     /// Edit the call card: who to ring, their number and anything Obi should ask for; Save and Cancel.
     private func callEditPanel(_ id: String) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(BookingCallRules.shared.EDIT_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(BookingCallRules.shared.EDIT_TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             Text(BookingCallRules.shared.EDIT_BUSINESS).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             TextField(BookingCallRules.shared.EDIT_BUSINESS, text: $callBusiness).textFieldStyle(.roundedBorder)
             Text(BookingCallRules.shared.EDIT_NUMBER).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -664,7 +664,7 @@ struct WorkingOnSheet: View {
 
     private func askPanel() -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(ObiJobRules.shared.SHEET_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(ObiJobRules.shared.SHEET_TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             Text(LoneWordGlue.shared.kept(line: ObiJobRules.shared.INTRO)).font(MekaType.caption)
                 .foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -687,7 +687,7 @@ struct WorkingOnSheet: View {
     /// The answer popover: "Answer Obi", what he needs, one field, Tell Obi and Cancel.
     private func answerPanel(_ id: String, need: String) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(ObiJobRules.shared.ANSWER_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(ObiJobRules.shared.ANSWER_TITLE).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             if !need.isEmpty {
                 Text(LoneWordGlue.shared.kept(line: need)).font(MekaType.caption)
                     .foregroundStyle(palette.textSecondary)
@@ -804,7 +804,7 @@ struct WorkingOnSheet: View {
         let errandCode = c.errand.code
         let gold = lead == WorkingOnGold.shared.key(card: c.errand.code, act: c.errand.openLabel)
         return VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(c.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             label(WorkingOnRules.shared.DID)
             // Walk-through 2026-11-22, A22: "… Sun 25 Oct / in 4 days", never "· in / 4 days".

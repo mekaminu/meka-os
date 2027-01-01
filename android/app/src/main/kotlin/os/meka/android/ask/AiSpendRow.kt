@@ -100,12 +100,12 @@ internal fun AiSpendRow(ai: AiStatusView?, modifier: Modifier = Modifier, inBox:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(MoreItem.AI.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
+                Text(MoreItem.AI.label, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
                 AnimatedContent(
                     targetState = line,
                     transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                     label = "ai-row-line",
-                ) { l -> Text(LoneWordGlue.kept(l), style = MekaType.caption, color = lineColor, maxLines = 3) }
+                ) { l -> Text(LoneWordGlue.kept(l), style = MekaType.itemMeta, color = lineColor, maxLines = 3) }
             }
             // Week 8, A15 (g9a 12): what each feature does without the AI is help, behind an ⓘ (there only while it can't answer).
             AnimatedVisibility(fallbacks.isNotEmpty(), enter = fadeIn(MekaMotion.appear(reduced)), exit = fadeOut(MekaMotion.appear(reduced))) {

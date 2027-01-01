@@ -115,7 +115,7 @@ struct ErrandsSheet: View {
         let rules = ErrandsPageRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let place = rules.place(view: v, key: key) {
-                Text(place.place).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(place.place).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 ForEach(place.rows, id: \.id) { row in
                     let id = row.id
                     ErrandRowView(row: row, palette: palette, primary: "Done",
@@ -127,7 +127,7 @@ struct ErrandsSheet: View {
             } else if let errand = rules.errand(view: v, key: key) {
                 let id = errand.id
                 let isDone = errand.done
-                Text(errand.shown).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(errand.shown).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 ErrandRowView(row: errand, palette: palette, primary: ErrandRules.shared.rowAction(done: isDone),
                               onPrimary: { model.errandDone(id, done: !isDone) },
                               onRemove: {

@@ -77,7 +77,7 @@ struct MoneyChatPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(MoneyChat.shared.HEAD).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(MoneyChat.shared.HEAD).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             ScrollViewReader { proxy in
                 ScrollView {

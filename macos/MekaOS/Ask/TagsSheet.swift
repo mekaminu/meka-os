@@ -240,7 +240,7 @@ struct TagMenu: View {
             }
         } label: {
             HStack(spacing: MekaSpace.xs) {
-                Text(rules.ROW_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(rules.ROW_TITLE).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 if let pill {
                     Circle().fill(pill.colour.ink(dark: scheme == .dark))

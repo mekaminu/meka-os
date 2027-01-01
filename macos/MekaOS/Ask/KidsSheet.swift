@@ -158,7 +158,7 @@ struct KidsSheet: View {
     private func rowDetail(_ key: String, _ v: KidsView) -> some View {
         let rules = KidsPageRules.shared
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(rules.sheetTitle(view: v, key: key)).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+            Text(rules.sheetTitle(view: v, key: key)).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if let kid = rules.kid(view: v, key: key) {
                 if rules.isMoney(key: key) {

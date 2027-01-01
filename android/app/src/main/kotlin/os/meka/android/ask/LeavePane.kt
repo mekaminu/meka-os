@@ -281,18 +281,18 @@ private fun leaveWarning(): Color = if (LeaveGold.WARNING_IS_GOLD) Meka.colors.a
 private fun Stepper(label: String, value: String, less: () -> Unit, more: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
-        Text("−", style = MekaType.itemTitle, color = leaveInk(LeaveGold.STEPPER_IS_GOLD),
+        Text("−", style = MekaType.itemTitle, color = leaveInk(LeaveGold.STEPPER_IS_GOLD), // type: ok (the stepper's figure: slice 4)
             modifier = Modifier.clickable(role = Role.Button, onClick = less)
                 .semantics { contentDescription = "$label: fewer"; litGold = LeaveGold.STEPPER_IS_GOLD }.minTouchSquare().padding(horizontal = MekaSpace.m))
         // A19: the value sits centred in the widest value's width, so − and + line up on both steppers.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.testTag("leave-stepper-value")) {
-            Text(LeavePageRules.STEPPER_WIDEST, style = MekaType.itemTitle, color = Color.Transparent,
+            Text(LeavePageRules.STEPPER_WIDEST, style = MekaType.itemTitle, color = Color.Transparent, // type: ok (the stepper's figure: slice 4)
                 modifier = Modifier.clearAndSetSemantics { })
             Crossfade(value, animationSpec = MekaMotion.appear(Meka.reducedMotion), label = "leave-$label") { t ->
-                Text(t, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                Text(t, style = MekaType.itemTitle, color = Meka.colors.textPrimary) // type: ok (the stepper's figure: slice 4)
             }
         }
-        Text("+", style = MekaType.itemTitle, color = leaveInk(LeaveGold.STEPPER_IS_GOLD),
+        Text("+", style = MekaType.itemTitle, color = leaveInk(LeaveGold.STEPPER_IS_GOLD), // type: ok (the stepper's figure: slice 4)
             modifier = Modifier.clickable(role = Role.Button, onClick = more)
                 .semantics { contentDescription = "$label: more"; litGold = LeaveGold.STEPPER_IS_GOLD }.minTouchSquare().padding(horizontal = MekaSpace.m))
     }

@@ -161,7 +161,7 @@ struct SchoolSheet: View {
             if let row = rules.row(view: v, key: key) {
                 let id = row.id
                 let title = row.title
-                Text(title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.partLabel(view: v, row: row)).font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     Text(row.line).font(MekaType.body).foregroundStyle(palette.textPrimary)
@@ -293,7 +293,7 @@ struct SchoolSheet: View {
     @ViewBuilder
     private func termsCard(_ card: SchoolTermCard) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(card.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(card.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
             Text(card.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)

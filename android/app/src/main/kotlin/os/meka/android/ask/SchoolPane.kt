@@ -347,7 +347,7 @@ private fun TermsCard(
     ) {
         // Quality gate slice 16's findings: no spacedBy here, so a part with nothing to show (no new dates, nothing said)
         // leaves no gap; each part that shows brings its own gap above it, and the card ends just under its words.
-        Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(card.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
         Crossfade(card.line, animationSpec = MekaMotion.appear(reduced), label = "school-terms-line") { line ->
             Text(line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
         }

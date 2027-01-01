@@ -593,12 +593,12 @@ internal fun MoreRow(
                 d != null -> Modifier.sharedPlace(SharedMotion.placeKey(d, PlaceVia.MORE))
                 else -> Modifier.sharedTitle(SharedMotion.paneKey(item), visible = !paneOpen)
             }
-            Text(item.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = move)
+            Text(item.label, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = move)
             AnimatedContent(
                 targetState = line,
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "more-row-line",
-            ) { l -> Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.caption, color = lineColor, maxLines = 2) }
+            ) { l -> Text(os.meka.core.domain.LoneWordGlue.kept(l), style = MekaType.itemMeta, color = lineColor, maxLines = 2) }
         }
         if (opens) Text("›", style = MekaType.itemMeta, color = Meka.colors.textTertiary, modifier = Modifier.padding(start = MekaSpace.xs))
     }
@@ -755,10 +755,10 @@ internal fun AppearanceRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(MoreItem.APPEARANCE.label, style = MekaType.itemMeta, color = Meka.colors.textPrimary)
+                Text(MoreItem.APPEARANCE.label, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
                 // Found and fixing week 10, A3 (g20 2): never the theme twice (this line over the Theme row's "Theme · Dark").
                 Text(AppearanceChoiceRules.headLine(theme.choice.name.lowercase(), Meka.motion.stored, open),
-                    style = MekaType.caption, color = Meka.colors.textSecondary,
+                    style = MekaType.itemMeta, color = Meka.colors.textSecondary,
                     modifier = Modifier.testTag(APPEARANCE_HEAD_LINE_TAG))
             }
             val turn by animateFloatAsState(if (open) 90f else 0f, MekaMotion.appear(Meka.reducedMotion), label = "appearance-chevron")

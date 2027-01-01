@@ -95,8 +95,17 @@ and `upNextTitle` (26) are retired page by page.
    a page title under Ask or Goals that isn't `pageTitle` (the Fold's `sharedTitleInPane` title, a Mac sheet's first
    text); `AskPageTitleTypeTest` asserts a Life page and Settings. Left: the big Money and countdown figures (slice
    4's figure style), Today's brief and shut down titles and the Work pages (slice 5).
-   **Slice 3b:** rows in pages `rowTitle` with a meta line; the hub's rows the same; Life's card titles `cardTitle`;
-   the Mac sheets' inner headings (`upNextTitle`) a sheet title or card title; Ask's pages join `ROLE_PAGES`.
+   **Slice 3b (landed 2027-01-01):** Ask's rows. Every Life card's title is `cardTitle` (was 19 sp medium / 15 pt), its
+   rows' names `rowTitle` (were body, 17 / 13) with the line under each and its day in `itemMeta` / `metaStrong` (were
+   caption, 13 / 11); the hub's Settings rows (and Navilife's AI and Appearance) `rowTitle` with an `itemMeta` line
+   (were 15 / 13), a Settings box's title `cardTitle`; the Add sheet's choices `rowTitle` over `itemMeta`. Inside the
+   pages: card titles (Working on's jobs, a booking call, School, Money's ideas, a routine's running step, a train-time
+   page's headings, the recovery key's two) `cardTitle`; on the Mac every row's detail sheet names itself `nowTitle`
+   (was 20 pt), as the Fold's `LifeSheet` does, popovers' titles `cardTitle`, Tags' and Team's rows `rowTitle`. Left
+   on purpose, marked `type: ok`: figures and steppers (Money's totals and balances, Team's tiles, Leave's steppers,
+   Countdowns' numbers) and filled buttons, both slice 4. The type check's `ROLE_DIRS` now covers every file under
+   Ask on both apps; `AskRowTypeTest` asserts a Life card. Rows still in `body` (17) inside single pages become the
+   look's 16 when slice 4 sets body to the Body step. Goals' habit cards stay for slice 5 with Goals.
 4. **Slice 4:** the token values to the look's numbers (meta 14, body 16, label 11, greeting 28), one label style,
    buttons off `itemTitle`, then `itemTitle` retired. This changes every page at once, so it goes with before/after
    shots for Meka's eye (board: Needs Meka) before it lands.

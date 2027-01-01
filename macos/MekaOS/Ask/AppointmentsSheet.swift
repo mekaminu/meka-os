@@ -121,7 +121,7 @@ struct AppointmentsSheet: View {
             if let row = rules.row(view: v, key: key) {
                 let id = row.id
                 let title = row.title
-                Text(title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(row.line).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 Text(row.status).font(MekaType.caption)
                     .foregroundStyle(row.lit ? palette.accent : palette.textSecondary)

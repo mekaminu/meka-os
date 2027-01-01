@@ -104,7 +104,7 @@ struct LifeAdminSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if key == rules.WEEK_KEY || key == rules.NEXT_KEY {
                 Text(v.thisWeek?.whenLine ?? v.next?.whenLine ?? rules.HOUR)
-                    .font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                    .font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(rules.weekLine(view: v)).font(MekaType.body)
                     .foregroundStyle(v.skipped ? palette.textTertiary : palette.textPrimary)
                     .contentTransition(.opacity)
@@ -125,7 +125,7 @@ struct LifeAdminSheet: View {
                         .contentTransition(.opacity)
                 }
             } else if let job = rules.job(view: v, key: key) {
-                Text(job.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(job.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 if let line = job.lineShown {
                     Text(line).font(MekaType.body).foregroundStyle(palette.textPrimary)
                 }

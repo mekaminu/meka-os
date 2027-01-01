@@ -374,7 +374,7 @@ struct RoutinesSheet: View {
                 if named {
                     Text(LoneWordGlue.shared.kept(line: c.name)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 }
-                Text(LoneWordGlue.shared.kept(line: c.stepTitle)).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(LoneWordGlue.shared.kept(line: c.stepTitle)).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Text("\(c.progress) · \(c.place) · \(c.state)").font(MekaType.caption)
                     .foregroundStyle(c.waitingOnYou ? (RoutinesGold.shared.RUN_MARKS_ARE_GOLD ? palette.accent : palette.textPrimary) : palette.textTertiary)
             }

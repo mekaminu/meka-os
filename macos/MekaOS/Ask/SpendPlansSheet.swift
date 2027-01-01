@@ -161,7 +161,7 @@ struct SpendPlansSheet: View {
 
     private var newPlanPopover: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(SpendPlanRules.shared.NEW_SHEET).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(SpendPlanRules.shared.NEW_SHEET).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             TextField(SpendPlanRules.shared.NEW_HINT, text: $newText)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel(SpendPlanRules.shared.NEW_DESCRIPTION)
@@ -286,7 +286,7 @@ struct SpendPlansSheet: View {
             Text(SpendPlanRules.shared.SAME_HEAD).font(MekaType.body).foregroundStyle(palette.textPrimary)
             HStack(spacing: MekaSpace.m) {
                 stepButton("−", "Less each") { model.stepSpendPlanEach(plan.id, up: false) }
-                Text(f.each).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).contentTransition(.numericText())
+                Text(f.each).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).contentTransition(.numericText()) // type: ok (a figure or stepper: slice 4's figure style)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: f.each)
                 stepButton("+", "More each") { model.stepSpendPlanEach(plan.id, up: true) }
             }
@@ -296,7 +296,7 @@ struct SpendPlansSheet: View {
                 .font(MekaType.itemMeta).foregroundStyle(palette.accent)
                 .popover(isPresented: $rateOpen, arrowEdge: .trailing) {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                        Text(SpendPlanRules.shared.RATE_SHEET).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        Text(SpendPlanRules.shared.RATE_SHEET).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                         // Slice 3: today's looked-up rate first, his own below it (his wins while it's typed).
                         Text(f.todayLine).font(MekaType.body).foregroundStyle(palette.textPrimary)
                         Text(SpendPlanRules.shared.RATE_HELP).font(MekaType.caption).foregroundStyle(palette.textSecondary)
@@ -456,7 +456,7 @@ struct SpendPlansSheet: View {
         let foreign = plan.foreign != nil
         let row = editing
         return VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(row == nil ? SpendPlanRules.shared.ADD_SHEET : SpendPlanRules.shared.EDIT_SHEET).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(row == nil ? SpendPlanRules.shared.ADD_SHEET : SpendPlanRules.shared.EDIT_SHEET).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
             TextField(foreign ? "Mum" : "Football boots", text: $name).textFieldStyle(.roundedBorder)
             TextField(foreign ? "Note (optional)" : "For Sam (optional)", text: $note).textFieldStyle(.roundedBorder)
             TextField(foreign ? "Amount (blank = same for everyone)" : "How much, like 45", text: $amount).textFieldStyle(.roundedBorder)

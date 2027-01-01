@@ -110,7 +110,7 @@ struct TeamSheet: View {
     private func tile(_ t: TeamTile) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             // Team, simpler: the number over its small label.
-            Text(t.value).font(MekaType.itemTitle).foregroundStyle(ink(t.lit && TeamPageRules.shared.NUMBER_IS_GOLD))
+            Text(t.value).font(MekaType.itemTitle).foregroundStyle(ink(t.lit && TeamPageRules.shared.NUMBER_IS_GOLD)) // type: ok (a figure or stepper: slice 4's figure style)
                 .contentTransition(.numericText())
             Text(t.label).font(MekaType.caption).foregroundStyle(t.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
         }
@@ -157,7 +157,7 @@ struct TeamSheet: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: MekaSpace.xs) {
-                Text(title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 trailing()
             }
             .padding(.bottom, MekaSpace.xxs)
@@ -233,7 +233,7 @@ struct TeamSheet: View {
                     icon(code)
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                         HStack(spacing: MekaSpace.xs) {
-                            Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(c.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                             TeamStatusDot(live: c.status.live, palette: palette)
                             Text(c.status.label).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
                         }
@@ -320,7 +320,7 @@ struct TeamSheet: View {
             HStack(spacing: MekaSpace.m) {
                 icon(code)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(c.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                    Text(c.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Text(LoneWordGlue.shared.kept(line: c.level)).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

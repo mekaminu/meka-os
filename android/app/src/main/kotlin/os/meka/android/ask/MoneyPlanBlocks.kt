@@ -175,8 +175,8 @@ private fun MoneyLeadIdeaCard(i: MoneyIdea, onOpen: () -> Unit, onAct: () -> Uni
                 .wrapContentHeight(),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
-            Text(i.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(i.figure, style = MekaType.itemTitle, color = checkFigure(i.lit), maxLines = 1,
+            Text(i.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(i.figure, style = MekaType.cardTitle, color = checkFigure(i.lit), maxLines = 1,
                 modifier = Modifier.semantics { litGold = MoneyCheckGold.FIGURE_IS_GOLD })
         }
         // Walk-through 2026-11-22, A22: why breaks at its dot where it wraps, so its last sentence never sends "in October ·
@@ -207,8 +207,8 @@ internal fun MoneyIdeaDetails(i: MoneyIdea, onAct: () -> Unit, onRemind: () -> U
     Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = i.spoken }.testTag("money-idea-head"),
             horizontalArrangement = Arrangement.spacedBy(MekaSpace.m)) {
-            Text(i.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(i.figure, style = MekaType.itemTitle, color = checkFigure(i.lit),
+            Text(i.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(i.figure, style = MekaType.cardTitle, color = checkFigure(i.lit),
                 modifier = Modifier.semantics { litGold = MoneyCheckGold.FIGURE_IS_GOLD }.testTag("money-idea-figure"))
         }
         // A28 slice 5: no lone "year."; A22: why breaks at its dot where it wraps ("… so far in October / 10 days to go.").

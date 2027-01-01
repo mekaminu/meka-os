@@ -186,7 +186,7 @@ private struct GiftOccasionView: View {
         let ideas = row.ideas
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(row.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
+                Text(row.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).accessibilityAddTraits(.isHeader)
                 Text(row.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 Text(row.note).font(MekaType.caption).foregroundStyle(row.noteLit ? palette.accent : palette.textSecondary)
             }
