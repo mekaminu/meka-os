@@ -203,7 +203,7 @@ private fun CourseRow(c: StudyCourseView, onOpen: () -> Unit) {
     ) {
         CourseRing(c.fraction, "${c.pct}", 40.dp, 4.dp, null, gold = GoalsPageGold.RING_IS_GOLD)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(c.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(c.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // A22: "Next: Pivot tables · Module 2: Core skills" breaks at its dot where it wraps, never ending a line on "·".
             DotListText(c.line, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.testTag("study-line-${c.id}"))
             c.next?.let { DotListText(it, style = MekaType.caption, color = if (c.allDone) Meka.colors.success else Meka.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("study-next-${c.id}")) }

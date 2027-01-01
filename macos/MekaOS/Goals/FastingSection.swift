@@ -31,7 +31,7 @@ struct FastingSection: View {
                         }
                         .frame(width: MekaSpace.xxl, height: MekaSpace.xxl)
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                            Text(s.tileTitle).font(MekaType.itemTitle).monospacedDigit().foregroundStyle(palette.textPrimary)
+                            Text(s.tileTitle).font(MekaType.cardTitle).monospacedDigit().foregroundStyle(palette.textPrimary)
                             Text(s.subLine).font(MekaType.itemMeta).monospacedDigit()
                                 .foregroundStyle(s.isFasting ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
                             Text(planLine).font(MekaType.caption).foregroundStyle(palette.textTertiary)
@@ -77,7 +77,7 @@ struct FastUntilPicker: View {
         let pick = FastingRules.shared.untilPick(nowMs: nowMs, untilMs: Self.ms(date))
         let range = Self.date(FastingRules.shared.untilEarliest(nowMs: nowMs))...Self.date(FastingRules.shared.untilLatest(nowMs: nowMs))
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Fast until").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text("Fast until").font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
             DatePicker("Ends", selection: $date, in: range, displayedComponents: [.date, .hourAndMinute])
                 .datePickerStyle(.field).labelsHidden()
             Text(pick.line)

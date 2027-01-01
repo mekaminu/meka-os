@@ -76,7 +76,7 @@ struct FastingSheet: View {
                 .frame(maxWidth: .infinity)
                 .staggeredAppear(1)
             if let done = v.current?.doneLine {
-                Text(done).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(FastingGold.shared.LINE_IS_GOLD))
+                Text(done).font(MekaType.cardTitle).foregroundStyle(palette.goalsInk(FastingGold.shared.LINE_IS_GOLD))
                     .frame(maxWidth: .infinity)
                     .transition(.opacity)
             }
@@ -262,7 +262,7 @@ struct FastingSheet: View {
             Text(FastingScreenRules.shared.NOW_TITLE.uppercased())
                 .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)
                 .foregroundStyle(FastingGold.shared.NOW_IS_GOLD ? palette.accent : palette.textTertiary)
-            Text(n.stage.name).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(n.stage.name).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
             Text(n.stage.body).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: MekaSpace.xs) {
@@ -294,7 +294,7 @@ struct FastingSheet: View {
                 .popover(isPresented: $stagesInfoOpen, arrowEdge: .trailing) {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
                         HStack {
-                            Text(FastingScreenRules.shared.STAGES_INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(FastingScreenRules.shared.STAGES_INFO_TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                             Spacer()
                             Button(MoneyTabs.shared.INFO_DONE) { stagesInfoOpen = false }.keyboardShortcut(.defaultAction)
                         }

@@ -110,6 +110,11 @@ and `upNextTitle` (26) are retired page by page.
    buttons off `itemTitle`, then `itemTitle` retired. This changes every page at once, so it goes with before/after
    shots for Meka's eye (board: Needs Meka) before it lands.
 5. **Slice 5:** the open Fold and the Mac checked page by page against the same roles.
+   **Slice 5a (landed 2027-01-01):** Goals on both apps. A habit's name, a goal's milestones, a goal's today rows, Plan my
+   goals' rows (a goal in it `cardTitle`), the add rows and Top priorities' rows are `rowTitle`; a goal card's title,
+   fasting's tile, stage and done line, a study course, a session card and the priority picker's heading `cardTitle`.
+   Marked `type: ok` for slice 4: Top priorities' numbers and the fast's end time (figures), fasting's › (a glyph) and
+   the Mac's menu and offer buttons. `ROLE_DIRS` covers `android/goals` and `MekaOS/Goals`; `GoalsTypeTest`.
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

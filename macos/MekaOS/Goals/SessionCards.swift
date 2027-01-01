@@ -43,7 +43,7 @@ private struct SessionCardView: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(card.heading).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(card.heading).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                     Text(card.line).font(MekaType.itemMeta).foregroundStyle(lit ? palette.accent : palette.textSecondary)
                     if let n = card.note {
                         Text("“\(n)”").font(MekaType.body).foregroundStyle(palette.textSecondary)

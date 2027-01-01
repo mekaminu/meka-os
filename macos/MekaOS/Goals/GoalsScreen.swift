@@ -72,7 +72,7 @@ struct GoalsScreen: View {
                             model.letMekaBook(offer.id)
                             open = offer.id
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD)) // type: ok (a button, slice 4)
                         Text(SessionRules.shared.BOOK_OFFER_CAPTION)
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
@@ -218,7 +218,7 @@ private struct HabitRowView: View {
 
                 Button(action: toggle) {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(habit.title).font(MekaType.itemTitle)
+                        Text(habit.title).font(MekaType.rowTitle)
                             .foregroundStyle(habit.doneToday ? palette.textSecondary : palette.textPrimary)
                         Text(habit.meta).font(MekaType.itemMeta)
                             .foregroundStyle(habit.pace == .behind ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)
@@ -391,7 +391,7 @@ private struct GoalRowView: View {
                     }
                     .frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(goal.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        Text(goal.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                         if let target = goal.target {
                             Text(target).font(MekaType.body).foregroundStyle(palette.textSecondary)
                         }
@@ -492,7 +492,7 @@ private struct GoalDetailsView: View {
                     }
                 }
             }
-            .font(MekaType.itemTitle).foregroundStyle(palette.accent)
+            .font(MekaType.itemTitle).foregroundStyle(palette.accent) // type: ok (menu buttons, slice 4)
             // Walk-through week 5, A17: What done looks like and Why it matters are rows opening a sheet with the words
             // kept (Close · Save, Save disabled until they change; blank clears), not open boxes on the page.
             GoalAddRowButton(row: GoalTextRules.shared.targetRow(g: goal), palette: palette, inCard: true) { editing = .target }
@@ -616,7 +616,7 @@ private struct MilestonesView: View {
                     }
                     .buttonStyle(MekaPressStyle())
                     .accessibilityLabel((m.done ? "Untick " : "Tick ") + m.title)
-                    Text(m.title).font(MekaType.body).foregroundStyle(m.done ? palette.textSecondary : palette.textPrimary)
+                    Text(m.title).font(MekaType.rowTitle).foregroundStyle(m.done ? palette.textSecondary : palette.textPrimary)
                     Spacer()
                     Button("Remove") { remove(m.id) }
                         .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
@@ -815,7 +815,7 @@ private struct GoalNumberView: View {
                             model.setGoalNumberHabit(goal.id, pick.habitId)
                         }
                     }
-                    .font(MekaType.itemTitle).foregroundStyle(palette.accent)
+                    .font(MekaType.itemTitle).foregroundStyle(palette.accent) // type: ok (menu buttons, slice 4)
                 }
                 Button("Stop counting a number") { stopCounting() }
                     .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)
@@ -979,7 +979,7 @@ struct GoalAddRowButton: View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 // A row that can't open yet (Watch with no server) is dimmed, not lit gold (walk-through week 6, A13).
-                Text(row.label).font(MekaType.itemTitle)
+                Text(row.label).font(MekaType.rowTitle)
                     .foregroundStyle(!isEnabled ? palette.textTertiary : gold ? palette.accent : palette.textPrimary)
                 Text(row.line).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
@@ -1175,7 +1175,7 @@ private struct GoalPlanSheet: View {
             HStack(spacing: MekaSpace.m) {
                 TickRingView(done: on, palette: palette).frame(width: 18, height: 18)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(r.title).font(r.isGoal ? MekaType.itemTitle : MekaType.body).foregroundStyle(palette.textPrimary)
+                    Text(r.title).font(r.isGoal ? MekaType.cardTitle : MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                     Text(r.meta).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
             }
@@ -1268,7 +1268,7 @@ struct GoalMenu: View {
                 }
             } label: {
                 HStack {
-                    Text("Goal").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text("Goal").font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                     Spacer()
                     Text(goals.first { $0.id == task.goalId }?.title ?? "No goal").font(MekaType.itemMeta)
                         .foregroundStyle(task.goalId == nil ? palette.textSecondary : (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary))

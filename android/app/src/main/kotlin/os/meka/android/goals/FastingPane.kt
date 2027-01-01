@@ -162,13 +162,13 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
         }
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            Text(s.tileTitle, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+            Text(s.tileTitle, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
             Text(s.subLine, style = MekaType.itemMeta, color = if (s.isFasting) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
                 modifier = Modifier.goalsMark(s.isFasting && GoalsPageGold.LINE_IS_GOLD))
             Text(v.plan.line, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         Spacer(Modifier.width(MekaSpace.xs))
-        Text("›", style = MekaType.itemTitle, color = goalsInk(GoalsPageGold.LINK_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD))
+        Text("›", style = MekaType.itemTitle, color = goalsInk(GoalsPageGold.LINK_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD)) // type: ok (a glyph)
     }
 }
 
@@ -252,7 +252,7 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
         item(key = "ring") { BigRing(s, burst.value, Modifier.appear(rememberAppearance(1))) }
         cur?.doneLine?.let { done ->
             item(key = "done") {
-                Text(done, style = MekaType.itemTitle, color = goalsInk(FastingGold.LINE_IS_GOLD), textAlign = TextAlign.Center,
+                Text(done, style = MekaType.cardTitle, color = goalsInk(FastingGold.LINE_IS_GOLD), textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().goalsMark(FastingGold.LINE_IS_GOLD))
             }
         }
@@ -354,7 +354,7 @@ internal fun FastingPane(core: MekaCore, onClose: () -> Unit, backLabel: String 
                 ) {
                     Text(FastingScreenRules.NOW_TITLE.uppercase(), style = MekaType.sectionLabel,
                         color = if (FastingGold.NOW_IS_GOLD) Meka.colors.accent else Meka.colors.textTertiary, modifier = Modifier.goalsMark(FastingGold.NOW_IS_GOLD))
-                    Text(n.stage.name, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                    Text(n.stage.name, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                     Text(n.stage.body, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Badge(n.stage.evidence, n.tone)

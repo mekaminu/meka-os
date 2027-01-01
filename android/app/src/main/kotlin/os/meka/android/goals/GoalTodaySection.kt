@@ -83,7 +83,7 @@ internal fun GoalTodaySection(g: GoalItem, actions: GoalTodayActions) {
                         .testTag("goal-today-task-${t.id}"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(t.title, style = MekaType.body, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f, fill = false))
+                    Text(t.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f, fill = false))
                     // Coloured tags, slice 4: the task's tag as its pill after the title (fades in when set).
                     os.meka.android.today.TaskTagPillSlot(t.tag, Modifier.padding(start = MekaSpace.xs))
                     Spacer(Modifier.weight(1f).widthIn(min = MekaSpace.xs))
@@ -109,7 +109,7 @@ private fun HabitLine(h: GoalTodayHabit, tick: () -> Unit) {
         TickCircle(h.today == HabitMark.DONE, h.title, tick)
         Spacer(Modifier.width(MekaSpace.xs))
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = h.spoken }) {
-            Text(h.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            Text(h.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
             Text(
                 h.markLine, style = MekaType.itemMeta,
                 color = when (h.today) {

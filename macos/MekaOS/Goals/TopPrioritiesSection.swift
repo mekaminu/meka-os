@@ -68,11 +68,11 @@ struct TopPrioritiesSection: View {
     private func row(_ r: TopPriorityRow, index i: Int, count: Int) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                Text("\(r.number)").font(MekaType.itemTitle).monospacedDigit()
+                Text("\(r.number)").font(MekaType.itemTitle).monospacedDigit() // type: ok (a figure)
                     .foregroundStyle(r.onToday ? palette.textPrimary : palette.textTertiary)
                     .frame(minWidth: MekaSpace.l, alignment: .leading)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(r.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                    Text(r.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                     // Coloured tags, slice 8 (the Mac): its goal line, then the task's tag as its pill (fades in when set).
                     if r.goalLine != nil || r.tag != nil {
                         HStack(spacing: MekaSpace.xs) {
@@ -132,13 +132,13 @@ struct TopPrioritiesSection: View {
     /// "Add to Top priorities": his loose tasks, newest first; a click adds one at the end.
     private var pick: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(R.ADD_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(R.ADD_TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
             if candidates.isEmpty {
                 Text(R.ADD_EMPTY).font(MekaType.caption).foregroundStyle(palette.textSecondary)
             }
             ForEach(candidates.prefix(8), id: \.id) { t in
                 Button { model.addTopPriority(t.id) } label: {
-                    Text(t.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                    Text(t.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         .padding(.vertical, MekaSpace.xs)
                 }

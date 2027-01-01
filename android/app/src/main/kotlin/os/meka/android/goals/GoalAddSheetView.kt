@@ -96,7 +96,7 @@ internal fun GoalAddRowView(row: GoalAddRow, modifier: Modifier = Modifier, enab
     ) {
         // A row that can't open yet (Watch with no server) is dimmed, not lit gold.
         // Walk-through 2026-12-06 A15: on a page whose one gold is another button the label reads in the strong ink.
-        Text(row.label, style = MekaType.itemTitle,
+        Text(row.label, style = MekaType.rowTitle,
             color = if (!enabled) Meka.colors.textTertiary else if (gold) Meka.colors.accent else Meka.colors.textPrimary,
             modifier = if (gold) Modifier else Modifier.semantics { litGold = false })
         Text(LoneWordGlue.kept(row.line), style = MekaType.caption, color = Meka.colors.textSecondary)

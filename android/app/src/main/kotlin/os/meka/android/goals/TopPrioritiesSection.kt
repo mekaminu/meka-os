@@ -171,11 +171,11 @@ internal fun TopPrioritiesSection(goals: List<GoalItem>, actions: TopPrioritiesA
                     .lightCardEdge(RoundedCornerShape(MekaRadius.m)).padding(MekaSpace.m),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
             ) {
-                Text(TopPriorityRules.ADD_TITLE, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                Text(TopPriorityRules.ADD_TITLE, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                 if (cands.isEmpty()) Text(TopPriorityRules.ADD_EMPTY, style = MekaType.caption, color = Meka.colors.textSecondary)
                 cands.take(8).forEach { t ->
                     Text(
-                        t.title, style = MekaType.body, color = Meka.colors.textPrimary,
+                        t.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.s))
                             .clickable(role = Role.Button) { run { actions.add(t.id) } }
                             .minTouch().padding(vertical = MekaSpace.xs).testTag("top-priority-pick-${t.id}"),
@@ -200,13 +200,13 @@ internal fun TopPrioritiesSection(goals: List<GoalItem>, actions: TopPrioritiesA
 
 /** "1  Email Sam" with "Towards Clear the garage" under it; the first three's number in the strong ink. */
 @Composable
-private fun PriorityLine(r: TopPriorityRow) {
+internal fun PriorityLine(r: TopPriorityRow) {
     Row(verticalAlignment = Alignment.Top) {
-        Text("${r.number}", style = MekaType.itemTitle, color = if (r.onToday) Meka.colors.textPrimary else Meka.colors.textTertiary,
+        Text("${r.number}", style = MekaType.itemTitle, color = if (r.onToday) Meka.colors.textPrimary else Meka.colors.textTertiary, // type: ok (a figure)
             modifier = Modifier.widthIn(min = MekaSpace.l))
         Spacer(Modifier.width(MekaSpace.xs))
         Column(Modifier.weight(1f)) {
-            Text(r.title, style = MekaType.body, color = Meka.colors.textPrimary)
+            Text(r.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
             // Coloured tags, slice 4: its goal line, then the task's tag as its pill (fades in when set).
             if (r.goalLine != null || r.tag != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 r.goalLine?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f, fill = false)) }

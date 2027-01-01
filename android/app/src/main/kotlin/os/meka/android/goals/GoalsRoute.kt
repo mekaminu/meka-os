@@ -498,7 +498,7 @@ private fun HabitRow(
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (expanded) "Hide settings" else "Show settings") { onToggle() },
             ) {
-                Text(h.title, style = MekaType.itemTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary)
+                Text(h.title, style = MekaType.rowTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary)
                 Text(h.meta, style = MekaType.itemMeta, color = if (h.pace == HabitPace.BEHIND) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
                     modifier = Modifier.goalsMark(h.pace == HabitPace.BEHIND && GoalsPageGold.LINE_IS_GOLD))
                 // A booked habit's week: "Booked Today 17:45 · Thu 17:45".
@@ -741,7 +741,7 @@ private fun GoalRowBody(
                 ProgressRing(fill.value, g.progressPct)
                 Spacer(Modifier.width(MekaSpace.m))
                 Column(Modifier.weight(1f)) {
-                    Text(g.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                    Text(g.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                     g.target?.let { Text(it, style = MekaType.body, color = Meka.colors.textSecondary) }
                     Text(g.meta, style = MekaType.itemMeta, color = Meka.colors.textTertiary)
                     // A numeric goal with a due date: where it stands against the pace (slice 3).
@@ -844,7 +844,7 @@ private fun Milestones(g: GoalItem, details: GoalDetails) {
                     contentAlignment = Alignment.Center,
                 ) { TickRing(m.done, Modifier.size(24.dp)) }
                 Spacer(Modifier.width(MekaSpace.m))
-                Text(m.title, style = MekaType.body, color = if (m.done) Meka.colors.textSecondary else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+                Text(m.title, style = MekaType.rowTitle, color = if (m.done) Meka.colors.textSecondary else Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                 RemovePill("Remove ${m.title}", compact = true) { details.removeMilestone(m.id) { t -> removed = t } }
             }
         }

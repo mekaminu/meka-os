@@ -28,7 +28,7 @@ struct StudySection: View {
                     HStack(spacing: MekaSpace.m) {
                         StudyRing(fraction: Double(c.fraction), label: "\(c.pct)", size: 40, width: 4, sub: nil, palette: palette, gold: GoalsPageGold.shared.RING_IS_GOLD)
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                            Text(c.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(c.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                             // A22: "Next: Pivot tables · Module 2: Core skills" breaks at its dot where it wraps.
                             DotListText(text: c.line, style: .caption).foregroundStyle(palette.textSecondary)
                             if let next = c.next {

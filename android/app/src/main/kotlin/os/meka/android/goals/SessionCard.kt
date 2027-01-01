@@ -96,7 +96,7 @@ private fun SessionCardTile(core: MekaCore, card: SessionCard) {
                     Spacer(Modifier.width(MekaSpace.m))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(c.heading, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                    Text(c.heading, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                     Text(
                         c.line, style = MekaType.itemMeta,
                         color = if (c.status == SessionStatus.ASK || c.status == SessionStatus.NOW) Meka.colors.accent else Meka.colors.textSecondary,

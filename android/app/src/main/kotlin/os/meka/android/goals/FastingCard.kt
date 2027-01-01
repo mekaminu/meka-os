@@ -80,7 +80,7 @@ internal fun UntilPicker(v: FastingView, start: (Long) -> Unit) {
                 targetState = FastingRules.hm(minute),
                 transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
                 label = "until-time",
-            ) { t -> Text(t, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.semantics { contentDescription = "Ends at $t" }) }
+            ) { t -> Text(t, style = MekaType.itemTitle, /* type: ok (a figure) */ color = Meka.colors.textPrimary, modifier = Modifier.semantics { contentDescription = "Ends at $t" }) }
             Action("›", gold = FastingGold.ACTION_IS_GOLD) { haptics.tick(); minute = FastingRules.stepUntilTime(minute, 1) }
         }
         AnimatedContent(

@@ -45,7 +45,7 @@ struct GoalTodayView: View {
                 label(R.TASKS_LABEL)
                 ForEach(d.tasks, id: \.id) { t in
                     HStack(spacing: MekaSpace.xs) {
-                        Text(t.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                        Text(t.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                         // Coloured tags, slice 8 (the Mac): the task's tag as its pill after the title (fades in when set).
                         TaskTagPillSlot(pill: t.tag, palette: palette)
                         Spacer(minLength: MekaSpace.xs)
@@ -84,7 +84,7 @@ struct GoalTodayView: View {
             .buttonStyle(MekaPressStyle())
             .accessibilityLabel((isDone ? "Untick " : "Tick ") + h.title + " for today")
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(h.title).font(MekaType.body).foregroundStyle(palette.textPrimary)
+                Text(h.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Text(h.markLine).font(MekaType.itemMeta)
                     .foregroundStyle(h.today.name == HabitMark.done.name ? palette.success
                                      : h.today.name == HabitMark.missed.name ? palette.critical : palette.textSecondary)

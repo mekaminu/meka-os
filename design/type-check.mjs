@@ -60,8 +60,8 @@ export const ROLE_PAGES = [
   'Today/GoalsTodayCardView.swift', 'Today/TodayHabitsCard.swift', 'Today/FastingTodayCard.swift', 'Shell/RequestCardsView.swift',
   'Shell/TriageCardsView.swift', 'DesignSystem/MotionSetting.swift', 'Today/BriefSheet.swift', 'Today/ShutdownSheet.swift',
 ];
-/** Slice 3b: every page under Ask, both apps (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
-export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//];
+/** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
+export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//, /\/android\/goals\//, /MekaOS\/Goals\//];
 const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 
 /**
@@ -169,7 +169,11 @@ if (process.argv.includes('--self-test')) {
     ['android/app/src/main/kotlin/os/meka/android/ask/SchoolPane.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
     ['macos/MekaOS/Ask/BinsSheet.swift', 'Text(bin.name).font(MekaType.upNextTitle)', 1],
     ['macos/MekaOS/Ask/LeaveSheet.swift', 'Text(value).font(MekaType.itemTitle) // type: ok (a figure)', 0],
-    ['android/app/src/main/kotlin/os/meka/android/goals/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/goals/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/goals/GoalsPane.kt', 'Text(x, style = MekaType.rowTitle)', 0],
+    ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(habit.title).font(MekaType.itemTitle)', 1],
+    ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(n).font(MekaType.itemTitle) // type: ok (a figure)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/today/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 0],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

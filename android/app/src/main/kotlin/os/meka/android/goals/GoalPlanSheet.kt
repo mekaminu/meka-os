@@ -143,7 +143,7 @@ private fun PlanRow(r: GoalPlanRow, on: Boolean, toggle: () -> Unit) {
         TickRing(on, Modifier.size(24.dp).clip(CircleShape))
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f)) {
-            Text(r.title, style = if (r.isGoal) MekaType.itemTitle else MekaType.body, color = Meka.colors.textPrimary)
+            Text(r.title, style = if (r.isGoal) MekaType.cardTitle else MekaType.rowTitle, color = Meka.colors.textPrimary)
             Text(r.meta, style = MekaType.caption, color = Meka.colors.textSecondary)
         }
     }
