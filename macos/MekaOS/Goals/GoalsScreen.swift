@@ -218,7 +218,7 @@ private struct HabitRowView: View {
 
                 Button(action: toggle) {
                     VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                        Text(habit.title).font(MekaType.itemTitle)
+                        Text(habit.title).font(MekaType.rowTitle)
                             .foregroundStyle(habit.doneToday ? palette.textSecondary : palette.textPrimary)
                         Text(habit.meta).font(MekaType.itemMeta)
                             .foregroundStyle(habit.pace == .behind ? palette.goalsInk(GoalsPageGold.shared.LINE_IS_GOLD) : palette.textSecondary)

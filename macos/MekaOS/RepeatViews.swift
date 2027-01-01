@@ -20,7 +20,7 @@ struct RepeatMenu: View {
             }
         } label: {
             HStack {
-                Text("Repeat").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text("Repeat").font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Text(task.repeatLabel ?? "Doesn't repeat").font(MekaType.itemMeta)
                     .foregroundStyle(task.repeatLabel == nil ? palette.textSecondary : (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary))

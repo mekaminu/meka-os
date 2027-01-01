@@ -1,0 +1,87 @@
+# Type pass, January 2027
+
+Meka, 2027-01-01 10:46: "some text looks too big for tasks and when I go into Ask some kinds of text are not
+consistent… make this aesthetically lovely." This is the audit (step 1 of the item on the build board) and the plan
+the slices follow. Read from the code on 2027-01-01 (the folded Fold's sizes in sp; the Mac's in pt from `macSize`).
+
+## The scale we are aiming at
+
+The approved Navilife look (`docs/design/look/Main.dc.html`, "Type · seven steps instead of sixteen"):
+
+| Step | Fold / Mac | For | Weight |
+|---|---|---|---|
+| Display | 28 / 22 | the greeting | bold |
+| Title | 20 / 16 | a page, a sheet, Up next | bold |
+| Heading | 17 / 14 | a card's title | bold (the lightest step that may be) |
+| Body | 16 / 13 | tasks, events, any row | regular |
+| Meta | 14 / 12 | the line under a row, a row's value | regular |
+| Caption | 13 / 11 | footnotes | regular |
+| Label | 11 / 10, caps | a section's label | semibold |
+
+Plus the figure style (big numbers in tiles, tabular) and the bedside clock.
+
+## What the apps draw today
+
+`design/tokens/tokens.json` has 17 text tokens at 11 sizes (96, 34, 26, 24, 22, 19, 17, 16, 15, 13, 12) and four
+weights (300, 400, 500, 600). Every text already uses a token (`design/type-check.mjs` has enforced that since
+October), so nothing is ad hoc; the problem is which token is used for which kind of text. Uses across the Fold's
+code: caption 1186, itemMeta 588, body 474, itemTitle 117, sectionLabel 106, micro 98, metaStrong 97,
+captionStrong 73, greeting 50, nowTitle 32, taskTitle 19, upNextCardTitle 13, upNextTitle 8, cardLabel 7,
+eventTitle 6, greetingCompact 5, clock 4.
+
+## Where it strays
+
+**Tasks (Meka's first point).**
+- A task's sheet drew its setting rows (When, Remind me, Repeat) in `itemTitle`, 19 sp medium: bigger and heavier
+  than the 16 sp task row you tap to open it, and beside Notes, Checklist, Tag and Goal, which are 12 sp small-caps
+  labels. Two kinds of heading in one sheet. Same on the Mac (15 pt medium against 13 pt rows).
+- The sheet's title (the task's name) was `upNextTitle`, 26 sp, on Today's sheet; the Day list's own task sheet drew
+  the same name at 19 sp medium. Two sizes for the same title, both off the look's Title step.
+- Rows that are tasks in all but name were `itemTitle` 19 sp medium: Plan my day's rows, the habits in Needs you
+  → Meanwhile, the habits on Goals (Fold and Mac), the "Edited on two devices" choices.
+- The Day list's page title is `greeting` (34 sp) on the Fold and `upNextTitle` (20 pt) on the Mac; the board
+  column's name inside it was 19 sp medium.
+
+**Today's cards.** A card's title is `itemTitle` (19 sp medium) on most Today cards (appointment, date night, motion,
+school cover, request, goals today, triage chats, the morning brief) but `upNextCardTitle` (17 sp bold) on Up next,
+Money and renewals: two sizes and two weights for the same role.
+
+**Ask (Meka's second point).**
+- *Page titles:* 17 of Ask's pages title themselves with `greeting` (34 sp; the Life page's header shrinks from 34
+  to 19 to fit), 16 with `nowTitle` (22) or `upNextTitle` (26). Three sizes for "the page's name". The Mac uses
+  `upNextTitle` (20 pt) throughout.
+- *Rows:* Ask's hub rows are `itemMeta` (15 sp) with a `caption` line under them; the rows inside its pages are
+  `body` (17 sp, e.g. Settings → Tags) or `itemTitle` (19 sp medium, e.g. Leave, Money's plan blocks, Working on);
+  task rows elsewhere are 16. Three sizes for "a row".
+- *Card titles* on the Life page are `itemTitle` (19 sp medium).
+- *Lines under a row* are `caption` (13) in the hub but `itemMeta` (15) in most pages.
+
+**Across the app.**
+- Meta is 15 sp; the look says 14. Body is 17; the look says 16. Labels are 12; the look says 11. The greeting is 34;
+  the look says 28.
+- Two label styles: `sectionLabel` (semibold, 0.08 em) and `cardLabel` (regular, 0.14 em, Money's mockup).
+- `itemTitle`'s medium (500) is a weight the look doesn't have; filled buttons (Apply plan, Shut down the day,
+  Connect) use it too.
+
+## The roles and the plan
+
+Two role tokens were added in slice 1, each equal to a step of the look: **`rowTitle`** (Body: 16 sp / 13 pt,
+regular) for the title of anything you act on or set, and **`cardTitle`** (Heading: 17 sp / 14 pt, semibold) for a
+card's title. A sheet's title is `nowTitle` until the Title step gets its own role. The old `itemTitle` (19 medium)
+and `upNextTitle` (26) are retired page by page.
+
+1. **Slice 1 (landed 2027-01-01):** tasks. A task sheet's When, Remind me and Repeat rows are row titles with their
+   value in meta; the sheet's title is 22 sp on both task sheets (was 26 and 19); Plan my day's rows, Meanwhile's
+   habits, Goals' habits and the Edited-on-two-devices choices are row titles; the Day list's board column is a card
+   title. Fold and Mac. `design/type-check.mjs` now fails the build if `itemTitle` or `upNextTitle` comes back on
+   these pages (`ROLE_PAGES`; a figure or glyph says `type: ok`), and `TaskSheetTypeTest` asserts the sheet's rows.
+2. **Slice 2:** Today's cards: every card title `cardTitle`; Today's page joins `ROLE_PAGES`.
+3. **Slice 3:** Ask: one page-title role for every page (Fold and Mac); rows in pages `rowTitle` with a meta line;
+   the hub's rows the same; Life's card titles `cardTitle`; Ask's pages join `ROLE_PAGES`.
+4. **Slice 4:** the token values to the look's numbers (meta 14, body 16, label 11, greeting 28), one label style,
+   buttons off `itemTitle`, then `itemTitle` retired. This changes every page at once, so it goes with before/after
+   shots for Meka's eye (board: Needs Meka) before it lands.
+5. **Slice 5:** the open Fold and the Mac checked page by page against the same roles.
+
+Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
+slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

@@ -81,7 +81,7 @@ internal fun RepeatSection(task: Task, actions: TodayActions) {
             .clickable(role = Role.Button) { open = !open }.minTouch().padding(vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Repeat", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text("Repeat", style = MekaType.rowTitle, color = Meka.colors.textPrimary)
         Spacer(Modifier.weight(1f))
         // Week 8, A15: in the page's ink, quiet while it doesn't repeat (as Remind me's Off).
         Text(task.repeatLabel ?: "Doesn't repeat", style = MekaType.itemMeta, modifier = Modifier.goldMark(TaskSheetGold.VALUE_IS_GOLD),

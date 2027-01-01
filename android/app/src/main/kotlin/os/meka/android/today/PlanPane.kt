@@ -122,7 +122,7 @@ fun PlanPane(
                 // Once applied, this title is the one that travels into Today.
                 val travels = row.taskId != null && row.taskId in landing
                 Text(
-                    row.title, style = MekaType.itemTitle, color = if (suggested) Meka.colors.textPrimary else Meka.colors.textTertiary,
+                    row.title, style = MekaType.rowTitle, color = if (suggested) Meka.colors.textPrimary else Meka.colors.textTertiary,
                     modifier = if (travels) Modifier.sharedTitleInPane(SharedMotion.taskKey(row.taskId!!)) else Modifier,
                 )
             }
@@ -152,7 +152,7 @@ fun PlanPane(
         }
         if (!p.isEmpty) {
             Text(
-                "Apply plan", style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                "Apply plan", style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (the filled button's label, as Shut down's; buttons are a later slice)
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                     .clickable(role = Role.Button) {
                         haptics.light()

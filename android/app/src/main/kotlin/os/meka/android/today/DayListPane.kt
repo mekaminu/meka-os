@@ -348,7 +348,7 @@ fun DayListPane(
                 }
                 if (inBoard != null) item(key = "head") {
                     Row(Modifier.appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
-                        Text(inBoard.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+                        Text(inBoard.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
                         // A18: an empty day says it once, in its one line under the heading (no "Nothing yet" pill).
                         if (os.meka.core.domain.DayListHints.showsCounts(v)) Text(
                             v.total, style = MekaType.metaStrong,
@@ -541,7 +541,7 @@ fun DayListPane(
                     // Week 10 A9 slice 8 (g08 6): on the open Board only the lead column's + is gold; the others the strong ink.
                     val addGold = os.meka.core.domain.DayListGold.ADD_IS_GOLD && inBoard?.lead != false
                     Text(
-                        "+", style = MekaType.itemTitle, color = if (addGold) Meka.colors.onAccent else Meka.colors.background,
+                        "+", style = MekaType.itemTitle, color = if (addGold) Meka.colors.onAccent else Meka.colors.background, // type: ok (a glyph)
                         // Walk-through 2026-12-01 A21: a whole 48 dp wide tap (it was the 26 dp disc), bleeding over the
                         // field's free end; the disc is drawn where it was and the field keeps its width.
                         modifier = Modifier.minTouchWideInPlace().clip(RoundedCornerShape(MekaRadius.pill))
@@ -999,7 +999,7 @@ private fun DayTaskSheet(
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).width(MekaSpace.xl).height(4.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.hairline))
-                Text(r.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 3)
+                Text(r.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, maxLines = 3)
                 if (!r.done) {
                     // Walk-through 2026-11-15, A15 (g4a 14): "No estimate" sat alone on a second row; the chips share out.
                     SheetLabel("LENGTH")

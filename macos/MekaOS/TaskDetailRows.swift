@@ -19,7 +19,7 @@ struct WhenRow: View {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open.toggle() }
                 } label: {
                     HStack {
-                        Text("When").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        Text("When").font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                         Spacer()
                         // Week 8, A15: in the pane's ink, red while overdue (as Needs you's card), never gold.
                         Text(v.label).font(MekaType.itemMeta)
@@ -46,7 +46,7 @@ struct WhenRow: View {
                         HStack(spacing: MekaSpace.xs) {
                             if let m = minute(v) {
                                 step("‹", "15 minutes earlier") { model.setWhen(task.id, day: v.day, minute: Int(TaskWhenRules.shared.step(minute: Int32(m), steps: -1))) }
-                                Text(v.timeLabel ?? "").font(MekaType.itemTitle).monospacedDigit()
+                                Text(v.timeLabel ?? "").font(MekaType.itemTitle).monospacedDigit() // type: ok (a figure: the time)
                                     .contentTransition(.opacity)
                                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.timeLabel)
                                 step("›", "15 minutes later") { model.setWhen(task.id, day: v.day, minute: Int(TaskWhenRules.shared.step(minute: Int32(m), steps: 1))) }
@@ -99,7 +99,7 @@ struct WhenRow: View {
 
     private func step(_ symbol: String, _ description: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol).font(MekaType.itemTitle).foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
+            Text(symbol).font(MekaType.itemTitle).foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary) // type: ok (a glyph)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.surfaceRaised))
         }
@@ -125,7 +125,7 @@ struct ReminderRow: View {
                     withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open.toggle() }
                 } label: {
                     HStack {
-                        Text("Remind me").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        Text("Remind me").font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                         Spacer()
                         Text(v.label).font(MekaType.itemMeta).foregroundStyle(v.isSet ? (TaskSheetGold.shared.VALUE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                             .contentTransition(.opacity)

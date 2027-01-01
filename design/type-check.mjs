@@ -44,9 +44,22 @@ function unstyledTexts(text) {
   return out;
 }
 
+/**
+ * Roles (type pass 2027-01, docs/reviews/2027-01-type-pass.md): on the pages the pass has put on the look's seven
+ * steps, a row is a rowTitle and a sheet's title a nowTitle; the old 19 sp itemTitle and 26 sp upNextTitle may not
+ * come back. A figure or glyph that keeps one says `type: ok` and why. Grows a page at a time.
+ */
+export const ROLE_PAGES = [
+  'today/TaskDetailRows.kt', 'today/RepeatSection.kt', 'today/TaskTitleField.kt', 'today/ChecklistSection.kt',
+  'today/PlanPane.kt', 'today/NeedsYouMeanwhileItems.kt', 'today/DayListPane.kt',
+  'MekaOS/TaskDetailRows.swift', 'MekaOS/RepeatViews.swift', 'Shell/NeedsYouMeanwhileView.swift', 'Today/DayListSheet.swift',
+];
+const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
+
 export function offences(path, text) {
   const kotlin = path.endsWith('.kt');
-  const rules = kotlin ? KOTLIN : path.endsWith('.swift') ? SWIFT : [];
+  const base = kotlin ? KOTLIN : path.endsWith('.swift') ? SWIFT : [];
+  const rules = ROLE_PAGES.some((p) => path.endsWith(p)) ? [...base, ROLE_RULE] : base;
   const out = [];
   const lines = text.split('\n');
   lines.forEach((line, i) => {
@@ -99,6 +112,11 @@ if (process.argv.includes('--self-test')) {
     ['a.swift', '.font(free ? MekaType.body : MekaType.itemTitle)', 0],
     ['a.swift', 'Text("12").monospacedDigit()', 0],
     ['a.swift', '.font(.system(size: base * 0.34)) // type: ok (an icon size)', 0],
+    ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.itemTitle)', 1],
+    ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.rowTitle)', 0],
+    ['x/today/TaskDetailRows.kt', 'Text(time, style = MekaType.itemTitle) // type: ok (a figure)', 0],
+    ['x/today/TodayRoute.kt', 'Text("x", style = MekaType.itemTitle)', 0],
+    ['MekaOS/Today/DayListSheet.swift', 'Text(t).font(MekaType.upNextTitle)', 1],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

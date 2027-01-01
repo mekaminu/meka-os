@@ -71,7 +71,7 @@ struct DayListSheet: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                    Text(dayPart(v.title, first: true)).font(MekaType.upNextTitle).tracking(MekaType.upNextTitleTracking)
+                    Text(dayPart(v.title, first: true)).font(MekaType.upNextTitle).tracking(MekaType.upNextTitleTracking) // type: ok (the page title; page titles are the pass's next slice)
                         .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: MekaSpace.xs)
                     DayListChip(label: timesOn ? "Times on" : "Times off", selected: timesOn, palette: palette) {
@@ -200,7 +200,7 @@ struct DayListSheet: View {
                 }
                 .accessibilityLabel(DayListRules.shared.PLACEHOLDER)
             Button(action: add) {
-                Text("+").font(MekaType.itemTitle).foregroundStyle(palette.onAccent)
+                Text("+").font(MekaType.itemTitle).foregroundStyle(palette.onAccent) // type: ok (a glyph)
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(palette.accent))
             }

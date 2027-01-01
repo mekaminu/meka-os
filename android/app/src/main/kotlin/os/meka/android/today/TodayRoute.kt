@@ -2320,7 +2320,7 @@ private fun ColumnScope.TaskDetail(task: Task, conflicts: List<ConflictChoice>, 
             SectionLabel("Edited on two devices")
             c.options.forEach { option ->
                 Text(
-                    option, style = MekaType.itemTitle, color = Meka.colors.textPrimary,
+                    option, style = MekaType.rowTitle, color = Meka.colors.textPrimary,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m))
                         .background(Meka.colors.surfaceRaised).clickable { actions.resolve(c, option) }.padding(MekaSpace.m),
                 )

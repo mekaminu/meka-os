@@ -133,6 +133,10 @@ enum MekaType {
     static var upNextCardTitleTracking: CGFloat { -0.07 * MekaTextScale.shared.factor }
     static var body: Font { Font.system(size: MekaTextScale.size(13), weight: .regular) }
     static var bodyTracking: CGFloat { 0.00 * MekaTextScale.shared.factor }
+    static var rowTitle: Font { Font.system(size: MekaTextScale.size(13), weight: .regular) }
+    static var rowTitleTracking: CGFloat { 0.00 * MekaTextScale.shared.factor }
+    static var cardTitle: Font { Font.system(size: MekaTextScale.size(14), weight: .semibold) }
+    static var cardTitleTracking: CGFloat { -0.07 * MekaTextScale.shared.factor }
     static var taskTitle: Font { Font.system(size: MekaTextScale.size(13), weight: .regular) }
     static var taskTitleTracking: CGFloat { 0.00 * MekaTextScale.shared.factor }
     static var eventTitle: Font { Font.system(size: MekaTextScale.size(13), weight: .regular) }

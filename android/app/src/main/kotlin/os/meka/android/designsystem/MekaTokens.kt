@@ -116,6 +116,8 @@ object MekaType {
     val nowTitle = TextStyle(fontSize = 22.sp, fontWeight = FontWeight(600), lineHeight = 27.5.sp, letterSpacing = -0.01.em)
     val upNextCardTitle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight(600), lineHeight = 22.1.sp, letterSpacing = -0.005.em)
     val body = TextStyle(fontSize = 17.sp, fontWeight = FontWeight(400), lineHeight = 24.6.sp, letterSpacing = 0.em)
+    val rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 20.8.sp, letterSpacing = 0.em)
+    val cardTitle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight(600), lineHeight = 22.1.sp, letterSpacing = -0.005.em)
     val taskTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 20.8.sp, letterSpacing = 0.em)
     val eventTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 20.8.sp, letterSpacing = 0.em)
     val caption = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(400), lineHeight = 16.9.sp, letterSpacing = 0.01.em)

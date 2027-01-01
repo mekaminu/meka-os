@@ -72,7 +72,7 @@ struct NeedsYouMeanwhileView: View {
             HStack(spacing: MekaSpace.m) {
                 TickRingView(done: h.doneToday, palette: palette).frame(width: 22, height: 22)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(h.title).font(MekaType.itemTitle)
+                    Text(h.title).font(MekaType.rowTitle)
                         .foregroundStyle(h.doneToday ? palette.textSecondary : palette.textPrimary).lineLimit(1)
                     if !h.meta.isEmpty {
                         Text(h.meta).font(MekaType.caption)

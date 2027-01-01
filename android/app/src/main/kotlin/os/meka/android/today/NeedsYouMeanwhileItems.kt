@@ -125,7 +125,7 @@ private fun MeanwhileHabit(h: HabitItem, tick: () -> Unit, modifier: Modifier) {
         TickRing(h.doneToday, Modifier.size(24.dp).clip(CircleShape))
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f)) {
-            Text(h.title, style = MekaType.itemTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary,
+            Text(h.title, style = MekaType.rowTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (h.meta.isNotEmpty()) {
                 Text(h.meta, style = MekaType.caption, color = if (h.pace == HabitPace.BEHIND) Meka.colors.accent else Meka.colors.textTertiary, maxLines = 1)

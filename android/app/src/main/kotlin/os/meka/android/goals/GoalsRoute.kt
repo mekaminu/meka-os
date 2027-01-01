@@ -498,7 +498,7 @@ private fun HabitRow(
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (expanded) "Hide settings" else "Show settings") { onToggle() },
             ) {
-                Text(h.title, style = MekaType.itemTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary)
+                Text(h.title, style = MekaType.rowTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary)
                 Text(h.meta, style = MekaType.itemMeta, color = if (h.pace == HabitPace.BEHIND) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
                     modifier = Modifier.goalsMark(h.pace == HabitPace.BEHIND && GoalsPageGold.LINE_IS_GOLD))
                 // A booked habit's week: "Booked Today 17:45 · Thu 17:45".

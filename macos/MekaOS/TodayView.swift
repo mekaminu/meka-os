@@ -1180,7 +1180,7 @@ private struct PlanSheet: View {
                         HStack {
                             Text(r.time).font(MekaType.itemMeta).monospacedDigit().foregroundStyle(palette.textSecondary)
                                 .frame(width: 110, alignment: .leading)
-                            Text(r.title).font(MekaType.itemTitle)
+                            Text(r.title).font(MekaType.rowTitle)
                                 .foregroundStyle(r.suggested ? palette.textPrimary : palette.textTertiary)
                             Spacer()
                         }
@@ -1545,7 +1545,7 @@ private struct DetailContent: View {
                 // save landing mid-typing leaves the field as typed ("Buy " keeps its space before "milk").
                 TextField("Title", text: Binding(get: { title }, set: { typed($0, id: task.id) }))
                     .textFieldStyle(.plain)
-                    .font(MekaType.upNextTitle)
+                    .font(MekaType.nowTitle)
                     .focused($titleFocused)
                     .onSubmit { saveTitle(id: task.id) }
                     .onAppear { title = task.title; dirty = false }
@@ -1564,7 +1564,7 @@ private struct DetailContent: View {
                     ForEach(c.options, id: \.self) { option in
                         Button(option) { model.resolve(c, with: option) }
                             .buttonStyle(MekaPressStyle())
-                            .font(MekaType.itemTitle)
+                            .font(MekaType.rowTitle)
                             .padding(MekaSpace.m)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: MekaRadius.m).fill(palette.surfaceRaised))
