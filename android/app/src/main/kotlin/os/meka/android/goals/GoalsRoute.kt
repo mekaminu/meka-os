@@ -496,7 +496,9 @@ private fun HabitRow(
             TickCircle(h.doneToday, h.title, tick)
             Spacer(Modifier.width(MekaSpace.m))
             Column(
-                Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (expanded) "Hide settings" else "Show settings") { onToggle() },
+                // Type pass slice 5a: at the row step the title, line and dots can total under 48 dp; the tap stays whole.
+                Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = if (expanded) "Hide settings" else "Show settings") { onToggle() }
+                    .minTouch(),
             ) {
                 Text(h.title, style = MekaType.rowTitle, color = if (h.doneToday) Meka.colors.textSecondary else Meka.colors.textPrimary)
                 Text(h.meta, style = MekaType.itemMeta, color = if (h.pace == HabitPace.BEHIND) goalsInk(GoalsPageGold.LINE_IS_GOLD) else Meka.colors.textSecondary,
