@@ -73,7 +73,7 @@ and `upNextTitle` (26) are retired page by page.
 
 1. **Slice 1 (landed 2027-01-01):** tasks. A task sheet's When, Remind me and Repeat rows are row titles with their
    value in meta; the sheet's title is 22 sp on both task sheets (was 26 and 19); Plan my day's rows, Meanwhile's
-   habits, and the Edited-on-two-devices choices are row titles; the Day list's board column is a card
+   habits and the Edited-on-two-devices choices are row titles; the Day list's board column is a card
    title. Fold and Mac. `design/type-check.mjs` now fails the build if `itemTitle` or `upNextTitle` comes back on
    these pages (`ROLE_PAGES`; a figure or glyph says `type: ok`), and `TaskSheetTypeTest` asserts the sheet's rows.
 2. **Slice 2:** Today's cards: every card title `cardTitle`; Today's page joins `ROLE_PAGES`.
