@@ -158,15 +158,18 @@ object DirectAddRules {
      * "Friday 3pm", "by Thursday"; a time already past today means tomorrow), or the shopping items. Null when nothing
      * would be left to add.
      */
-    fun proposal(add: DirectAdd, today: Long, nowMinute: Int): AskProposal? {
+    fun proposal(add: DirectAdd, today: Long, nowMinute: Int, tags: List<TaskTag> = emptyList()): AskProposal? {
         if (add.shopping) {
             val items = add.words.split(shoppingSplit).map { it.trim().trimEnd('.') }.filter { it.isNotEmpty() }
                 .map { it.removePrefix("some ").removePrefix("a ").removePrefix("an ").trim() }.filter { it.isNotEmpty() }
                 .distinctBy { it.lowercase() }.take(MAX_ITEMS)
             return if (items.isEmpty()) null else AskProposal.AddShopping(items)
         }
+        // Coloured tags, slice 5: "#office" or "tag office" said or typed with it puts that tag on it and leaves the words.
+        val tagged = TaskTagRules.extract(add.words, tags)
+        val tag = tagged.tagId?.let { id -> tags.firstOrNull { it.id == id } }
         // A day in front ("tomorrow call the garage") reads the same as at the end.
-        var words = leadingDay.find(add.words)?.let { it.groupValues[2] + " " + it.groupValues[1] } ?: add.words
+        var words = leadingDay.find(tagged.text)?.let { it.groupValues[2] + " " + it.groupValues[1] } ?: tagged.text
         words = byDay.replace(words) { " " + it.groupValues[1] }
         val typed = EventTypingRules.parse(words, today, nowMinute)
         // Only when-words ("add tomorrow"): nothing to add.
@@ -178,7 +181,7 @@ object DirectAddRules {
         val minute = typed?.minute?.takeIf { typed.allDay.not() }
         // A time with no day that has passed today means tomorrow (as Add event reads it).
         if (day == null && minute != null) day = if (minute <= nowMinute) today + 1 else today
-        return AskProposal.AddTask(title, day, minute)
+        return AskProposal.AddTask(title, day, minute, tag?.id, tag?.name)
     }
 
     /** First letter up, at most [QuickCapture.MAX_TITLE] characters (cut at a word). */
@@ -192,7 +195,7 @@ object DirectAddRules {
     /** The answer's line with Undo: "Added “Call the garage” · Tomorrow" / "Added milk and eggs to shopping". */
     fun doneLine(p: AskProposal, today: Long): String = when (p) {
         // Its own short line (the quick add's bar is narrow): "Added “Call the garage” · Tomorrow".
-        is AskProposal.AddTask -> "Added “${p.title}”" + (p.day?.let { " · " + TaskWhenRules.label(it, p.minute, today) } ?: "")
+        is AskProposal.AddTask -> "Added “${p.title}”" + (p.tagName?.let { " · $it" } ?: "") + (p.day?.let { " · " + TaskWhenRules.label(it, p.minute, today) } ?: "")
         else -> AskRules.doneLine(p, today)
     }
 }

@@ -2221,7 +2221,7 @@ final class MekaCoreBridgeTests: XCTestCase {
         // Walk-through A19: with the server's day rate the AI's month is in pounds, as Obi's voice Live says its own.
         XCTAssertEqual(AskRules.shared.statusView(state: "on", reason: nil, spentCents: 120, budgetCents: 2000, level: "ok", month: [], keyRefused: false, gbpPerUsdMicros: KotlinLong(value: 790_000)).line, "On · £0.95 of £15.80 this month")
         XCTAssertEqual(AskRules.shared.answerLines(text: "One.\n\nTwo."), ["One.", "Two."])
-        let card = AskRules.shared.cardOf(p: AskProposalAddTask(title: "Milk", day: nil, minute: nil), today: 0)
+        let card = AskRules.shared.cardOf(p: AskProposalAddTask(title: "Milk", day: nil, minute: nil, tagId: nil, tagName: nil), today: 0)
         XCTAssertEqual(card.line, "Add “Milk”")
         let done = try await core.doAsk(card: card)
         XCTAssertEqual(done.line, "Added “Milk”")
@@ -2257,7 +2257,7 @@ final class MekaCoreBridgeTests: XCTestCase {
             databaseKeyHex: nil, encrypted: false,
             databaseDirectory: NSTemporaryDirectory(), databaseName: "talk-\(UUID().uuidString).db", deviceKey: nil
         )
-        let card = AskRules.shared.cardOf(p: AskProposalAddTask(title: "Milk", day: nil, minute: nil), today: 0)
+        let card = AskRules.shared.cardOf(p: AskProposalAddTask(title: "Milk", day: nil, minute: nil, tagId: nil, tagName: nil), today: 0)
         let did = try await core.doTalk(cards: [card])
         XCTAssertEqual(did.barLine, "Added “Milk”")
         XCTAssertEqual(core.today.value.upNext?.title, "Milk")

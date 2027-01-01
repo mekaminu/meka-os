@@ -256,7 +256,7 @@ object TalkRules {
 
     /** One of MEKA's actions in words: "add Milk for tomorrow at 09:00" / "added Milk for tomorrow at 09:00". */
     fun phrase(p: AskProposal, today: Long, past: Boolean): String = when (p) {
-        is AskProposal.AddTask -> (if (past) "added " else "add ") + clean(p.title) + (p.day?.let { " for " + spokenWhen(it, p.minute, today) } ?: "")
+        is AskProposal.AddTask -> (if (past) "added " else "add ") + clean(p.title) + (p.tagName?.let { ", tagged " + clean(it) } ?: "") + (p.day?.let { " for " + spokenWhen(it, p.minute, today) } ?: "")
         is AskProposal.CompleteTask -> (if (past) "ticked off " else "tick off ") + clean(p.title)
         is AskProposal.MoveTask -> (if (past) "moved " else "move ") + clean(p.title) + " to " + spokenWhen(p.day, p.minute, today)
         is AskProposal.MoveEvent -> (if (past) "moving " else "move ") + clean(p.title) + " to " + spokenWhen(p.day, p.minute, today) + " in " + CalendarEditRules.providerName(p.provider)

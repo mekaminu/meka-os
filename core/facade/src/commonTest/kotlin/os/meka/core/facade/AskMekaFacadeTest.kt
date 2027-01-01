@@ -167,6 +167,43 @@ class AskMekaFacadeTest {
     }
 
     @Test
+    fun obiTagsWhatHeAddsAndOfficeTasksTodayAreAnsweredOnTheDevice() = runTest {
+        // Coloured tags, slice 5.
+        val c = core()
+        c.captureTyped("Call the bank #office")
+        c.captureTyped("Send the report #office")
+        c.captureTyped("Water the plants #home")
+        c.tick()
+        // "What are my office tasks today?" never goes to the AI.
+        val office = assertIs<AskOutcome.Answered>(c.askMeka("What are my office tasks today?"))
+        assertEquals("2 Office tasks today: Call the bank and Send the report.", office.answer.text)
+        assertTrue(server.asked.isEmpty())
+        assertEquals("Nothing tagged Friends tomorrow.", assertIs<AskOutcome.Answered>(c.askMeka("any friends tasks tomorrow?")).answer.text)
+
+        // A question naming a tag carries the list, and each task line its tag; Obi's "#office" tags the card.
+        server.reply = AskReply.Answered("Added.", listOf(AskRawAction("add_task", title = "Book the MOT #office")))
+        val out = assertIs<AskOutcome.Answered>(c.askMeka("what should I add for the office?"))
+        val ctx = server.asked.single().second
+        assertTrue(ctx.items.any { it.line.startsWith("his tags: Office, Home, Family, Friends") }, ctx.items.toString())
+        assertTrue(ctx.items.any { it.line.startsWith("Call the bank") && it.line.endsWith("tag Office") }, ctx.items.toString())
+        val card = out.answer.cards.single()
+        assertEquals("Add “Book the MOT” · Office", card.line)
+        c.doAsk(card)
+        val mot = c.allTasksForTest().first { it.title == "Book the MOT" }
+        assertEquals("Office", c.tagPill(mot)?.name)
+
+        // Said or typed straight in: "add … tag home" is added at once with its tag.
+        val direct = assertIs<AskOutcome.Answered>(c.askMeka("add fix the shelf tag home"))
+        assertEquals("Added “Fix the shelf” · Home", direct.answer.did.single().line)
+        assertEquals("Home", c.tagPill(c.allTasksForTest().first { it.title == "Fix the shelf" })?.name)
+
+        // A question that doesn't talk of tags carries no list.
+        server.reply = AskReply.Answered("Fine.", emptyList())
+        c.askMeka("how's the weather?")
+        assertTrue(server.asked.last().second.items.none { it.line.startsWith("his tags") })
+    }
+
+    @Test
     fun aQuestionAboutNavilifeItselfIsAnsweredFromTheBundledHelp() = runTest {
         // Ask knows how Navilife itself works: "flex mode" is answered on the device, with Take me there, no AI call.
         val c = core()

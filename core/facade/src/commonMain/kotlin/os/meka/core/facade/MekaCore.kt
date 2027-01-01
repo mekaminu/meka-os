@@ -11182,7 +11182,8 @@ class MekaCore(
         return onCore {
             val cal = ZoneCalendar(timeZone)
             val today = cal.epochDayOf(nowMs())
-            val p = os.meka.core.domain.DirectAddRules.proposal(add, today, cal.minuteOfDay(nowMs())) ?: return@onCore null
+            // Coloured tags, slice 5: "add call the bank tag office" puts the tag on it.
+            val p = os.meka.core.domain.DirectAddRules.proposal(add, today, cal.minuteOfDay(nowMs()), taskTagStore.all(tasks.all())) ?: return@onCore null
             val card = os.meka.core.domain.AskRules.cardOf(p, today)
             if (!directAddAllowed(p)) return@onCore os.meka.core.domain.AskOutcome.Answered(os.meka.core.domain.AskAnswer("", listOf(card)))
             val line = os.meka.core.domain.DirectAddRules.doneLine(p, today)
@@ -11284,6 +11285,21 @@ class MekaCore(
                 os.meka.core.domain.AskAnswer(text, emptyList(), help = os.meka.core.domain.GoalDayAskRules.link),
             )
         }
+    }
+
+    /**
+     * Coloured tags, slice 5: [q] asks for one tag's tasks today or tomorrow ([os.meka.core.domain.TagAskRules.request]);
+     * answered from that day's Day list on this device, no AI. Null when it doesn't.
+     */
+    private suspend fun tagAsk(q: String): os.meka.core.domain.AskOutcome? = onCore {
+        val tags = taskTagStore.all(tasks.all())
+        val ask = os.meka.core.domain.TagAskRules.request(q, tags) ?: return@onCore null
+        val cal = ZoneCalendar(timeZone)
+        val day = cal.epochDayOf(nowMs()) + if (ask.tomorrow) 1 else 0
+        val view = boardNow().day(day)?.let { os.meka.core.domain.DayListRules.view(it, cal.minuteOfDay(nowMs()), timesOn = false) }
+            ?.let { v -> v.copy(rows = v.rows.map { r -> r.copy(tag = os.meka.core.domain.TaskTagRules.pill(r.card.task, tags)) }) }
+        val text = os.meka.core.domain.TagAskRules.answer(ask, os.meka.core.domain.TagAskRules.rows(view, ask.tag.id))
+        os.meka.core.domain.AskOutcome.Answered(os.meka.core.domain.AskAnswer(text, emptyList()))
     }
 
     /** What his goals ask of today, from goals view [v] (the habits as they are now). Caller is on the core. */
@@ -12539,6 +12555,8 @@ class MekaCore(
         // Goals with habits, step 6: "what should I do today for my goals?", "what are my top priorities?" answered from
         // his goals, habits and Top priorities here, no AI, with Open Goals under the answer.
         if (!beyondHelp) goalDayAsk(q)?.let { return it }
+        // Coloured tags, slice 5: "what are my office tasks today?" answered from the Day list here, no AI.
+        if (!beyondHelp) tagAsk(q)?.let { return it }
         val cal = ZoneCalendar(timeZone)
         // A question about notifications carries the phone's trace; without the AI the device answers from it itself.
         val notifyAsked = os.meka.core.domain.NotifyAskRules.isAbout(q)
@@ -12702,7 +12720,9 @@ class MekaCore(
                 // School emails first, slice 6: "what's on at school this week?" keeps the school's lines; the lines
                 // written from the school's emails are other people's words.
                 schoolFromOthers = os.meka.core.domain.SchoolAskRules.fromEmail(school.items()),
-                schoolAsked = os.meka.core.domain.SchoolAskRules.isAbout(q))
+                schoolAsked = os.meka.core.domain.SchoolAskRules.isAbout(q),
+                // Coloured tags, slice 5: each task's tag on its line, and his tags, so Obi can tag what he adds.
+                tags = _taskTags.value, tagsLine = os.meka.core.domain.TagAskRules.mentionsTag(q, _taskTags.value))
                 // The companion, slice 3: "sir" when he chose it in Settings → Voice.
                 // The companion, slice 5: the notes of earlier chats, only with an open question or one about an earlier chat.
                 // One name everywhere, slice 2: the companion calls him what Today and the orb do (About you → Your name).
@@ -12757,7 +12777,7 @@ class MekaCore(
                 val titles = context.taskIds.values.mapNotNull { tasks.get(it) }.associate { it.id to it.title }
                 val answer = os.meka.core.domain.AskRules.answer(reply.text, reply.actions, context, titles, nowMs(), cal, mealPlan.meals(), dateNight.setting(), renewals.items(), wins.all(), trainQueue.items(),
                     os.meka.core.domain.LeaveAskData(leave.items(), leaveWork(), leave.settings()), lifeFacts.all(), errands.items(), tasks.all(), goals.goals(tasks.all()).first, _lifeAdmin.value, gifts.items(),
-                    _people.value, lists.promisedItems(), trips.items(), tripLists.items(), study.courses(), study.lessons())
+                    _people.value, lists.promisedItems(), trips.items(), tripLists.items(), study.courses(), study.lessons(), taskTagStore.all(tasks.all()))
                 val allowed = answer.cards.filter { askAllowed(it.proposal, context.untrusted) }
                 // Earned trust: a kind Meka said "just do it" to runs now, recorded in Activity with Undo, when the
                 // policy engine permits Level 4 under his rule (never for a question that carried untrusted lines).
@@ -12822,6 +12842,8 @@ class MekaCore(
             is os.meka.core.domain.AskProposal.AddTask -> {
                 val id = tasks.create(NewTask(p.title))
                 p.day?.let { d -> tasks.setWhen(id, d, p.minute); followBlocks(listOf(id)) }
+                // Coloured tags, slice 5: the tag Obi's "#office" named, when it is still one of his.
+                p.tagId?.takeIf { t -> taskTagStore.all(tasks.all()).any { it.id == t } }?.let { tasks.setTag(id, it) }
                 os.meka.core.domain.AskUndo.RemoveTask(id)
             }
             is os.meka.core.domain.AskProposal.CompleteTask -> {
@@ -14257,6 +14279,8 @@ class MekaCore(
             commute = os.meka.core.domain.CommuteAskRules.askLines(hoursOf(_workMode.value, today), cal, now, currentWake()),
             // Slice 5: events Navilife may move get a handle, as in Ask, so "move the dentist to four" can be offered.
             movable = { e -> os.meka.core.domain.EventAskRules.movable(e, now, cal, ::accountEditable) },
+            // Coloured tags, slice 5: each task's tag on its line, and his tags, as in Ask.
+            tags = _taskTags.value,
         )
         val sent = context.items.take(os.meka.core.wire.LiveCodec.MAX_DAY_ITEMS)
         val sentRefs = sent.map { it.ref }.filter { it.isNotEmpty() }.toSet()
@@ -14302,6 +14326,7 @@ class MekaCore(
             val extra = os.meka.core.domain.AskRules.context(
                 bare, now, cal, days = r, dayLines = lines, dayEvents = events, dayTasks = dayTasks,
                 movable = { e -> os.meka.core.domain.EventAskRules.movable(e, now, cal, ::accountEditable) },
+                tags = _taskTags.value, tagsLine = false,
             )
             val merged = os.meka.core.domain.LiveToolRules.merge(liveAsk, extra)
             liveAsk = merged.context
@@ -14324,7 +14349,7 @@ class MekaCore(
             val titles = context.taskIds.values.mapNotNull { tasks.get(it) }.associate { it.id to it.title }
             val card = os.meka.core.domain.AskRules.card(raw, context, titles, nowMs(), cal, mealPlan.meals(), dateNight.setting(), renewals.items(), wins.all(), trainQueue.items(),
                 os.meka.core.domain.LeaveAskData(leave.items(), leaveWork(), leave.settings()), lifeFacts.all(), errands.items(), tasks.all(), goals.goals(tasks.all()).first, _lifeAdmin.value, gifts.items(),
-                _people.value, lists.promisedItems(), trips.items(), tripLists.items(), study.courses(), study.lessons()) ?: return@onCore unusable
+                _people.value, lists.promisedItems(), trips.items(), tripLists.items(), study.courses(), study.lessons(), taskTagStore.all(tasks.all())) ?: return@onCore unusable
             if (!askAllowed(card.proposal, context.untrusted)) os.meka.core.domain.LiveOffer(null, os.meka.core.domain.LiveToolRules.PROPOSE_REFUSED)
             else os.meka.core.domain.LiveOffer(card, os.meka.core.domain.LiveToolRules.offered(card.line))
         }

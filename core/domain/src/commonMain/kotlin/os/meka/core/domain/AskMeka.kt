@@ -68,7 +68,8 @@ data class AskRawAction(
 
 /** One of MEKA's own actions, checked and ready to run on Meka's tap. Days are local epoch days. */
 sealed interface AskProposal {
-    data class AddTask(val title: String, val day: Long?, val minute: Int?) : AskProposal
+    /** [tagId] and [tagName]: coloured tags, slice 5, the tag a "#office" in Obi's title named (null for none). */
+    data class AddTask(val title: String, val day: Long?, val minute: Int?, val tagId: String? = null, val tagName: String? = null) : AskProposal
     data class CompleteTask(val taskId: String, val title: String) : AskProposal
     data class MoveTask(val taskId: String, val title: String, val day: Long, val minute: Int?) : AskProposal
     /**
@@ -331,7 +332,8 @@ object AskRules {
                 days: AskDays? = null, dayLines: List<String> = emptyList(), dayEvents: List<CalendarEvent> = emptyList(), dayTasks: List<Task> = emptyList(),
                 movable: (CalendarEvent) -> Boolean = { false }, ahead: List<CalendarEvent> = emptyList(),
                 trains: List<String> = emptyList(), trainsAsked: Boolean = false,
-                schoolFromOthers: Boolean = false, schoolAsked: Boolean = false): AskContext {
+                schoolFromOthers: Boolean = false, schoolAsked: Boolean = false,
+                tags: List<TaskTag> = emptyList(), tagsLine: Boolean = true): AskContext {
         val day = cal.epochDayOf(nowMs)
         val ymd = CivilDate.fromEpochDay(day)
         val dateIso = isoDate(day)
@@ -354,8 +356,10 @@ object AskRules {
         }
         today.needsYou.take(NEEDS_YOU_MAX).forEach { n -> items += AskItem(ref(n.task), AskItemKind.NEEDS_YOU, needsYouLine(n)) }
         (listOfNotNull(today.upNext) + today.yourDay).distinctBy { it.id }.forEach { t ->
-            items += AskItem(ref(t), AskItemKind.TASK, line(t.title, if (t == today.upNext) "up next" else null, whenOf(t) ?: "anytime today"))
+            items += AskItem(ref(t), AskItemKind.TASK, line(t.title, if (t == today.upNext) "up next" else null, whenOf(t) ?: "anytime today", TagAskRules.linePart(t, tags)))
         }
+        // Coloured tags, slice 5: his tags, so Obi can put one on a task he adds ("#office" in its title).
+        if (tagsLine) TagAskRules.tagsLine(tags)?.let { items += AskItem("", AskItemKind.TASK, line(it)) }
         today.doneToday.forEach { t -> items += AskItem("", AskItemKind.DONE, line(t.title, "done")) }
         // Edit your calendars, completeness slice 4: an event Navilife may move gets a handle ("e1"), so "move the
         // dentist to 4pm" can come back as a card; a move question also carries the coming events it names ([ahead]).
@@ -478,7 +482,7 @@ object AskRules {
                     .map { e -> AskItem(eventRef(e), AskItemKind.EVENT, line(DayAskRules.eventLine(e, days, cal))) } +
                 dayTasks.map { t ->
                     if (t.lifecycle == Lifecycle.DONE) AskItem("", AskItemKind.DONE, line(t.title, DayAskRules.taskWhen(t, day, cal)))
-                    else AskItem(ref(t), AskItemKind.TASK, line(t.title, DayAskRules.taskWhen(t, day, cal)))
+                    else AskItem(ref(t), AskItemKind.TASK, line(t.title, DayAskRules.taskWhen(t, day, cal), TagAskRules.linePart(t, tags)))
                 }
         // Obi answers live train status ([TrainNowAskRules]): today's trains on his route (TfL's status and the live
         // board, in Navilife's words, never untrusted), first in the tail for a question about trains, else just before
@@ -530,10 +534,10 @@ object AskRules {
                occasions: List<Occasion> = emptyList(), people: PeopleView = PeopleView.EMPTY,
                promised: List<PromiseItem> = emptyList(), trips: List<TripItem> = emptyList(),
                tripItems: List<TripListItem> = emptyList(), studyCourses: List<StudyCourse> = emptyList(),
-               studyLessons: List<StudyLesson> = emptyList()): AskAnswer =
+               studyLessons: List<StudyLesson> = emptyList(), tags: List<TaskTag> = emptyList()): AskAnswer =
         AskAnswer(
             answerText(text),
-            actions.mapNotNull { card(it, context, titles, nowMs, cal, meals, dateNight, renewals, wins, queue, leave, facts, errands, tasks, goals, lifeAdmin, occasions, people, promised, trips, tripItems, studyCourses, studyLessons) }.distinctBy { it.proposal }.take(MAX_CARDS),
+            actions.mapNotNull { card(it, context, titles, nowMs, cal, meals, dateNight, renewals, wins, queue, leave, facts, errands, tasks, goals, lifeAdmin, occasions, people, promised, trips, tripItems, studyCourses, studyLessons, tags) }.distinctBy { it.proposal }.take(MAX_CARDS),
         )
 
     /**
@@ -548,7 +552,7 @@ object AskRules {
              goals: List<GoalItem> = emptyList(), lifeAdmin: LifeAdminView? = null, occasions: List<Occasion> = emptyList(),
              people: PeopleView = PeopleView.EMPTY, promised: List<PromiseItem> = emptyList(), trips: List<TripItem> = emptyList(),
              tripItems: List<TripListItem> = emptyList(), studyCourses: List<StudyCourse> = emptyList(),
-             studyLessons: List<StudyLesson> = emptyList()): AskCard? {
+             studyLessons: List<StudyLesson> = emptyList(), tags: List<TaskTag> = emptyList()): AskCard? {
         val today = cal.epochDayOf(nowMs)
         fun task(): Pair<String, String>? {
             val id = context.taskIds[a.ref?.trim()] ?: return null
@@ -563,11 +567,15 @@ object AskRules {
         }
         val proposal: AskProposal = when (a.kind) {
             "add_task" -> {
-                val title = a.title?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_TITLE } ?: return null
+                // Coloured tags, slice 5: a "#office" (or "tag office") in Obi's title puts that tag on it and leaves the
+                // title; a tag he doesn't have stays as typed, like the capture bar's.
+                val tagged = TaskTagRules.extract(a.title?.replace(Regex("""\s+"""), " ")?.trim() ?: return null, tags)
+                val tag = tagged.tagId?.let { id -> tags.firstOrNull { it.id == id } }
+                val title = tagged.text.trim().takeIf { it.isNotEmpty() && it.length <= MAX_TITLE } ?: return null
                 // A time with no day means today; a time already gone today isn't offered.
                 val d = day() ?: if (minute != null) today else null
                 if (d == today && minute != null && cal.toEpochMs(d, minute) <= nowMs) return null
-                AskProposal.AddTask(title, d, minute)
+                AskProposal.AddTask(title, d, minute, tag?.id, tag?.name)
             }
             "complete_task" -> task()?.let { (id, t) -> AskProposal.CompleteTask(id, t) } ?: return null
             "move_task" -> {
@@ -722,7 +730,7 @@ object AskRules {
 
     /** The undo bar's line once a card is done ("Added “Milk”", "Timer set · 20 min"). */
     fun doneLine(p: AskProposal, today: Long): String = when (p) {
-        is AskProposal.AddTask -> "Added “${p.title}”" + (p.day?.let { " · " + TaskWhenRules.label(it, p.minute, today) + findIt(it, today) } ?: "")
+        is AskProposal.AddTask -> "Added “${p.title}”" + (p.tagName?.let { " · $it" } ?: "") + (p.day?.let { " · " + TaskWhenRules.label(it, p.minute, today) + findIt(it, today) } ?: "")
         is AskProposal.CompleteTask -> "Ticked off “${p.title}”"
         is AskProposal.MoveTask -> "Moved “${p.title}” to ${TaskWhenRules.label(p.day, p.minute, today)}" + findIt(p.day, today)
         is AskProposal.MoveEvent -> "Moving “${p.title}” to ${TaskWhenRules.label(p.day, p.minute, today)} in ${CalendarEditRules.providerName(p.provider)}"
@@ -755,7 +763,7 @@ object AskRules {
 
     /** The card's words for [p]. */
     fun cardOf(p: AskProposal, today: Long): AskCard = when (p) {
-        is AskProposal.AddTask -> AskCard(p, "Add “${p.title}”" + (p.day?.let { " · " + TaskWhenRules.label(it, p.minute, today) } ?: ""), "Add")
+        is AskProposal.AddTask -> AskCard(p, "Add “${p.title}”" + (p.tagName?.let { " · $it" } ?: "") + (p.day?.let { " · " + TaskWhenRules.label(it, p.minute, today) } ?: ""), "Add")
         is AskProposal.CompleteTask -> AskCard(p, "Tick off “${p.title}”", "Done")
         is AskProposal.MoveTask -> AskCard(p, "Move “${p.title}” to ${TaskWhenRules.label(p.day, p.minute, today)}", "Move")
         is AskProposal.MoveEvent -> AskCard(p, "Move “${p.title}” to ${TaskWhenRules.label(p.day, p.minute, today)} · ${CalendarEditRules.providerName(p.provider)}", "Move")
