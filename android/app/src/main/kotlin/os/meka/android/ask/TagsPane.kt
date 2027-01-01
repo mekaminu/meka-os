@@ -196,6 +196,7 @@ private fun TagEditor(
 ) {
     Column(Modifier.fillMaxWidth().testTag(TAG_EDITOR_TAG).padding(bottom = MekaSpace.xs), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         var name by remember(tag.id, tag.name) { mutableStateOf(tag.name) }
+        var hadFocus by remember { mutableStateOf(false) }
         val fieldShape = RoundedCornerShape(MekaRadius.m)
         BasicTextField(
             value = name,
@@ -208,7 +209,8 @@ private fun TagEditor(
             modifier = Modifier.fillMaxWidth().minTouchInPlace().clip(fieldShape).background(Meka.colors.surfaceRaised)
                 .padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
                 .semantics { contentDescription = "Name of the ${tag.name} tag" }
-                .onFocusLeft { if (name != tag.name) onRename(name) },
+                // A rename saves itself on leaving the field, as well as on Done.
+                .onFocusChanged { f -> if (f.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; if (name != tag.name) onRename(name) } },
         )
         said?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
         Text(TaskTagRules.COLOUR.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
@@ -274,11 +276,3 @@ private fun NewTagField(modifier: Modifier, full: Boolean, onAdd: (String, (Stri
         line?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, modifier = Modifier.padding(start = MekaSpace.l)) }
     }
 }
-
-/** Calls [then] when this field loses focus after having had it (a rename saves itself on leaving the field). */
-private fun Modifier.onFocusLeft(action: () -> Unit): Modifier = this.then(
-    androidx.compose.ui.composed {
-        var had by remember { mutableStateOf(false) }
-        Modifier.onFocusChanged { s -> if (s.isFocused) had = true else if (had) { had = false; action() } }
-    },
-)
