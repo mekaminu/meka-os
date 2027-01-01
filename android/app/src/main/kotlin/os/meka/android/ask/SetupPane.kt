@@ -203,7 +203,7 @@ internal fun SetupList(view: SetupView?, checking: Boolean, onClose: () -> Unit,
     ) {
         Text("Close", style = MekaType.itemMeta, color = inkOr(SetupGold.CLOSE_IS_GOLD),
             modifier = Modifier.clickable(role = Role.Button) { onClose() }.semantics { litGold = SetupGold.CLOSE_IS_GOLD }.minTouch())
-        Text("Setup", style = MekaType.greeting, color = Meka.colors.textPrimary,
+        Text("Setup", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.SETUP)).appear(rememberAppearance(0)))
         Crossfade(v?.summary ?: (if (checking) "Checking…" else ""), animationSpec = MekaMotion.appear(reduced), label = "setup-summary-text") { s ->
             DotListText(s, style = MekaType.body, color = summaryColor, modifier = Modifier.appear(rememberAppearance(0)), glue = LoneWordGlue::kept)

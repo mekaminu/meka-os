@@ -102,7 +102,7 @@ fun WatchPane(core: MekaCore, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         PageClose(onClose)
-        Text("Watch", style = MekaType.greeting, color = Meka.colors.textPrimary,
+        Text("Watch", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WATCH)).appear(rememberAppearance(0)))
         // Walk-through 2026-11-22 g3b 10: what Watch says sits in a card (surface, large radius, Light's edge, words
         // 16 dp in), as Shut down's and the Brief's sections, not bare text on the page.

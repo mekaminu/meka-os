@@ -115,6 +115,8 @@ extension MekaPalette {
 enum MekaType {
     static var greeting: Font { Font.system(size: MekaTextScale.size(26), weight: .semibold) }
     static var greetingTracking: CGFloat { -0.52 * MekaTextScale.shared.factor }
+    static var pageTitle: Font { Font.system(size: MekaTextScale.size(22), weight: .semibold) }
+    static var pageTitleTracking: CGFloat { -0.44 * MekaTextScale.shared.factor }
     static var greetingCompact: Font { Font.system(size: MekaTextScale.size(20), weight: .bold) }
     static var greetingCompactTracking: CGFloat { -0.30 * MekaTextScale.shared.factor }
     static var sectionLabel: Font { Font.system(size: MekaTextScale.size(11), weight: .semibold) }

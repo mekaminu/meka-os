@@ -128,7 +128,7 @@ fun AboutYouPane(core: MekaCore, onClose: () -> Unit) {
             PageClose(onClose)
         }
         item(key = "title") {
-            Text(AboutYouRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
+            Text(AboutYouRules.TITLE, style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                 modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.ABOUT_YOU)).appear(rememberAppearance(0)))
         }
         item(key = "summary") {

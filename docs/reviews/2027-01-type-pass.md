@@ -84,8 +84,19 @@ and `upNextTitle` (26) are retired page by page.
    marked `type: ok`: buttons (slice 4), glyphs, the all-clear line and the brief's greeting (page titles, slice 3).
    The swipe stack's big title (`DecisionStack`, 26 sp) stays for slice 4's eye. These files join `ROLE_PAGES`;
    `TodayCardTypeTest` asserts two cards.
-3. **Slice 3:** Ask: one page-title role for every page (Fold and Mac); rows in pages `rowTitle` with a meta line;
-   the hub's rows the same; Life's card titles `cardTitle`; Ask's pages join `ROLE_PAGES`.
+3. **Slice 3a (landed 2027-01-01):** Ask's page titles. A third role token, **`pageTitle`**: 28 sp bold on the Fold,
+   as the approved Ask hub, Life page and Health mockups draw a page's name (`docs/design/look/AskHub`, `LifePage`,
+   `HealthSettings`: 28px 700), and 22 pt semibold on the Mac, as `MacLook` draws it (the generator now takes a
+   token's `macWeight`). The shared Life page header (every Life page, the Ask hub, Lists, Activity, Notifications,
+   Your data, Mail, News, Calendars) and the pages that draw their own title (About you, What Navilife may do,
+   Health, Money, a new routine, Settings, Setup, Spend plans, a train-time page, Watch, Week ahead, Goals, Habits,
+   Health Connect's privacy page) use it; on the Mac the Life page header, Ask, Goals, Habits and every Ask sheet's
+   title. A long title still steps down on one line, now from 28 to 17 at the least, then wraps. The type check fails
+   a page title under Ask or Goals that isn't `pageTitle` (the Fold's `sharedTitleInPane` title, a Mac sheet's first
+   text); `AskPageTitleTypeTest` asserts a Life page and Settings. Left: the big Money and countdown figures (slice
+   4's figure style), Today's brief and shut down titles and the Work pages (slice 5).
+   **Slice 3b:** rows in pages `rowTitle` with a meta line; the hub's rows the same; Life's card titles `cardTitle`;
+   the Mac sheets' inner headings (`upNextTitle`) a sheet title or card title; Ask's pages join `ROLE_PAGES`.
 4. **Slice 4:** the token values to the look's numbers (meta 14, body 16, label 11, greeting 28), one label style,
    buttons off `itemTitle`, then `itemTitle` retired. This changes every page at once, so it goes with before/after
    shots for Meka's eye (board: Needs Meka) before it lands.

@@ -41,7 +41,7 @@ struct SpendPlansSheet: View {
         let plan = v?.plan(id: chosen)
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             HStack {
-                Text(SpendPlanRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
+                Text(SpendPlanRules.shared.TITLE).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
                 Spacer()
                 if v?.canAdd ?? true {
                     Button(SpendPlanRules.shared.NEW_PLAN) { said = nil; newOpen = true }

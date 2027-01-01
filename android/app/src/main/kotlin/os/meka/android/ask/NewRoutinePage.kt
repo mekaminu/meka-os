@@ -126,7 +126,7 @@ internal fun NewRoutinePage(onBack: () -> Unit, onSave: (text: String, modes: St
     ) {
         Text("‹ ${RoutineRules.BACK}", style = MekaType.itemMeta, color = routineInk(RoutinesGold.BACK_IS_GOLD),
             modifier = Modifier.clickable(role = Role.Button) { onBack() }.minTouch().semantics { litGold = RoutinesGold.BACK_IS_GOLD; contentDescription = "Back to ${RoutineRules.BACK}" })
-        Text(RoutineSentence.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
+        Text(RoutineSentence.TITLE, style = MekaType.pageTitle, color = Meka.colors.textPrimary,
             modifier = Modifier.semantics { heading() }.appear(rememberAppearance(0)))
         Row(
             Modifier.fillMaxWidth().clip(CARD).background(Meka.colors.surfaceRaised).lightCardEdge(CARD)

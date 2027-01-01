@@ -26,7 +26,7 @@ struct GoalsScreen: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: MekaSpace.xs) {
                 Text("Goals")
-                    .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                    .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                     .foregroundStyle(palette.textPrimary)
                     .staggeredAppear(0)
                 Text(model.goals?.pageLine ?? GoalsPageHelp.shared.NO_HABITS_LINE)

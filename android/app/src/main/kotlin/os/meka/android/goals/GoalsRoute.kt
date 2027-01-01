@@ -191,7 +191,7 @@ fun GoalsRoute(core: MekaCore) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         item(key = "title") {
-            Text("Goals", style = MekaType.greeting, color = Meka.colors.textPrimary,
+            Text("Goals", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                 modifier = Modifier.sharedPlace(LocalPlaceTitleKey.current).appear(rememberAppearance(0)))
         }
         item(key = "study-import") {

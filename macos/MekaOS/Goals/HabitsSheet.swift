@@ -60,7 +60,7 @@ struct HabitsSheet: View {
     private func content(_ b: HabitBoard) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
             HStack {
-                Text("Habits").font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+                Text("Habits").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).foregroundStyle(palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 // Walk-through 2026-12-01 A16: on a blank board the empty card's "Add a habit" is the one gold action.

@@ -137,7 +137,7 @@ struct RoutinesSheet: View {
                 .buttonStyle(MekaPressStyle())
                 .font(MekaType.itemMeta).foregroundStyle(RoutinesGold.shared.BACK_IS_GOLD ? palette.accent : palette.textPrimary)
                 .accessibilityLabel("Back to \(RoutineRules.shared.BACK)")
-            Text(RoutineSentence.shared.TITLE).font(MekaType.upNextTitle).accessibilityAddTraits(.isHeader).staggeredAppear(0)
+            Text(RoutineSentence.shared.TITLE).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).accessibilityAddTraits(.isHeader).staggeredAppear(0)
             HStack(alignment: .top, spacing: MekaSpace.xs) {
                 TextField(RoutineSentence.shared.HINT, text: $typed, axis: .vertical)
                     .textFieldStyle(.plain)

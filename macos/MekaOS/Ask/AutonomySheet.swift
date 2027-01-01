@@ -22,7 +22,7 @@ struct AutonomySheet: View {
         let paused = v.paused
         ScrollView {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                Text("What Navilife may do").font(MekaType.upNextTitle).staggeredAppear(0)
+                Text("What Navilife may do").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
                 Text(LoneWordGlue.shared.kept(line: v.summary)).font(MekaType.body)
                     .foregroundStyle(paused ? (AutonomyGold.shared.PAUSED_LINE_IS_GOLD ? palette.accent : palette.textPrimary) : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -24,7 +24,7 @@ struct AboutYouSheet: View {
     var body: some View {
         let v = model.aboutYou ?? AboutYouView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(AboutYouRules.shared.TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
+            Text(AboutYouRules.shared.TITLE).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             Text(v.summary).font(MekaType.body).foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)

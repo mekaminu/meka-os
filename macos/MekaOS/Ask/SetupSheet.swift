@@ -20,7 +20,7 @@ struct SetupSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Setup").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text("Setup").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             if let view = model.setup {
                 // Walk-through A22: where the head's parts wrap, it breaks at a dot and drops it.
                 DotListText(text: view.summary, style: .body, glue: { LoneWordGlue.shared.kept(line: $0) })

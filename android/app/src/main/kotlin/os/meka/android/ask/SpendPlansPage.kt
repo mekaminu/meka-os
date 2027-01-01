@@ -179,7 +179,7 @@ internal fun SpendPlansPage(core: MekaCore, onBack: () -> Unit) {
             }
             item(key = "title") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(SpendPlanRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary,
+                    Text(SpendPlanRules.TITLE, style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                         modifier = Modifier.weight(1f).appear(rememberAppearance(0)))
                     if (v.canAdd) GoldPill(SpendPlanRules.NEW_PLAN, "spend-new-plan") { haptics.light(); said = null; sheet = SpendSheet.NewPlan }
                 }

@@ -19,7 +19,7 @@ struct FormAnswersSheet: View {
     var body: some View {
         let v = model.formAnswers ?? FormFillRules.shared.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text(FormFillRules.shared.SHEET_TITLE).font(MekaType.upNextTitle).staggeredAppear(0)
+            Text(FormFillRules.shared.SHEET_TITLE).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             HStack {
                 Text(FormFillRules.shared.TITLE.uppercased())
                     .font(MekaType.sectionLabel).tracking(MekaType.sectionLabelTracking)

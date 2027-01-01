@@ -118,7 +118,7 @@ function swift() {
   }
   const weight = (w) => ({ 100: '.ultraLight', 200: '.thin', 300: '.light', 400: '.regular', 500: '.medium', 600: '.semibold', 700: '.bold', 800: '.heavy', 900: '.black' })[w];
   // The Mac's own type scale (macSize, Meka 2026-10-15: the phone's sizes read too big on the Mac) times View → Text
-  // Size. Reading MekaTextScale.shared.factor inside a view's body is tracked by Observation, so every view redraws
+  // Size (and macWeight where the Mac's mockup draws a lighter weight). Reading MekaTextScale.shared.factor inside a view's body is tracked by Observation, so every view redraws
   // when the size changes. A token with no macSize (the clock) keeps its size, unscaled.
   s += '/// View → Text Size on this Mac (⌘− · ⌘0 · ⌘+, and Settings → Appearance): the multiplier on every MekaType token.\n';
   s += '/// Set on the main thread by the app (TextSizeSetting.swift); views read it through MekaType, so they redraw when it changes.\n';
@@ -130,7 +130,7 @@ function swift() {
     if (v.macSize === undefined) {
       s += `    static let ${k} = Font.system(size: ${v.size}, weight: ${weight(v.weight)})\n    static let ${k}Tracking: CGFloat = ${(v.tracking * v.size).toFixed(2)}\n`;
     } else {
-      s += `    static var ${k}: Font { Font.system(size: MekaTextScale.size(${v.macSize}), weight: ${weight(v.weight)}) }\n    static var ${k}Tracking: CGFloat { ${(v.tracking * v.macSize).toFixed(2)} * MekaTextScale.shared.factor }\n`;
+      s += `    static var ${k}: Font { Font.system(size: MekaTextScale.size(${v.macSize}), weight: ${weight(v.macWeight ?? v.weight)}) }\n    static var ${k}Tracking: CGFloat { ${(v.tracking * v.macSize).toFixed(2)} * MekaTextScale.shared.factor }\n`;
     }
   }
   s += '}\n\nenum MekaSpace {\n' + entries(t.space).map(([k, v]) => `    static let ${k}: CGFloat = ${v.$value}`).join('\n') + '\n}\n\n';

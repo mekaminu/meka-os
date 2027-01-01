@@ -34,7 +34,7 @@ struct AskScreen: View {
                 VStack(alignment: .leading, spacing: MekaSpace.xs) {
                     HStack(spacing: MekaSpace.xs) {
                         Text(ShellDestination.ask.label)
-                            .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                            .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                             .foregroundStyle(palette.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                         Button {

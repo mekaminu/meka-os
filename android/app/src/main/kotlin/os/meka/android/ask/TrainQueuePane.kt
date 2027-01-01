@@ -337,7 +337,7 @@ private fun QueueReader(core: MekaCore, id: String, onBack: () -> Unit) {
         }
         val p = page
         item(key = "title") {
-            Text(p?.title ?: row?.title.orEmpty(), style = MekaType.greeting, color = Meka.colors.textPrimary,
+            Text(p?.title ?: row?.title.orEmpty(), style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                 modifier = Modifier.appear(rememberAppearance(0)))
         }
         item(key = "meta") {

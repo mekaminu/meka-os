@@ -153,7 +153,7 @@ struct MoneySheet: View {
                 // Money's top as the mockup (MoneyHeader): "Money" with the Updated pill on its right (a click asks the banks
                 // for a sync); the line under the title only when locked or nothing is in yet.
                 HStack(alignment: .center, spacing: MekaSpace.xs) {
-                    Text(MoneyRules.shared.TITLE).font(MekaType.upNextTitle)
+                    Text(MoneyRules.shared.TITLE).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                     Spacer(minLength: MekaSpace.xs)
                     if let pill = MoneyHeader.shared.pill(bank: v.bank), !v.locked {
                         MoneyUpdatedPill(text: pill, palette: palette, reduced: reduceMotion) {

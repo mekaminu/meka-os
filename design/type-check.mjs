@@ -62,6 +62,36 @@ export const ROLE_PAGES = [
 ];
 const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 
+/**
+ * Page titles (type pass slice 3): under Ask and Goals, on both apps, a page's name is MekaType.pageTitle. A page title
+ * is the text that travels from Ask's row into the page (`sharedTitleInPane(` on the Fold, on its line or the line after
+ * the style) or, on the Mac, a sheet's first Text that appears first (`staggeredAppear(0)`). Any other token there is an offence.
+ */
+const PAGE_DIRS = [/\/ask\//, /\/goals\//, /MekaOS\/Ask\//, /MekaOS\/Goals\//];
+function pageTitleOffences(path, lines) {
+  if (!PAGE_DIRS.some((re) => re.test(path))) return [];
+  const out = [];
+  const swift = path.endsWith('.swift');
+  // On the Mac a sheet's first Text to appear is its title; later `staggeredAppear(0)` lines are other texts.
+  if (swift && !/(?:Sheet|Screen)\.swift$/.test(path)) return out;
+  let macTitleSeen = false;
+  lines.forEach((line, i) => {
+    if (swift) {
+      if (macTitleSeen || !/staggeredAppear\(0\)/.test(line) || !/\bText\(/.test(line)) return;
+      macTitleSeen = true;
+    } else if (!/sharedTitleInPane\(/.test(line)) return;
+    for (const n of swift ? [i] : [i, i - 1]) {
+      const l = lines[n];
+      if (l === undefined || /type: ok/.test(l)) continue;
+      const m = /MekaType\.(\w+)/.exec(l);
+      if (!m) continue;
+      if (m[1] !== 'pageTitle') out.push(`${path}:${n + 1}: a page's title is MekaType.pageTitle (the look's page step), not ${m[1]}\n    ${l.trim()}`);
+      break;
+    }
+  });
+  return out;
+}
+
 export function offences(path, text) {
   const kotlin = path.endsWith('.kt');
   const base = kotlin ? KOTLIN : path.endsWith('.swift') ? SWIFT : [];
@@ -75,6 +105,7 @@ export function offences(path, text) {
       if (re.test(line)) { out.push(`${path}:${i + 1}: ${why}\n    ${line.trim()}`); break; } // one offence a line
     }
   });
+  out.push(...pageTitleOffences(path, lines));
   if (kotlin) {
     for (const n of unstyledTexts(text)) {
       const line = lines[n - 1];
@@ -125,6 +156,13 @@ if (process.argv.includes('--self-test')) {
     ['x/today/TodayRoute.kt', 'Text("x", style = MekaType.itemTitle)', 1],
     ['x/today/DateNightCardView.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
     ['MekaOS/Today/DayListSheet.swift', 'Text(t).font(MekaType.upNextTitle)', 1],
+    ['x/ask/WatchPane.kt', 'Text("Watch", style = MekaType.greeting, color = c,\n    modifier = Modifier.sharedTitleInPane(k))', 1],
+    ['x/ask/WatchPane.kt', 'Text("Watch", style = MekaType.pageTitle, color = c,\n    modifier = Modifier.sharedTitleInPane(k))', 0],
+    ['x/today/BriefPane.kt', 'Text("x", style = MekaType.greeting,\n    modifier = Modifier.sharedTitleInPane(k))', 0],
+    ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.upNextTitle).staggeredAppear(0)', 1],
+    ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)', 0],
+    ['MekaOS/Ask/WatchSheet.swift', 'Text("Watch").font(MekaType.pageTitle).staggeredAppear(0)\nText(s).font(MekaType.caption).staggeredAppear(0)', 0],
+    ['MekaOS/Ask/AskMekaSection.swift', 'Text(line).font(MekaType.body).staggeredAppear(0)', 0],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

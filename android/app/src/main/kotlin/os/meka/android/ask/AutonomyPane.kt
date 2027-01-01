@@ -110,7 +110,7 @@ fun AutonomyPane(core: MekaCore, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
     ) {
         PageClose(onClose)
-        Text("What Navilife may do", style = MekaType.greeting, color = Meka.colors.textPrimary,
+        Text("What Navilife may do", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
             modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.AUTONOMY)).appear(rememberAppearance(0)))
         Crossfade(v.summary, animationSpec = MekaMotion.appear(reduced), label = "autonomy-summary") { s ->
             Text(LoneWordGlue.kept(s), style = MekaType.body, color = if (v.paused) (if (os.meka.core.domain.AutonomyGold.PAUSED_LINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary) else Meka.colors.textSecondary,

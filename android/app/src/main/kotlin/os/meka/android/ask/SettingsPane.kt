@@ -80,7 +80,7 @@ internal fun SettingsClose(onClose: () -> Unit) {
 
 @Composable
 internal fun SettingsTitle() {
-    Text(MoreItem.SETTINGS.label, style = MekaType.greeting, color = Meka.colors.textPrimary,
+    Text(MoreItem.SETTINGS.label, style = MekaType.pageTitle, color = Meka.colors.textPrimary,
         modifier = Modifier.padding(bottom = MekaSpace.xs).sharedTitleInPane(SharedMotion.paneKey(MoreItem.SETTINGS))
             .appear(rememberAppearance(0)))
 }

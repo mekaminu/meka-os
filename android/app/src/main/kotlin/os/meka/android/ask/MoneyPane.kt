@@ -607,7 +607,7 @@ fun MoneyPane(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                 // The title keeps its whole width and the pill takes what's left: beside "Updated 17:15" on the cover the
                 // title broke inside its word ("Mone / y") as soon as a bank was connected.
-                Text(MoneyRules.TITLE, style = MekaType.greeting, color = Meka.colors.textPrimary, maxLines = 1, softWrap = false,
+                Text(MoneyRules.TITLE, style = MekaType.pageTitle, color = Meka.colors.textPrimary, maxLines = 1, softWrap = false,
                     modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.MONEY)).appear(rememberAppearance(0)))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     MoneyHeader.pill(v.bank)?.let { p ->

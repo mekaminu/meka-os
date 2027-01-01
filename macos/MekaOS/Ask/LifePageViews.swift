@@ -30,7 +30,7 @@ struct LifePageHeader: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(spacing: MekaSpace.xs) {
                 // A long title wraps rather than pushing + Add out (walk-through 2026-11-15 A11, seen on the Fold).
-                Text(title).font(MekaType.upNextTitle).tracking(MekaType.upNextTitleTracking)
+                Text(title).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                     .foregroundStyle(palette.textPrimary).lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                 Button {

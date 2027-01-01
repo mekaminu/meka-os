@@ -31,7 +31,7 @@ struct WeekAheadSheet: View {
     var body: some View {
         let v = model.weekAhead ?? WeekAheadView.companion.EMPTY
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Week ahead").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text("Week ahead").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             Text("\(v.title) · \(v.rangeLabel)").font(MekaType.caption).foregroundStyle(palette.textTertiary)
                 .staggeredAppear(0)
             if !v.spoken.isEmpty {

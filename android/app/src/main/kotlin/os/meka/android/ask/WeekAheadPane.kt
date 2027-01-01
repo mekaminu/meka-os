@@ -134,7 +134,7 @@ fun WeekAheadPane(
         }
         item(key = "title") {
             Column(Modifier.appear(rememberAppearance(0))) {
-                Text("Week ahead", style = MekaType.greeting, color = Meka.colors.textPrimary,
+                Text("Week ahead", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                     modifier = Modifier.sharedTitleInPane(SharedMotion.paneKey(MoreItem.WEEK_AHEAD)))
                 Text("${v.title} · ${v.rangeLabel}", style = MekaType.caption, color = Meka.colors.textTertiary)
                 if (v.spoken.isNotEmpty()) {

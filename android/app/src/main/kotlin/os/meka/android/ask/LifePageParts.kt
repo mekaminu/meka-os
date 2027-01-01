@@ -98,12 +98,12 @@ internal val LIFE_INFO_SPACE = 6.dp
 /**
  * A page title's size (found and fixing, week 8, A7: "Life admin / hour", "Emergency / card" and "What Navilife / knows"
  * took two Display lines once + Add was there). It tries [LifePageRules.titleFits] in order: the title steps down from
- * the page size to the item size on one line, and only a title too long for that takes two lines, from the page size
+ * the page title (28) to the card title (17) on one line, and only a title too long for that takes two lines, from the page size
  * down again. Each try is a real layout in the title's room, so the size drawn is the first that fits.
  */
 internal object LifeTitleAutoSize : TextAutoSize {
     private val fits = LifePageRules.titleFits(
-        maxSp = MekaType.greeting.fontSize.value.toInt(), minSp = MekaType.itemTitle.fontSize.value.toInt(),
+        maxSp = MekaType.pageTitle.fontSize.value.toInt(), minSp = MekaType.cardTitle.fontSize.value.toInt(),
     )
 
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
@@ -150,8 +150,8 @@ internal fun LifePageHeader(
             Layout(
                 content = {
                     BasicText(
-                        title, style = MekaType.greeting.copy(color = Meka.colors.textPrimary), maxLines = 2,
-                        autoSize = LifeTitleAutoSize, // type: ok (steps down to item title on one line, then wraps)
+                        title, style = MekaType.pageTitle.copy(color = Meka.colors.textPrimary), maxLines = 2,
+                        autoSize = LifeTitleAutoSize, // type: ok (steps down to the card title on one line, then wraps)
                         onTextLayout = { titleLines.value = it },
                         modifier = Modifier.then(titleModifier).semantics { heading() },
                     )

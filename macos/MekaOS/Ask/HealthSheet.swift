@@ -16,7 +16,7 @@ struct HealthSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Health").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text("Health").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             if let view = model.health {
                 Text(LoneWordGlue.shared.kept(line: HealthRules.shared.summaryShown(view: view, checking: model.checkingHealth))).font(MekaType.body)
                     .foregroundStyle(view.critical ? palette.critical : (HealthGold.shared.summaryInk(view: view) ?? .live).color(palette))

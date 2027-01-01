@@ -161,7 +161,7 @@ internal fun HabitsPage(core: MekaCore, onClose: () -> Unit, backLabel: String =
             }
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().appear(rememberAppearance(0)), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Habits", style = MekaType.greeting, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
+                    Text("Habits", style = MekaType.pageTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
                     // Walk-through 2026-12-01 A16 / 2026-12-06 A15: on a blank board the empty card's "Add a habit" is the
                     // one add, so + Add isn't drawn beside it; it fades in with the first habit.
                     AnimatedVisibility(

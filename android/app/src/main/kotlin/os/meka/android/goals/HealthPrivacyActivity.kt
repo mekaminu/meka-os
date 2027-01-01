@@ -34,7 +34,7 @@ class HealthPrivacyActivity : ComponentActivity() {
                     Modifier.fillMaxSize().background(Meka.colors.background).systemBarsPadding().padding(MekaSpace.gutter),
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
                 ) {
-                    Text("Navilife and Health Connect", style = MekaType.greeting, color = Meka.colors.textPrimary,
+                    Text("Navilife and Health Connect", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                         modifier = Modifier.appear(rememberAppearance(0)))
                     LINES.forEachIndexed { i, line ->
                         Text(line, style = MekaType.body, color = Meka.colors.textSecondary, modifier = Modifier.appear(rememberAppearance(i + 1)))

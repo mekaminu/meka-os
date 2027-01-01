@@ -17,7 +17,7 @@ struct WatchSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Watch").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text("Watch").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             if let view = model.watchLink {
                 // Walk-through 2026-11-22 g3b 10: what Watch says sits in a card, as Shut down's and the Brief's sections.
                 WeekAheadCard(palette: palette) {
