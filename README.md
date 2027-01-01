@@ -657,6 +657,8 @@ screenshots, for review. Invented data only. This branch is append-only.
 - [fold/tags/sheet-tag-row.png](docs/screens/fold/tags/sheet-tag-row.png)
 - [fold/tags/today-rows-dark.png](docs/screens/fold/tags/today-rows-dark.png)
 - [fold/tags/today-rows-light.png](docs/screens/fold/tags/today-rows-light.png)
+- [fold/tags/week-cover.png](docs/screens/fold/tags/week-cover.png)
+- [fold/tags/week-inner.png](docs/screens/fold/tags/week-inner.png)
 - [fold/talk/cover-dark-by-hand.png](docs/screens/fold/talk/cover-dark-by-hand.png)
 - [fold/talk/cover-dark-help.png](docs/screens/fold/talk/cover-dark-help.png)
 - [fold/talk/cover-dark-listens-on-open.png](docs/screens/fold/talk/cover-dark-listens-on-open.png)
