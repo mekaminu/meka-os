@@ -98,7 +98,7 @@ class TagsScreensTest {
 
     private fun shows(text: String): Boolean = ScreenShots.texts(compose).any { it.contains(text) }
 
-    private fun pane(name: String, theme: ThemeChoice, full: Boolean, undo: EventUndo? = null): MekaCore {
+    private fun pane(name: String, theme: ThemeChoice, full: Boolean, undo: EventUndo? = null, shoot: Boolean = true): MekaCore {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val core = core()
@@ -119,7 +119,8 @@ class TagsScreensTest {
             }
         }
         until("the tags drawn") { shows("Office") && shows("Friends") && (!full || shows("Side project")) }
-        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", name))
+        // By hand starts from the same page as cover-dark-start, so only its later states are shot (no copies).
+        if (shoot) compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", name))
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertNoBrokenWords(compose, name)
         ScreenShots.assertShows(compose, name, TaskTagRules.SETTINGS_TITLE)
@@ -141,7 +142,7 @@ class TagsScreensTest {
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun tagsByHand() {
         val undo = EventUndo()
-        val core = pane("cover-dark-by-hand", ThemeChoice.DARK, full = false, undo = undo)
+        val core = pane("cover-dark-by-hand", ThemeChoice.DARK, full = false, undo = undo, shoot = false)
         // A tap opens Office in place: its name, the eight colours, Move down and Delete.
         compose.onNode(hasTestTag(tagRowTag("office"))).performClick()
         until("Office's editor") { compose.onAllNodes(hasTestTag(TAG_EDITOR_TAG)).fetchSemanticsNodes().isNotEmpty() }
