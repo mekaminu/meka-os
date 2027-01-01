@@ -627,7 +627,9 @@ class SettingsScreensTest {
      * standing 16 dp in on both sides as a card of its own.
      */
     private fun assertChoicesAreTheBoxsRows(name: String) {
-        fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        // Unclipped (type pass slice 3b: the taller rows put About this phone below the fold, where boundsInRoot is nothing).
+        fun bounds(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.let { androidx.compose.ui.geometry.Rect(it.positionInRoot, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
         val about = bounds(APPEARANCE_ABOUT_ROW_TAG) ?: return
         listOf(APPEARANCE_THEME_ROW_TAG, APPEARANCE_MOTION_ROW_TAG, APPEARANCE_DONE_ROW_TAG, APPEARANCE_TICKER_ROW_TAG).forEach { tag ->
             val row = bounds(tag) ?: return@forEach
