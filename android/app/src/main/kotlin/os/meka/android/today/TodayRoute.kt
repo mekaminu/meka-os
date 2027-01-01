@@ -964,6 +964,9 @@ private fun TodayPane(
     // Today's habits as chips under the ticker (Fold review 2026-10-09 07:26, item 3); the tiles strip drops its habits tile.
     // Taps feel instant: a habit's tick on the dots or chips shows in the same frame ([HabitTaps]).
     val goalsNow = os.meka.android.goals.shownGoals(actions.goals)
+    // Coloured tags, slice 3: Up next's card shows its task's tag too.
+    val tagsNow by actions.tags.collectAsState()
+    val nowTagOf: (Task) -> os.meka.core.domain.TagPill? = remember(tagsNow) { { t -> os.meka.core.domain.TaskTagRules.pill(t, tagsNow) } }
     val habitChips = remember(goalsNow) { HabitChipRules.build(goalsNow) }
     // Calm Today, slice 2: they sit on the watch face as dots; the chips only when the face is hidden or they don't fit.
     // The Today rebuild (Meka 2026-11-09 08:09 (a)): the folded phone's small 40 dp clock carries no dots, so its habits
@@ -1411,6 +1414,7 @@ private fun TodayPane(
                 item(key = "now") {
                     NowCard(
                         nowCard, nowHandlers, Modifier.padding(bottom = MekaSpace.l).animateItem().appear(rememberAppearance(nextStep, play)),
+                        tagOf = nowTagOf,
                         titleModifier = { id -> rowMotion(id).let { m -> if (m.shareTitle) Modifier.sharedTitle(SharedMotion.taskKey(id), m.titleVisible) else Modifier } },
                     )
                 }
@@ -1424,6 +1428,7 @@ private fun TodayPane(
                 item(key = "upnext") {
                     NowCard(
                         upNextCard, upNextHandlers,
+                        tagOf = nowTagOf,
                         Modifier.padding(bottom = if (today.timeline.nextEvent != null) MekaSpace.xs else 0.dp)
                             .animateItem().appear(rememberAppearance(nextStep, play)),
                         titleModifier = { id -> rowMotion(id).let { m -> if (m.shareTitle) Modifier.sharedTitle(SharedMotion.taskKey(id), m.titleVisible) else Modifier } },
@@ -2076,13 +2081,19 @@ internal fun TaskRow(
                 NeedsYouReason.DUE_TODAY_UNSCHEDULED -> "Due today · not scheduled"
                 null -> carriedLine ?: if (time != null) timelineLine else meta(t, actions.whenOf(t))
             }.let { l -> if (topTag == null || reason != null) l else listOfNotNull(topTag, l).joinToString(" · ") }
-            line?.let {
-                // Gold is for taps (the Today rebuild, point i): a late or carried line is amber, conflicts and overdue red.
-                val flagged = reason == NeedsYouReason.CONFLICT || reason == NeedsYouReason.OVERDUE
-                val color = os.meka.core.domain.TodayInkRules.taskLine(late = late && reason == null && time != null, carried = carriedLine != null && reason == null, flagged = flagged)
-                    ?.color() ?: Meka.colors.critical
-                // The calmer scale: a row's line in the 13 sp caption, as the day's times (was 15 sp beside a 16 sp title).
-                Text(it, style = MekaType.caption, color = color)
+            // Coloured tags, slice 3: the tag he put on the task, a pill after the row's line (fades in when set).
+            val tags by actions.tags.collectAsState()
+            val pill = remember(t, tags) { os.meka.core.domain.TaskTagRules.pill(t, tags) }
+            if (line != null || pill != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                line?.let {
+                    // Gold is for taps (the Today rebuild, point i): a late or carried line is amber, conflicts and overdue red.
+                    val flagged = reason == NeedsYouReason.CONFLICT || reason == NeedsYouReason.OVERDUE
+                    val color = os.meka.core.domain.TodayInkRules.taskLine(late = late && reason == null && time != null, carried = carriedLine != null && reason == null, flagged = flagged)
+                        ?.color() ?: Meka.colors.critical
+                    // The calmer scale: a row's line in the 13 sp caption, as the day's times (was 15 sp beside a 16 sp title).
+                    Text(it, style = MekaType.caption, color = color, modifier = Modifier.weight(1f, fill = false))
+                }
+                TaskTagPillSlot(pill, Modifier.padding(start = if (line != null) MekaSpace.xs else 0.dp))
             }
         }
     }

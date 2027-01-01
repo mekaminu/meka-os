@@ -91,6 +91,7 @@ import os.meka.android.designsystem.rememberAppearance
 import os.meka.android.designsystem.rememberMekaHaptics
 import os.meka.core.domain.BoardAreaRules
 import os.meka.core.domain.DayListRow
+import os.meka.core.domain.TaskTagRules
 import os.meka.core.domain.DayListRules
 import os.meka.core.domain.LoneWordGlue
 import os.meka.core.domain.TaskEstimateRules
@@ -160,7 +161,12 @@ fun DayListPane(
     // Null: today's list (it follows the board's today past midnight).
     val day = forDay ?: board.todayEpochDay
     var timesOn by rememberSaveable { mutableStateOf(true) }
-    val v = remember(board, day, timesOn) { core.dayList(board, day, timesOn) }
+    // Coloured tags, slice 3: a recolour or rename reaches the rows' pills; the filter row shows one tag's rows.
+    val tags by core.taskTags.collectAsState()
+    val v = remember(board, day, timesOn, tags) { core.dayList(board, day, timesOn) }
+    var tagPick by rememberSaveable { mutableStateOf<String?>(null) }
+    val tagFilter = tagPick?.takeIf { p -> tags.any { it.id == p } }
+    val filterShown = across == null && tags.isNotEmpty() && v != null && !v.isEmpty
     // Goals with habits, step 5: today's own list (not the board's columns) opens with "From your goals today".
     val goalsShown = os.meka.android.goals.shownGoals(core.goalsView)
     var goalsAsked by remember { mutableStateOf(0) }
@@ -270,7 +276,7 @@ fun DayListPane(
             // Found and fixing week 8, A7 (g4a 5): the fade still read as a sliced row. At rest the list ends on a whole
             // row: anything below the last row that fits is left undrawn, and "↓ 1 more" in the freed room says what a
             // scroll shows. While it scrolls or a row is held, everything draws as before (with the fade).
-            val rowsAfter by rememberUpdatedState(v?.rows?.map { it.id }.orEmpty())
+            val rowsAfter by rememberUpdatedState(v?.tagged(tagFilter)?.rows?.map { it.id }.orEmpty())
             val density = LocalDensity.current
             val cuePx = with(density) { (MekaSpace.xs + DAY_LIST_CUE_DP.dp).roundToPx() }
             val foot by remember {
@@ -400,10 +406,21 @@ fun DayListPane(
                             modifier = Modifier.padding(vertical = MekaSpace.m).animateItem().appear(rememberAppearance(2)))
                     }
                 }
+                // Coloured tags, slice 3: "All · Office · Home · …" over the rows; a lit tag shows only its rows (and holds
+                // drag to reorder, which works on the whole day's order, until All is back).
+                if (filterShown) item(key = "tag-filter") {
+                    val chips = remember(tags, tagFilter) { core.tagChips(tagFilter) }
+                    TagFilterRow(chips, onPick = { id -> haptics.tick(); tagPick = id }, Modifier.animateItem().appear(rememberAppearance(1)))
+                }
+                val rowsShown = v.tagged(tagFilter).rows
+                if (tagFilter != null && rowsShown.isEmpty()) item(key = "tag-none") {
+                    Text(TaskTagRules.noneTagged(tags.first { it.id == tagFilter }.name), style = MekaType.itemMeta, color = Meka.colors.textTertiary,
+                        modifier = Modifier.padding(vertical = MekaSpace.m).animateItem().appear(rememberAppearance(2)))
+                }
                 val openRows = v.rows.count { !it.done }
                 val dragFrom = v.rows.indexOfFirst { it.id == dragId }
                 val dragTo = if (dragFrom < 0 || crossing) dragFrom else ChecklistRules.dropIndex(dragFrom, dragDy, rowPx, openRows)
-                itemsIndexed(v.rows, key = { _, r -> "r-" + r.id }) { i, r ->
+                itemsIndexed(rowsShown, key = { _, r -> "r-" + r.id }) { i, r ->
                     val held = dragId == r.id
                     val shift = when {
                         dragFrom < 0 || held -> 0f
@@ -414,7 +431,7 @@ fun DayListPane(
                     val slide = remember { Animatable(0f) }
                     LaunchedEffect(shift, dragId == null) { if (dragId == null) slide.snapTo(0f) else slide.animateTo(shift, MekaMotion.replan(reduced)) }
                     // In the spread a lone task can still be dragged, to another day.
-                    val grip = if (os.meka.core.domain.DayListHints.hasGrip(v, r, acrossDays = across != null)) Grip(
+                    val grip = if (tagFilter == null && os.meka.core.domain.DayListHints.hasGrip(v, r, acrossDays = across != null)) Grip(
                         label = StudyRules.gripLabel(r.title),
                         dy = if (held && !crossing) dragDy else 0f, lifted = held,
                         onStart = { haptics.light(); sheetId = null; overlays?.close(); dragDy = 0f; crossing = false; lastAt[0] = null; dragId = r.id },
@@ -443,7 +460,7 @@ fun DayListPane(
                     }
                 }
                 // A18: the hint names a ≡ only when a row has one, and an empty day has none.
-                val hint = os.meka.core.domain.DayListHints.hint(v, place)
+                val hint = os.meka.core.domain.DayListHints.hint(v, place).takeIf { tagFilter == null }
                 if (hint != null) item(key = "hint") {
                     // Walk-through 2026-11-22, A22: the folded board's "… another day · hold its ≡ / to reorder" breaks at
                     // its dot ("… another day / hold its ≡ to reorder"), never leaving a word or a "·" alone.
@@ -710,7 +727,8 @@ private fun DayListRowView(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                         Text(t, style = MekaType.caption, maxLines = 1, color = if (r.slotIsSet) Meka.colors.textSecondary else Meka.colors.textTertiary)
                         r.length?.let { len -> LengthChip(len, r.lengthGuessed) }
-                        if (areaOnTime) r.area?.let { a ->
+                        if (areaOnTime) r.tag?.let { TaskTagPillView(it, Modifier.weight(1f, fill = false)) }
+                        if (areaOnTime && r.tag == null) r.area?.let { a ->
                             Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
                                 Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
@@ -727,9 +745,11 @@ private fun DayListRowView(
                 )
                 r.late?.let { LateLine(it) }
                 val chipBelow = r.length.takeIf { !chipOnTime }
-                val areaBelow = r.area.takeIf { !areaOnTime }
-                if (areaBelow != null || chipBelow != null) {
+                val tagBelow = r.tag.takeIf { !areaOnTime }
+                val areaBelow = r.area.takeIf { !areaOnTime && tagBelow == null }
+                if (tagBelow != null || areaBelow != null || chipBelow != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        tagBelow?.let { TaskTagPillView(it, Modifier.padding(end = MekaSpace.xs)) }
                         areaBelow?.let { a ->
                             Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
                             Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,
@@ -759,10 +779,15 @@ private fun DayListRowView(
                 // ("Complet / e feed…"); the area sits under the title (with the time when times are off), so the
                 // title has the row's width.
                 val time = if (!timesOn) r.time else null
-                if (time != null || r.area != null) {
+                // Coloured tags, slice 3: the tag he put on it, as a pill, in place of the area dot.
+                if (time != null || r.area != null || r.tag != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = MekaSpace.xxs)) {
                         time?.let { Text(it, style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1) }
-                        r.area?.let { a ->
+                        r.tag?.let { p ->
+                            if (time != null) Spacer(Modifier.width(MekaSpace.xs))
+                            TaskTagPillView(p)
+                        }
+                        if (r.tag == null) r.area?.let { a ->
                             if (time != null) Spacer(Modifier.width(MekaSpace.xs))
                             Box(Modifier.size(7.dp).clip(CircleShape).background(Meka.colors.areaTone(a)))
                             Text(r.areaLabel.orEmpty(), style = MekaType.micro, color = Meka.colors.textSecondary, maxLines = 1,

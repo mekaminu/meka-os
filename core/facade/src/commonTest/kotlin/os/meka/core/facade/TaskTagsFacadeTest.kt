@@ -89,4 +89,36 @@ class TaskTagsFacadeTest {
         fold.setTaskTag(bank.id, null)
         assertNull(fold.tagPill(fold.allTasksForTest().first { it.id == bank.id }))
     }
+
+    @Test
+    fun theDayListShowsEachRowsTagAndFiltersByOne() = runTest {
+        val fold = core("android")
+        fold.tick()
+        val day = fold.weekBoard.value.todayEpochDay
+        val added = fold.addToDayList("Call the bank #office\nPick up Sam #family\nWater the plants", day)!!
+        now += 1_000L
+        fold.tick()
+        val v = fold.dayList(fold.weekBoard.value, day, timesOn = true)!!
+        val byId = v.rows.associateBy { it.id }
+        assertEquals("Office", byId.getValue(added.ids[0]).tag?.name)
+        assertEquals("Family", byId.getValue(added.ids[1]).tag?.name)
+        assertNull(byId.getValue(added.ids[2]).tag)
+        assertTrue(byId.getValue(added.ids[0]).spoken.contains("Office tag"))
+
+        // The filter row: Office keeps only the office row; All keeps every row; the day's total stays the whole day's.
+        val office = v.tagged("office")
+        assertEquals(listOf(added.ids[0]), office.rows.map { it.id })
+        assertEquals(v.total, office.total)
+        assertEquals(v.rows, v.tagged(null).rows)
+        assertTrue(v.tagged("friends").isEmpty)
+        assertEquals("Nothing tagged Friends on this day", os.meka.core.domain.TaskTagRules.noneTagged("Friends"))
+        assertEquals("Show Office tasks, showing",
+            os.meka.core.domain.TaskTagRules.chipSpoken(fold.tagChips("office").first { it.tagId == "office" }))
+        assertEquals("Show all tasks", os.meka.core.domain.TaskTagRules.chipSpoken(fold.tagChips("office").first()))
+
+        // A recolour reaches the row's pill.
+        fold.recolourTaskTag("office", TagColour.TEAL)
+        val again = fold.dayList(fold.weekBoard.value, day, timesOn = true)!!
+        assertEquals(TagColour.TEAL, again.rows.first { it.id == added.ids[0] }.tag?.colour)
+    }
 }

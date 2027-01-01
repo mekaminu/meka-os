@@ -229,6 +229,13 @@ object TaskTagRules {
     /** The undo bar's line after a removal: "Removed the Office tag". */
     fun removedLine(name: String): String = "Removed the $name tag"
 
+    /** The filter row's lit tag with no rows on the day: "Nothing tagged Office on this day". */
+    fun noneTagged(name: String): String = "Nothing tagged $name on this day"
+
+    /** The filter row's words to a screen reader: "Show Office tasks", "Show all tasks". */
+    fun chipSpoken(chip: TagFilterChip): String =
+        (if (chip.tagId == null) "Show all tasks" else "Show ${chip.label} tasks") + if (chip.selected) ", showing" else ""
+
     /** The undo bar's line after tagging: "“Call the bank” · Office", "“Call the bank” · no tag". */
     fun line(title: String, tag: TaskTag?): String = "“${TaskTitleRules.display(title)}” · " + (tag?.name ?: NO_TAG.lowercase())
 }

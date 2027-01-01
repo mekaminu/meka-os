@@ -203,4 +203,85 @@ class TagsScreensTest {
         compose.waitForIdle()
         assertNull(set.last())
     }
+
+    /**
+     * Slice 3: a task row on Today shows its tag as a pill after its line (Office, and Home recoloured), a row with
+     * no tag shows none, in Dark and Light on the cover screen.
+     */
+    private fun todayRows(name: String, theme: ThemeChoice) {
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, theme)
+        val tags = listOf(TaskTag("office", "Office", TagColour.BLUE, 1000), TaskTag("home", "Home", TagColour.CLAY, 2000))
+        fun task(id: String, title: String, tag: String?) = Task(
+            id = id, title = title, notes = null, lifecycle = Lifecycle.ACTIVE, dueAtMs = null, scheduledAtMs = null,
+            estimateMinutes = 30, priority = 0, goalId = null, somedayKind = null, createdAtMs = 0L, completedAtMs = null,
+            hasConflict = false, checklist = emptyList(), tag = tag,
+        )
+        val rows = listOf(task("t1", "Send the quarterly figures", "office"), task("t2", "Fix the gate latch", "home"), task("t3", "Water the plants", null))
+        val actions = TodayActions(
+            add = {}, complete = {}, select = {}, rename = { _, _ -> }, delete = {}, resolve = { _, _ -> },
+            repeatChoices = { emptyList() }, setRepeat = { _, _ -> }, skip = {}, snooze = {},
+            addStep = { _, _ -> }, setStepDone = { _, _ -> }, removeStep = {}, moveStep = { _, _, _ -> },
+            untickAll = {}, someday = {}, goals = MutableStateFlow(GoalsView.EMPTY), setGoal = { _, _ -> },
+            tags = MutableStateFlow(tags), tagIdOf = { it.tag }, setTag = { _, _ -> },
+            whenOf = { error("not drawn here") }, setWhen = { _, _, _ -> }, setNotes = { _, _ -> },
+            reminderOf = { error("not drawn here") }, setReminder = { _, _ -> },
+        )
+        compose.setContent {
+            MekaTheme {
+                Column(Modifier.width(344.dp).background(Meka.colors.background).padding(16.dp).testTag("screen")) {
+                    rows.forEachIndexed { i, t -> os.meka.android.today.TaskRow(t, actions, time = "${9 + i}:00".padStart(5, '0'), timelineLine = "30 min") }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", name))
+        ScreenShots.assertShows(compose, name, "Office")
+        ScreenShots.assertShows(compose, name, "Home")
+        ScreenShots.assertNoBrokenWords(compose, name)
+        assertEquals(2, compose.onAllNodes(hasTestTag(os.meka.android.today.TAG_PILL_TAG)).fetchSemanticsNodes().size, "$name: pills")
+        compose.onNode(hasContentDescription("Office tag")).assertExists()
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun todayRowsDark() { todayRows("today-rows-dark", ThemeChoice.DARK) }
+    @Test @Config(qualifiers = ScreenShots.COVER) fun todayRowsLight() { todayRows("today-rows-light", ThemeChoice.LIGHT) }
+
+    /**
+     * Slice 3: the Day list's rows wear their tags, the filter row "All · Office · Home · …" sits over them, and
+     * picking Office leaves only the office task; All brings every row back. Folded and open.
+     */
+    private fun dayListFilter(name: String) {
+        val context = ApplicationProvider.getApplicationContext<ShotApplication>()
+        ThemeChoice.save(context, ThemeChoice.DARK)
+        val core = core()
+        context.useCoreForScreens(core)
+        runBlocking {
+            core.tick()
+            val day = core.weekBoard.value.todayEpochDay
+            core.addToDayList("Send the quarterly figures 30m #office\nFix the gate latch 15m #home\nWater the plants 10m", day)
+            core.tick()
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MekaTheme {
+                Box(Modifier.fillMaxSize().background(Meka.colors.background).testTag("screen")) { os.meka.android.today.DayListPane(core, onClose = {}) }
+            }
+        }
+        until("the rows drawn") { shows("Send the quarterly figures") && shows("Water the plants") }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", "$name-all"))
+        ScreenShots.assertWholeTargets(compose, name, everyTap = true)
+        compose.onNode(hasTestTag(os.meka.android.today.TAG_FILTER_ROW_TAG)).assertExists()
+        compose.onNode(hasTestTag(os.meka.android.today.tagFilterChipTag("office"))).performClick()
+        until("only the office task") { shows("Send the quarterly figures") && !shows("Water the plants") && !shows("Fix the gate latch") }
+        compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("tags", "$name-office"))
+        // A tag with nothing on the day says so.
+        compose.onNode(hasTestTag(os.meka.android.today.tagFilterChipTag("friends"))).performClick()
+        until("nothing tagged Friends") { shows(TaskTagRules.noneTagged("Friends")) }
+        compose.onNode(hasTestTag(os.meka.android.today.tagFilterChipTag(null))).performClick()
+        until("every row back") { shows("Water the plants") && shows("Fix the gate latch") }
+    }
+
+    @Test @Config(qualifiers = ScreenShots.COVER) fun dayListFilterCover() { dayListFilter("day-list-cover") }
+    @Test @Config(qualifiers = ScreenShots.INNER) fun dayListFilterInner() { dayListFilter("day-list-inner") }
 }

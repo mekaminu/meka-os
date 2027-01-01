@@ -3966,7 +3966,11 @@ class MekaCore(
     fun dayList(board: os.meka.core.domain.WeekBoard, day: Long, timesOn: Boolean): os.meka.core.domain.DayListView? {
         val d = board.day(day) ?: return null
         val cal = ZoneCalendar(timeZone)
-        return os.meka.core.domain.DayListRules.view(d, cal.minuteOfDay(nowMs()), timesOn)
+        val v = os.meka.core.domain.DayListRules.view(d, cal.minuteOfDay(nowMs()), timesOn)
+        // Coloured tags, slice 3: each row carries the pill of the tag he put on it (the board's cards hold the tasks).
+        val tags = _taskTags.value
+        if (tags.isEmpty()) return v
+        return v.copy(rows = v.rows.map { r -> r.copy(tag = os.meka.core.domain.TaskTagRules.pill(r.card.task, tags)) })
     }
 
     /**

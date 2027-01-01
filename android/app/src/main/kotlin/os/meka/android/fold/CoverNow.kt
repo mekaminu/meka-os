@@ -86,7 +86,11 @@ internal class NowHandlers(
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun NowCard(now: NowView, handlers: NowHandlers, modifier: Modifier = Modifier, titleModifier: @Composable (String) -> Modifier = { Modifier }) {
+internal fun NowCard(
+    now: NowView, handlers: NowHandlers, modifier: Modifier = Modifier, titleModifier: @Composable (String) -> Modifier = { Modifier },
+    /** Coloured tags, slice 3: the tag a task shows, as a pill under its title (null: none, and the cover shows none). */
+    tagOf: (os.meka.core.domain.Task) -> os.meka.core.domain.TagPill? = { null },
+) {
     val reduced = Meka.reducedMotion
     Column(modifier.fillMaxWidth()) {
       Box(Modifier.fillMaxWidth()) {
@@ -135,6 +139,7 @@ internal fun NowCard(now: NowView, handlers: NowHandlers, modifier: Modifier = M
                     Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = MekaSpace.xxs))
                 }
+                v.task?.let(tagOf)?.let { os.meka.android.today.TaskTagPillView(it, Modifier.padding(top = MekaSpace.xxs)) }
                 if (v.actions.isNotEmpty()) {
                     // 36 dp pills, each in its 48 dp target (PillSize): the target's own inset is most of the gap above.
                     FlowRow(

@@ -163,7 +163,8 @@ class DayListScreensTest {
         assertTrue(shows("Complete feedbacks") && shows("Call the school about Friday") && shows("Book the MOT"), "$name: the rows aren't listed")
         assertTrue(shows("1 of 4 done"), "$name: the done line isn't shown")
         assertTrue(shows("1 h"), "$name: the day's total isn't shown")
-        assertTrue(shows("Work") && shows("Family"), "$name: the areas aren't shown")
+        // Coloured tags, slice 3: "#work" and "#family" became his Office and Family tags, drawn as pills on the rows.
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag(os.meka.android.today.TAG_PILL_TAG)).fetchSemanticsNodes().size >= 2, "$name: the tags aren't shown")
         assertTrue(shows("Paste a list") && shows("Fit times from"), "$name: Paste a list or Fit times is missing")
         // A18: Fit times starts where the rows do (it read the wall clock and offered 19:30). Walk-through 2026-11-22 A3:
         // at 19:10 the swimming lesson runs to 19:15, so the list starts after it rather than on top of it.

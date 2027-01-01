@@ -44,6 +44,11 @@ data class DayListRow(
      * title (week 10: "Was 12:00 · time passed", [late], with the row's time showing the slot, [slot]). [lateAt] is that slot's start ("19:15"); null otherwise.
      */
     val lateAt: String? = null,
+    /**
+     * Coloured tags, slice 3 (Meka 2027-01-01 10:46): the tag he put on the task ("● Office"), drawn in place of the
+     * area dot; null for none (then a guessed area, if any, still shows as before).
+     */
+    val tag: TagPill? = null,
 ) {
     /**
      * "Was 12:00 · time passed" while [lateAt] is set; null otherwise. Found and fixing week 10, A4 (g08 4): the row
@@ -75,7 +80,7 @@ data class DayListRow(
 
     /** Screen readers: "Book MOT, 09:00, 30 minutes, Work, done"; a projected start is "about 16:50". */
     val spoken: String
-        get() = listOfNotNull(title, planTime, late, length?.let { "$it long" }, areaLabel, if (done) "done" else null).joinToString(", ")
+        get() = listOfNotNull(title, planTime, late, length?.let { "$it long" }, tag?.let { "${it.name} tag" } ?: areaLabel, if (done) "done" else null).joinToString(", ")
 
     companion object {
         /** What a projected start is prefixed with on its own line and to a screen reader. */
@@ -129,6 +134,13 @@ data class DayListView(
     val calendarFoot: String? = null,
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
+
+    /**
+     * Coloured tags, slice 3: the list with only the rows showing [tagId] (the filter row's lit tag); the whole list for
+     * null ("All"). The day's title, total and progress stay the whole day's.
+     */
+    fun tagged(tagId: String?): DayListView = if (tagId == null) this else copy(rows = rows.filter { it.tag?.tagId == tagId })
+
     val openIds: List<String> get() = rows.filter { !it.done }.map { it.id }
 }
 
