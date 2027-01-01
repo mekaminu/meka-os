@@ -26,8 +26,12 @@ struct DayListSheet: View {
     @State private var dropOver: String?
     /// The rows' own height, so a short day's sheet ends just under its hint (week 9 A10, g07 15: no band over the add field).
     @State private var listContentHeight: CGFloat = 0
+    /// Coloured tags, slice 7 (the Mac): the filter row's lit tag; nil is All.
+    @State private var tagPick: String?
 
     var body: some View {
+        // Reading his tags here redraws the rows' pills when one is renamed or recoloured.
+        let _ = model.taskTags
         let v = model.dayList(timesOn: timesOn)
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let id = editingID, let task = model.board?.dayOf(taskId: id)?.cards.first(where: { $0.id == id })?.task {
@@ -104,13 +108,29 @@ struct DayListSheet: View {
                         Text(DayListRules.shared.EMPTY).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
                             .padding(.vertical, MekaSpace.m)
                     }
-                    ForEach(Array(v.rows.enumerated()), id: \.element.id) { index, r in
+                    // Coloured tags, slice 7: "All · Office · Home · …" over the rows; a lit tag shows only its rows
+                    // (and holds drag to reorder, which works on the whole day's order, until All is back).
+                    let tagFilter = tagPick.flatMap { p in model.taskTags.contains(where: { $0.id == p }) ? p : nil }
+                    if !model.taskTags.isEmpty && !v.isEmpty {
+                        TagFilterRow(chips: model.tagChips(tagFilter), palette: palette) { id in
+                            MekaHaptics.tick()
+                            tagPick = id
+                        }
+                        .padding(.bottom, MekaSpace.xxs)
+                    }
+                    let shown = v.tagged(tagId: tagFilter)
+                    if let f = tagFilter, shown.isEmpty, let name = model.taskTags.first(where: { $0.id == f })?.name {
+                        Text(TaskTagRules.shared.noneTagged(name: name)).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
+                            .padding(.vertical, MekaSpace.m)
+                            .transition(.opacity)
+                    }
+                    ForEach(Array(shown.rows.enumerated()), id: \.element.id) { index, r in
                         VStack(alignment: .leading, spacing: 0) {
                             DayListRowView(row: r, timesOn: v.timesOn, open: openID == r.id, palette: palette) {
                                 MekaHaptics.tick()
                                 openID = openID == r.id ? nil : r.id
                             }
-                            .modifier(DayListDrag(row: r, index: index, view: v, palette: palette, over: $dropOver))
+                            .modifier(DayListDrag(row: r, index: index, view: v, palette: palette, over: $dropOver, enabled: tagFilter == nil))
                             if openID == r.id {
                                 DayListOptions(row: r, day: v.epochDay, palette: palette,
                                                onEdit: { openID = nil; editingID = r.id },
@@ -122,11 +142,13 @@ struct DayListSheet: View {
                         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                     }
                     // Walk-through 2026-11-22, A22: the hint breaks at a dot, never leaving a word or a "·" alone.
-                    DotListText(text: DayListRules.shared.HINT, style: .micro, glue: { LoneWordGlue.shared.kept(line: $0) })
-                        .foregroundStyle(palette.textTertiary)
-                        .padding(.top, MekaSpace.xs)
+                    if tagFilter == nil {
+                        DotListText(text: DayListRules.shared.HINT, style: .micro, glue: { LoneWordGlue.shared.kept(line: $0) })
+                            .foregroundStyle(palette.textTertiary)
+                            .padding(.top, MekaSpace.xs)
+                    }
                 }
-                .animation(MekaMotion.replan(reduced: reduceMotion), value: v.rows.map(\.id))
+                .animation(MekaMotion.replan(reduced: reduceMotion), value: v.tagged(tagId: tagPick).rows.map(\.id))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listContentHeight = $0 }
                 .staggeredAppear(2)
@@ -266,12 +288,14 @@ struct DayListDrag: ViewModifier {
     var day: Int64?
     /// The Board's spread: a task dropped here from another day's column moves to this day (true when it was taken).
     var onAcross: ((String) -> Bool)?
+    /// Coloured tags, slice 7: off while the filter row shows one tag (a reorder works on the whole day's order).
+    var enabled = true
 
     func body(content: Content) -> some View {
         let rules = DayListRules.shared
-        let canDrag = rules.canDrag(r: row, timesOn: view.timesOn)
-        let up = rules.stepTo(view: view, taskId: row.id, up: true)?.intValue
-        let down = rules.stepTo(view: view, taskId: row.id, up: false)?.intValue
+        let canDrag = enabled && rules.canDrag(r: row, timesOn: view.timesOn)
+        let up = enabled ? rules.stepTo(view: view, taskId: row.id, up: true)?.intValue : nil
+        let down = enabled ? rules.stepTo(view: view, taskId: row.id, up: false)?.intValue : nil
         let dropped = content
             .overlay(alignment: .top) {
                 if over == row.id {
@@ -279,12 +303,12 @@ struct DayListDrag: ViewModifier {
                 }
             }
             .dropDestination(for: String.self) { ids, _ in
-                guard let id = ids.first, id != row.id else { return false }
+                guard enabled, let id = ids.first, id != row.id else { return false }
                 guard view.rows.contains(where: { $0.id == id }) else { return onAcross?(id) ?? false }
                 model.reorderDayList(id, toRow: index, timesOn: view.timesOn, day: day)
                 return true
             } isTargeted: { on in
-                if on { over = row.id } else if over == row.id { over = nil }
+                if on && enabled { over = row.id } else if over == row.id { over = nil }
             }
             .accessibilityActions {
                 if let up { Button(StudyRules.shared.MOVE_UP) { model.reorderDayList(row.id, toRow: up, timesOn: view.timesOn, day: day) } }
@@ -354,7 +378,10 @@ struct DayListRowView: View {
                         }
                     }
                     Spacer(minLength: MekaSpace.xs)
-                    if let a = row.area {
+                    // Coloured tags, slice 7 (the Mac): the tag he put on it, as a pill, in place of the area dot.
+                    if let tag = row.tag {
+                        TaskTagPill(pill: tag, palette: palette).transition(.opacity)
+                    } else if let a = row.area {
                         HStack(spacing: MekaSpace.xxs) {
                             Circle().fill(palette.areaTone(a)).frame(width: 7, height: 7)
                             Text(row.areaLabel ?? "").font(MekaType.micro).foregroundStyle(palette.textSecondary).lineLimit(1)
@@ -395,7 +422,9 @@ struct DayListRowView: View {
                 if let late = row.late {
                     Text(late).font(MekaType.micro).foregroundStyle(palette.textTertiary).lineLimit(1)
                 }
-                if let a = row.area {
+                if let tag = row.tag {
+                    TaskTagPill(pill: tag, palette: palette).padding(.top, MekaSpace.xxs).transition(.opacity)
+                } else if let a = row.area {
                     HStack(spacing: MekaSpace.xxs) {
                         Circle().fill(palette.areaTone(a)).frame(width: 7, height: 7)
                         Text(row.areaLabel ?? "").font(MekaType.micro).foregroundStyle(palette.textSecondary).lineLimit(1)

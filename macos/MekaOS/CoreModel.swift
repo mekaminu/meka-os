@@ -4501,6 +4501,9 @@ final class CoreModel {
     /// The pill a task row shows (its tag's name and colour), or nil.
     func tagPill(_ task: MekaTask) -> TagPill? { core?.tagPill(task: task) }
 
+    /// The Day list's filter row ("All · Office · …"), [selected] lit (slice 7).
+    func tagChips(_ selected: String?) -> [TagFilterChip] { core?.tagChips(selected: selected) ?? [] }
+
     /// Settings → Tags → New tag: nil when added (or nothing typed), else why it didn't take.
     func addTaskTag(_ name: String) async -> String? {
         guard let core, TaskTagRules.shared.cleanName(name: name) != nil else { return nil }

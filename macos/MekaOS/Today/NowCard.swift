@@ -91,8 +91,15 @@ struct NowCardFace: View {
             // Semibold 14 pt (Calmer Today, slice 2; was 17): the one bold line, not a headline.
             Text(v.title).font(MekaType.upNextCardTitle).lineLimit(2)
                 .foregroundStyle(v.kind == NowKind.clear ? palette.textSecondary : palette.textPrimary)
-            if !lineOnLabel, let line = v.line {
-                Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
+            // Coloured tags, slice 7 (the Mac): Up next's task shows its tag, beside the line (or alone under the title).
+            let pill = v.task.flatMap { t in model.taskTags.isEmpty ? nil : model.tagPill(t) }
+            if (!lineOnLabel && v.line != nil) || pill != nil {
+                HStack(spacing: MekaSpace.xs) {
+                    if !lineOnLabel, let line = v.line {
+                        Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
+                    }
+                    TaskTagPillSlot(pill: pill, palette: palette)
+                }
             }
             if !v.actions.isEmpty {
                 HStack(spacing: MekaSpace.xs) {

@@ -951,13 +951,21 @@ struct TaskRow: View {
                     .foregroundStyle(ticking ? palette.textTertiary : palette.textPrimary)
                     .lineLimit(2)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: ticking)
-                if let line = subtitle {
-                    // The calmer scale (beside the mockup, 2026-10-29): a row's line in the caption, as the day's times.
-                    Text(line).font(MekaType.caption)
-                        // Gold is for clicks (the Today rebuild's point (i)): a late or carried line is amber (core TodayInkRules).
-                        .foregroundStyle(TodayInkRules.shared.taskLine(
-                            late: late && reason == nil && time != nil, carried: carriedLine != nil && reason == nil, flagged: isAlert
-                        )?.color(palette) ?? palette.critical)
+                // Coloured tags, slice 7 (the Mac): the tag he put on the task, a pill after the row's line (fades in when set).
+                let pill = tagPill
+                if subtitle != nil || pill != nil {
+                    HStack(spacing: MekaSpace.xs) {
+                        if let line = subtitle {
+                            // The calmer scale (beside the mockup, 2026-10-29): a row's line in the caption, as the day's times.
+                            Text(line).font(MekaType.caption)
+                                // Gold is for clicks (the Today rebuild's point (i)): a late or carried line is amber (core TodayInkRules).
+                                .foregroundStyle(TodayInkRules.shared.taskLine(
+                                    late: late && reason == nil && time != nil, carried: carriedLine != nil && reason == nil, flagged: isAlert
+                                )?.color(palette) ?? palette.critical)
+                                .layoutPriority(1)
+                        }
+                        TaskTagPillSlot(pill: pill, palette: palette)
+                    }
                 }
             }
             Spacer()
@@ -986,6 +994,8 @@ struct TaskRow: View {
     }
 
     private var isAlert: Bool { reason == .conflict || reason == .overdue }
+    /// Reads the model's tags, so a rename or recolour in Settings → Tags reaches the row.
+    private var tagPill: TagPill? { model.taskTags.isEmpty ? nil : model.tagPill(task) }
     private var landed: Bool { SharedMotion.highlightLanded(task.id, planOpen: model.showPlan, landing: model.landing) }
 
     private var subtitle: String? {
