@@ -193,7 +193,7 @@ fun YourData(core: MekaCore, modifier: Modifier = Modifier, onClose: (() -> Unit
                 val gold = YourDataPageRules.exportIsGold(onVault, s?.total ?: 1, saved = phase is ExportPhase.Saved)
                 if (s == null) SkeletonRows(count = 1, rowHeight = 36.dp)
                 else if (YourDataPageRules.showsCount(onVault, s)) Column {
-                    Text(s.totalLine, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                    Text(s.totalLine, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                     if (s.partsLine.isNotEmpty()) Text(LoneWordGlue.kept(s.partsLine), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 }
                 Column(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -272,7 +272,7 @@ private fun ExportButton(label: String, gold: Boolean, enabled: Boolean = true, 
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(label, style = MekaType.itemTitle, color = when {
+        Text(label, style = MekaType.itemTitle, color = when { // type: ok (a filled button: slice 4)
             gold -> Meka.colors.onAccent
             !enabled -> Meka.colors.textTertiary
             else -> Meka.colors.textPrimary

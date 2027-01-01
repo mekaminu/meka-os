@@ -122,7 +122,7 @@ private fun ReflectionCard(r: ReflectionView, said: ReflectionSaved?, modifier: 
                 .minTouch(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(r.title, style = MekaType.itemTitle, color = titleColor, modifier = Modifier.weight(1f))
+            Text(r.title, style = MekaType.rowTitle, color = titleColor, modifier = Modifier.weight(1f))
             if (!r.saved && !r.skipped && !r.asking) {
                 val turn by animateFloatAsState(if (open) 90f else 0f, if (reduced) MekaMotion.appear<Float>(true) else MekaMotion.expand<Float>(false), label = "reflect-chevron")
                 Text("›", style = MekaType.itemMeta, color = Meka.colors.textPrimary, modifier = Modifier.rotate(turn))
@@ -219,7 +219,7 @@ private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit)
         ) { act.tick(); keepWins = !keepWins }
         Row(Modifier.padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                ReviewPageGold.SAVE, style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                ReviewPageGold.SAVE, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button: slice 4)
                 // Quality gate slice 62: a 48 dp touch around the same pill. Walk-through 2026-12-01 A16: Review's one
                 // gold button while the form shows.
                 modifier = Modifier.semantics { goldAction = ReviewPageGold.gold(ReviewPageGold.SAVE, reflecting = true) }

@@ -191,7 +191,7 @@ private struct RenewalEditSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let item = model.renewalItem(id) {
-                Text("\(RenewalBoardRules.shared.EDIT) \(item.title)").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text("\(RenewalBoardRules.shared.EDIT) \(item.title)").font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                     .padding(.bottom, MekaSpace.xs)
                 ForEach(model.renewalEditRows(item), id: \.label) { row in
                     HStack(spacing: MekaSpace.m) {

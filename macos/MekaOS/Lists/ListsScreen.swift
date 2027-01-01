@@ -336,7 +336,7 @@ struct ListRowView<Details: View>: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Button(action: toggle) {
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                    Text(title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                     if let meta {
                         // A new date (a chase moved, a renewal rolled on) slides up into place.
                         Group {

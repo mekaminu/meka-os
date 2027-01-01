@@ -325,7 +325,7 @@ private fun TimeStepper(label: String, minute: Int, onChange: (Int) -> Unit) {
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.LESS, "$label 15 minutes earlier", atEnd = false,
             tag = "notify-step-less-$label", ink = !os.meka.core.domain.ChoiceSheetGold.STEPS_ARE_GOLD) { onChange((minute - STEP_MINUTES + day) % day) }
-        Text(LocalClock.formatMinute(minute), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(LocalClock.formatMinute(minute), style = MekaType.itemTitle, color = Meka.colors.textPrimary) // type: ok (a figure: the stepper's time, slice 4)
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.MORE, "$label 15 minutes later", atEnd = true,
             tag = "notify-step-more-$label", ink = !os.meka.core.domain.ChoiceSheetGold.STEPS_ARE_GOLD) { onChange((minute + STEP_MINUTES) % day) }
     }

@@ -215,7 +215,7 @@ private struct BalanceRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             HStack {
-                Text(row.label).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(row.label).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 if let s = row.status {
                     Text(s).font(MekaType.itemMeta)

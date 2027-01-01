@@ -154,7 +154,7 @@ struct ReflectionSection: View {
                 withAnimation(MekaMotion.expand(reduced: reduceMotion)) { open.toggle() }
             } label: {
                 HStack {
-                    Text(r.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(r.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.right").foregroundStyle(palette.textPrimary)
                         .rotationEffect(.degrees(open ? 90 : 0))
@@ -164,7 +164,7 @@ struct ReflectionSection: View {
             .buttonStyle(MekaPressStyle())
             .accessibilityLabel(open ? "Fold the reflection" : "Reflect now")
         } else {
-            Text(r.title).font(MekaType.itemTitle)
+            Text(r.title).font(MekaType.rowTitle)
                 // Walk-through 2026-12-06 A15: the asking title stays in the strong ink, never a second gold.
                 .foregroundStyle(r.asking && ReviewPageGold.shared.ASKING_IS_GOLD ? palette.accent : palette.textPrimary)
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: r.asking)

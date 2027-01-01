@@ -455,7 +455,7 @@ internal fun ListRow(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (expanded) "Hide actions" else "Show actions") { onToggle() }
                 .minTouch().padding(horizontal = LIST_CARD_INSET, vertical = MekaSpace.xs),
         ) {
-            Text(title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+            Text(title, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
             meta?.let { m ->
                 val reduced = Meka.reducedMotion
                 AnimatedContent(m, transitionSpec = { metaRoll(reduced) }, label = "row-meta") { line ->

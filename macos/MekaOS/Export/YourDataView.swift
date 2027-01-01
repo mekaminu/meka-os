@@ -51,7 +51,7 @@ struct YourDataSection: View {
                 if let s = model.exportSummary {
                     if rules.showsCount(onVault: onVault, summary: s) {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                            Text(s.totalLine).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                            Text(s.totalLine).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                             if !s.partsLine.isEmpty {
                                 Text(s.partsLine).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)

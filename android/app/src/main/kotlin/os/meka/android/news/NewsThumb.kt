@@ -47,7 +47,7 @@ const val PICTURE_TAG = "news-picture"
 const val TILE_TAG = "news-tile"
 
 @Composable
-fun NewsThumb(core: MekaCore, item: NewsItem, modifier: Modifier, corner: Dp = MekaRadius.s, initialStyle: TextStyle = MekaType.itemTitle, gold: Boolean = true) {
+fun NewsThumb(core: MekaCore, item: NewsItem, modifier: Modifier, corner: Dp = MekaRadius.s, initialStyle: TextStyle = MekaType.itemTitle, gold: Boolean = true) { // type: ok (the tile's initial, a glyph)
     val key = item.imageKey
     val picture by produceState<ImageBitmap?>(initialValue = null, key) {
         value = key?.let { k ->

@@ -129,6 +129,17 @@ and `upNextTitle` (26) are retired page by page.
    Accept (filled buttons). The Week board's files (`BoardCards`, `FoldedBoard`, `DayListBoard`, `BoardTimelineView`,
    `CalendarWeekView`) keep their fitted steps for slice 4. The four pages on each app join `ROLE_PAGES`;
    `CalendarTypeTest`. Left: the rest of the open Fold (Review, News, Mail, Search, Lists, Notifications, Your data).
+   **Slice 5c part 2 (landed 2027-01-01):** Review, Search, Lists, News, Mail, Notifications and Your data on both apps.
+   Review and Search name themselves `pageTitle` (were `greeting` 34 sp / 26 pt on Review, 34 sp / `upNextTitle` 20 pt
+   on Search; the Mac's News placeholder too); the week's title, the review card in Today, the recovery key's rows and
+   Your data's count `cardTitle`; a habit's, a goal's, a balance area's and a reflection's name, a list's row, a search
+   match and the Mac's Vault rows `rowTitle`; an opened story's headline (was 34 sp / 20 pt), a renewal's edit sheet and
+   an opened Vault copy `nowTitle`; the Mac's drafts ⓘ popover `cardTitle`. Marked `type: ok` for slice 4: Review's
+   figures and its reviewed mark, the week's ‹ ›, a news tile's initial, Notifications' stepper time and the filled
+   buttons (Done reviewing, Save, Read full story, Try again, Connect, Export). `ROLE_DIRS` covers those folders on both
+   apps (and the Mac's `NewsSheet` and `MailNeedsView` join `ROLE_PAGES`); `SearchTypeTest`. Left for slice 5: the
+   pages under Today not yet on roles (Needs you's stack and junk review, Calendars, archived mail, the day ring, wake,
+   Shop mode), capture and the alarm, each a small slice.
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

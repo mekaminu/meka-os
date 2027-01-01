@@ -104,7 +104,7 @@ private fun RequestCard(r: VaultRequest, busy: Boolean, onAllow: () -> Unit, onR
             .semantics(mergeDescendants = false) { contentDescription = r.spoken },
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
-        Text(r.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(r.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
         Text(r.line, style = MekaType.caption, color = if (VaultGold.KEY_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary,
             modifier = Modifier.semantics { litGold = VaultGold.KEY_IS_GOLD })
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {

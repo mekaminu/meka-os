@@ -297,7 +297,7 @@ private fun RenewalEditSheet(item: RenewalItem, core: MekaCore, act: (suspend ()
                     .testTag("renewal-edit-sheet"),
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
-                Text("${RenewalBoardRules.EDIT} ${now.title}", style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                Text("${RenewalBoardRules.EDIT} ${now.title}", style = MekaType.nowTitle, color = Meka.colors.textPrimary)
                 core.renewalEditRows(now).forEach { r ->
                     Column {
                         Row(

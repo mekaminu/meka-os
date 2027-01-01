@@ -86,7 +86,7 @@ struct VaultCopyViewer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack {
-                Text(copy.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(copy.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Button(VaultFileRules.shared.CLOSE, action: onClose)
                     .buttonStyle(MekaPressStyle())

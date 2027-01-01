@@ -238,12 +238,12 @@ internal fun Week(
     ) {
         item(key = "title") {
             Column(Modifier.padding(bottom = MekaSpace.m).appear(rememberAppearance(0))) {
-                Text("Review", style = MekaType.greeting, color = Meka.colors.textPrimary,
+                Text("Review", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                     modifier = Modifier.sharedPlace(LocalPlaceTitleKey.current))
                 Row(Modifier.fillMaxWidth().padding(top = MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
                     StepButton("‹", "Previous week", v.canGoBack) { step(-1) }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(v.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                        Text(v.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                         Text(v.rangeLabel, style = MekaType.caption, color = Meka.colors.textSecondary)
                     }
                     StepButton("›", "Next week", v.canGoForward) { step(1) }
@@ -343,7 +343,7 @@ internal fun Week(
                     // Week 10 A9: the quiet outline (while Save is gold) is the strong ink, never a second gold.
                     val outlineInk = if (ReviewPageGold.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
                     Text(
-                        ReviewRules.DONE_REVIEWING, style = MekaType.itemTitle, color = if (outlined) outlineInk else Meka.colors.onAccent,
+                        ReviewRules.DONE_REVIEWING, style = MekaType.itemTitle, color = if (outlined) outlineInk else Meka.colors.onAccent, // type: ok (a filled button: slice 4)
                         modifier = Modifier.fillMaxWidth()
                             .semantics {
                                 goldAction = ReviewPageGold.gold(ReviewRules.DONE_REVIEWING, reflecting)
@@ -369,7 +369,7 @@ private fun StepButton(label: String, description: String, enabled: Boolean, onC
         contentAlignment = Alignment.Center,
     ) {
         // Walk-through 2026-12-01 A16: the week's ‹ › in the page's ink, not gold.
-        Text(label, style = MekaType.upNextTitle, color = if (enabled) Meka.colors.textPrimary else Meka.colors.hairline)
+        Text(label, style = MekaType.upNextTitle, color = if (enabled) Meka.colors.textPrimary else Meka.colors.hairline) // type: ok (a glyph: the week's ‹ ›)
     }
 }
 
@@ -380,7 +380,7 @@ private fun Tile(t: ReviewTile, modifier: Modifier) {
             .semantics(mergeDescendants = true) {},
     ) {
         Text(t.label, style = MekaType.caption, color = Meka.colors.textTertiary)
-        CountUpText(t.value, MekaType.greeting, Meka.colors.textPrimary)
+        CountUpText(t.value, MekaType.greeting, Meka.colors.textPrimary) // type: ok (a figure: slice 4's figure style)
         t.detail?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary, maxLines = 2) }
     }
 }
@@ -435,7 +435,7 @@ private fun Line(title: String, detail: String, lit: Boolean = false) {
 private fun HabitLine(h: ReviewHabit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(h.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(h.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             Text(h.line, style = MekaType.itemMeta, color = if (h.met) ReviewInk.met(Meka.colors) else Meka.colors.textSecondary,
                 modifier = Modifier.semantics { litGold = h.met && ReviewPageGold.MET_IS_GOLD })
         }
@@ -454,7 +454,7 @@ private fun GoalLine(g: ReviewGoal, modifier: Modifier) {
     val fill = remember(g.id) { Animatable(if (reduced) g.progressPct / 100f else 0f) }
     LaunchedEffect(g.progressPct) { fill.animateTo(g.progressPct / 100f, MekaMotion.replan(reduced)) }
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) {}) {
-        Text(g.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+        Text(g.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
         // Walk-through 2026-12-06 A14: the empty track in the bars' ink, seen in Light.
         Box(Modifier.padding(vertical = MekaSpace.xs).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(os.meka.android.designsystem.LightInk.barTrack(Meka.colors, Meka.theme.isDark)).testTag("review-goal-track")) {
             Box(Modifier.fillMaxWidth(fill.value.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(ReviewInk.met(Meka.colors))
@@ -502,7 +502,7 @@ private fun ReviewedCheck(visible: Boolean, gold: Boolean) {
                 withStyle(SpanStyle(color = accent)) { append(check) }
                 append(words)
             },
-            style = MekaType.itemTitle, color = ink,
+            style = MekaType.itemTitle, color = ink, // type: ok (the reviewed mark stands where the filled button was: slice 4)
             modifier = Modifier.semantics { goldAction = false }.testTag("review-reviewed")
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
         )
@@ -523,7 +523,7 @@ internal fun ReviewCardTile(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(card.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = titleModifier)
+            Text(card.title, style = MekaType.cardTitle, color = Meka.colors.textPrimary, modifier = titleModifier)
             Text(card.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xxs))
         }
         // Weekly reflection, slice 4: Sunday only; the card leaves (its own exit) and the heads-up comes back two hours on.

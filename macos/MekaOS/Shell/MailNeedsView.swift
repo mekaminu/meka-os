@@ -238,7 +238,7 @@ extension MailNeedsView {
     fileprivate func aiInfoPopover(_ line: String) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack {
-                Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(AiFeatureRules.shared.INFO_TITLE).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Button(MoneyTabs.shared.INFO_DONE) { aiInfoOpen = false }.keyboardShortcut(.defaultAction)
             }

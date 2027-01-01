@@ -239,7 +239,7 @@ private struct VaultRequestCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(request.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(request.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(request.line).font(MekaType.caption).foregroundStyle(VaultGold.shared.KEY_IS_GOLD ? palette.accent : palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -209,7 +209,7 @@ fun VaultCopyViewer(opened: VaultFileOpened, onClose: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
                 ) {
                     item {
-                        Text(opened.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                        Text(opened.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
                         Text(
                             VaultFileRules.CLOSE, style = MekaType.itemMeta, color = Meka.colors.accent,
                             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.m)).clickable(role = Role.Button, onClick = onClose)

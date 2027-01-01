@@ -133,7 +133,7 @@ fun SearchPane(
                 PageClose({ close() })
             }
             item(key = "title") {
-                Text("Search", style = MekaType.greeting, color = Meka.colors.textPrimary,
+                Text("Search", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                     modifier = Modifier.padding(bottom = MekaSpace.m).appear(rememberAppearance(0)))
             }
             item(key = "field") {
@@ -215,7 +215,7 @@ private fun ResultRow(hit: SearchHit, unfolded: Boolean, modifier: Modifier, onT
             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs)
             .animateContentSize(MekaMotion.expand(Meka.reducedMotion)),
     ) {
-        Text(hit.title, style = MekaType.itemTitle,
+        Text(hit.title, style = MekaType.rowTitle,
             color = if (hit.kind == SearchKind.DONE) Meka.colors.textSecondary else Meka.colors.textPrimary, maxLines = 2)
         hit.detail?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, maxLines = 2) }
         hit.snippet?.let { Text(it, style = MekaType.caption, color = Meka.colors.textTertiary, maxLines = 2, modifier = Modifier.padding(top = MekaSpace.xxs)) }

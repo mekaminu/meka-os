@@ -533,10 +533,10 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                 if (s.item.imageKey != null) {
                     NewsThumb(
                         core, s.item, Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(bottom = MekaSpace.l),
-                        corner = MekaRadius.m, initialStyle = MekaType.greeting, gold = NewsGold.TILE_IS_GOLD,
+                        corner = MekaRadius.m, initialStyle = MekaType.greeting, gold = NewsGold.TILE_IS_GOLD, // type: ok (the tile's initial, a glyph)
                     )
                 }
-                Text(s.item.title, style = MekaType.greeting, color = Meka.colors.textPrimary)
+                Text(s.item.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary)
                 Text(LoneWordGlue.kept(s.item.meta), style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(top = MekaSpace.xs))
                 Spacer(Modifier.height(MekaSpace.l))
                 Text(
@@ -547,7 +547,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                 val url = s.item.url
                 if (url != null) {
                     Text(
-                        "Read full story", style = MekaType.itemTitle, color = Meka.colors.onAccent,
+                        "Read full story", style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button: slice 4)
                         modifier = Modifier.padding(top = MekaSpace.xl).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
                             .background(Meka.colors.accent)
                             .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }

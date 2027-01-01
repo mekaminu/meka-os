@@ -130,7 +130,7 @@ private fun BalanceLine(r: BalanceRow, modifier: Modifier) {
     )
     Column(modifier.fillMaxWidth().padding(vertical = MekaSpace.xs).semantics(mergeDescendants = true) { contentDescription = r.spoken }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(r.label, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(r.label, style = MekaType.rowTitle, color = Meka.colors.textPrimary, modifier = Modifier.weight(1f))
             r.status?.let { s ->
                 Crossfade(s, animationSpec = MekaMotion.appear(reduced), label = "balance-status-text") {
                     Text(it, style = MekaType.itemMeta, color = statusColor, modifier = Modifier.semantics { litGold = r.lit && ReviewPageGold.MET_IS_GOLD })

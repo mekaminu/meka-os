@@ -27,7 +27,7 @@ struct SearchSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
-            Text("Search").font(MekaType.upNextTitle).staggeredAppear(0)
+            Text("Search").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
             TextField("Search everything…", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .font(MekaType.body)
@@ -121,7 +121,7 @@ private struct SearchRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(hit.title).font(MekaType.itemTitle)
+            Text(hit.title).font(MekaType.rowTitle)
                 .foregroundStyle(hit.kind == .done ? palette.textSecondary : (hovering && tappable ? palette.accent : palette.textPrimary))
                 .lineLimit(2)
             if let detail = hit.detail {

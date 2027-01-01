@@ -28,7 +28,7 @@ struct ReviewScreen: View {
                 // Before the core's first review (nightly UI check 2026-10-25: a blank screen had nothing to find):
                 // the heading, where the week will be.
                 Text("Review")
-                    .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                    .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                     .foregroundStyle(palette.textPrimary)
                     .frame(maxWidth: 720, alignment: .leading)
                     .padding(.horizontal, MekaSpace.gutterWide)
@@ -54,7 +54,7 @@ struct ReviewScreen: View {
     private func week(_ v: WeeklyReviewView) -> some View {
         LazyVStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text("Review")
-                .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                 .foregroundStyle(palette.textPrimary)
                 .staggeredAppear(0)
             HStack {
@@ -63,7 +63,7 @@ struct ReviewScreen: View {
                     .keyboardShortcut("[", modifiers: .command)
                     .help("Previous week")
                 VStack(spacing: MekaSpace.xxs) {
-                    Text(v.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                    Text(v.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                     Text(v.rangeLabel).font(MekaType.caption).foregroundStyle(palette.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -158,7 +158,7 @@ struct ReviewScreen: View {
                 if v.reviewed {
                     // The finish control keeps its words once done (A18 g4b 14): the check and "Done reviewing".
                     Text(ReviewRules.shared.DONE_REVIEWING_MARK)
-                        .font(MekaType.itemTitle)
+                        .font(MekaType.itemTitle) // type: ok (the reviewed mark stands where the filled button was: slice 4)
                         .foregroundStyle(ReviewPageGold.shared.checkIsGold(reflecting: reflecting) ? palette.accent : palette.textPrimary)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                     if let l = v.reviewedLine { Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }
@@ -253,7 +253,7 @@ private struct TileView: View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             Text(tile.label).font(MekaType.caption).foregroundStyle(palette.textTertiary)
             CountUpText(Int(tile.value))
-                .font(MekaType.greeting)
+                .font(MekaType.greeting) // type: ok (a figure: slice 4's figure style)
                 .foregroundStyle(palette.textPrimary)
             if let d = tile.detail { Text(d).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(2) }
         }
@@ -274,7 +274,7 @@ private struct HabitWeekRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             HStack {
-                Text(habit.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(habit.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                 Spacer()
                 Text(habit.line).font(MekaType.itemMeta).foregroundStyle(habit.met ? reviewMetInk(palette) : palette.textSecondary)
             }
@@ -302,7 +302,7 @@ private struct GoalWeekRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-            Text(goal.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+            Text(goal.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.barTrack(dark: scheme == .dark))
@@ -333,7 +333,7 @@ struct ReviewCardView: View {
     var body: some View {
         Button { model.openReviewCard(reduced: reduceMotion) } label: {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                Text(card.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                Text(card.title).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                 Text(card.line).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

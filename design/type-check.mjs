@@ -62,9 +62,15 @@ export const ROLE_PAGES = [
   // Slice 5c: Calendar's own pages (the Agenda, an event, Add event, Plan your week); the board's files keep their fitted steps.
   'calendar/CalendarRoute.kt', 'calendar/EventDetailPane.kt', 'calendar/AddEventPane.kt', 'calendar/PlanWeekPane.kt',
   'Calendar/CalendarScreen.swift', 'Calendar/EventDetailSheet.swift', 'Calendar/AddEventSheet.swift', 'Calendar/PlanWeekSheet.swift',
+  // Slice 5c part 2: the Mac's News and the mail drafts' ⓘ (their Fold pages are whole folders in ROLE_DIRS).
+  'Today/NewsSheet.swift', 'Shell/MailNeedsView.swift',
 ];
 /** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too; slice 5b: Work mode's pages (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
-export const ROLE_DIRS = [/\/android\/ask\//, /MekaOS\/Ask\//, /\/android\/goals\//, /MekaOS\/Goals\//, /\/android\/work\//, /MekaOS\/Work\//];
+export const ROLE_DIRS = [
+  /\/android\/ask\//, /MekaOS\/Ask\//, /\/android\/goals\//, /MekaOS\/Goals\//, /\/android\/work\//, /MekaOS\/Work\//,
+  // Slice 5c part 2: Review, Lists, Search, News, Mail, Notifications and Your data (with the Vault).
+  /\/android\/(?:review|lists|search|news|mail|notify|export)\//, /MekaOS\/(?:Review|Lists|Search|Export)\//,
+];
 const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 
 /**
@@ -177,6 +183,10 @@ if (process.argv.includes('--self-test')) {
     ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(habit.title).font(MekaType.itemTitle)', 1],
     ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(n).font(MekaType.itemTitle) // type: ok (a figure)', 0],
     ['android/app/src/main/kotlin/os/meka/android/today/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/review/ReviewRoute.kt', 'Text(h.title, style = MekaType.itemTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/export/YourData.kt', 'Text(label, style = MekaType.itemTitle) // type: ok (a filled button)', 0],
+    ['macos/MekaOS/Search/SearchSheet.swift', 'Text(hit.title).font(MekaType.itemTitle)', 1],
+    ['macos/MekaOS/Today/NewsSheet.swift', 'Text(d.item.title).font(MekaType.upNextTitle)', 1],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

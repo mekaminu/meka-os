@@ -54,7 +54,7 @@ struct NewsSheet: View {
                     list(place).transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
             } else {
-                Text("News").font(MekaType.upNextTitle)
+                Text("News").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                 SkeletonRows(count: 4, palette: palette)
                 HStack { Spacer(); Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
             }
@@ -302,12 +302,12 @@ struct NewsSheet: View {
     private func storyBody(_ d: NewsDetail) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if d.item.imageKey != nil {
-                NewsThumb(item: d.item, palette: palette, corner: MekaRadius.m, initialFont: MekaType.upNextTitle, gold: NewsGold.shared.TILE_IS_GOLD)
+                NewsThumb(item: d.item, palette: palette, corner: MekaRadius.m, initialFont: MekaType.upNextTitle, gold: NewsGold.shared.TILE_IS_GOLD) // type: ok (the tile's initial, a glyph)
                     .aspectRatio(16.0 / 9.0, contentMode: .fit)
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, MekaSpace.xs)
             }
-            Text(d.item.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary)
+            Text(d.item.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(LoneWordGlue.shared.kept(line: d.item.meta)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             // Quality gate slice 43: without a link it never says to read the full story (there's no button).
@@ -448,7 +448,7 @@ struct NewsThumb: View {
     let item: NewsItem
     let palette: MekaPalette
     var corner: CGFloat = MekaRadius.s
-    var initialFont: Font = MekaType.itemTitle
+    var initialFont: Font = MekaType.itemTitle // type: ok (the tile's initial, a glyph)
     /// False on News itself, whose one gold is its lead (`NewsGold`); Today's cards keep the accent tile.
     var gold: Bool = true
     @State private var picture: NSImage?
