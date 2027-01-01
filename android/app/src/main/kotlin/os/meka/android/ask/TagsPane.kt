@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -175,9 +176,10 @@ fun TagsPane(core: MekaCore, undo: EventUndo?, onClose: () -> Unit) {
 @Composable
 private fun TagRow(tag: TaskTag, index: Int, count: Int, open: Boolean, onTap: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().minTouch().clickable(role = Role.Button, onClick = onTap).testTag(tagRowTag(tag.id))
+        // The whole row is the tap, at least 48 dp high (its words centred in it).
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).testTag(tagRowTag(tag.id))
             .semantics(mergeDescendants = true) { contentDescription = TaskTagRules.spoken(tag, index, count); selected = open }
-            .padding(vertical = MekaSpace.xs),
+            .heightIn(min = MekaSpace.touch).padding(vertical = MekaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink by animateColorAsState(tagInk(tag.colour), MekaMotion.appear(Meka.reducedMotion), label = "tag-dot")
@@ -214,8 +216,9 @@ private fun TagEditor(
         )
         said?.let { Text(it, style = MekaType.caption, color = Meka.colors.textSecondary) }
         Text(TaskTagRules.COLOUR.uppercase(), style = MekaType.sectionLabel, color = Meka.colors.textTertiary)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-            TagColour.entries.forEach { c ->
+        // Two rows of four, so every colour is in view on the folded phone.
+        TagColour.entries.chunked(4).forEach { four -> Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+            four.forEach { c ->
                 val lit = c == tag.colour
                 Box(
                     Modifier.size(MekaSpace.touch).clip(CircleShape).clickable(role = Role.Button) { if (!lit) onColour(c) }
@@ -228,7 +231,7 @@ private fun TagEditor(
                     )
                 }
             }
-        }
+        } }
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
             if (!first) TouchPill(TaskTagRules.MOVE_UP, Meka.colors.surfaceRaised, Meka.colors.textPrimary, style = MekaType.caption) { onMove(-1) }
             if (!last) TouchPill(TaskTagRules.MOVE_DOWN, Meka.colors.surfaceRaised, Meka.colors.textPrimary, style = MekaType.caption) { onMove(1) }
