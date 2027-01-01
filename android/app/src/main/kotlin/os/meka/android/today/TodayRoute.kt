@@ -1414,8 +1414,8 @@ private fun TodayPane(
                 item(key = "now") {
                     NowCard(
                         nowCard, nowHandlers, Modifier.padding(bottom = MekaSpace.l).animateItem().appear(rememberAppearance(nextStep, play)),
-                        tagOf = nowTagOf,
                         titleModifier = { id -> rowMotion(id).let { m -> if (m.shareTitle) Modifier.sharedTitle(SharedMotion.taskKey(id), m.titleVisible) else Modifier } },
+                        tagOf = nowTagOf,
                     )
                 }
             } else if (today.timeline.nextEvent != null && (upNext == null || upNextHandlers == null)) {
@@ -1428,10 +1428,10 @@ private fun TodayPane(
                 item(key = "upnext") {
                     NowCard(
                         upNextCard, upNextHandlers,
-                        tagOf = nowTagOf,
                         Modifier.padding(bottom = if (today.timeline.nextEvent != null) MekaSpace.xs else 0.dp)
                             .animateItem().appear(rememberAppearance(nextStep, play)),
                         titleModifier = { id -> rowMotion(id).let { m -> if (m.shareTitle) Modifier.sharedTitle(SharedMotion.taskKey(id), m.titleVisible) else Modifier } },
+                        tagOf = nowTagOf,
                     )
                 }
             }
