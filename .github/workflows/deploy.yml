@@ -291,8 +291,13 @@ jobs:
             break
           done
           # The scripts print states and sizes only (never values or ids); ids are masked again here regardless.
-          aws ssm get-command-invocation --command-id "$ID" --instance-id "$NODE" \
-            --query '[StandardOutputContent, StandardErrorContent]' --output text | sed -E 's/[0-9]{12}/…/g; s/mi-[0-9a-f]+/mi-…/g'
+          OUT=$(aws ssm get-command-invocation --command-id "$ID" --instance-id "$NODE" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text | sed -E 's/[0-9]{12}/…/g; s/mi-[0-9a-f]+/mi-…/g')
+          printf '%s\n' "$OUT"
+          if grep -q 'ROLLED BACK' <<<"$OUT"; then
+            # Step 5: the new version never answered, so configure.sh put the last good one back (the job still fails).
+            echo "::warning title=Small server rolled back::this version did not start on the server, so the last good version was put back and is running; fix and deploy again"
+          fi
           if [ "$ST" = Success ]; then
             echo "::notice title=Small server::healthy ($SERVER_MODE)"
             if [ "$SERVER_MODE" = standby ]; then

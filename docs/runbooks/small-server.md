@@ -104,6 +104,14 @@ concurrency group, so never runs beside a deploy).
   it, Fargate to 1, RDS thawed, `navilife-backup standby` and `configure.sh standby` on the server. Changes made in the
   minutes the server was live are not copied back. Shared helpers: `tools/move-lib.sh`. Tested: `adopt` end to end in
   `backup-test.sh`; the stack both ways in `meka-stack.test.ts`.
+- **A bad version after the move** (step 5, automatic): `configure.sh` keeps the last version that passed its health
+  check (`/etc/navilife/image.good`, settings in `env.good-<mode>`, the image before it in `image.before`). When a
+  deploy's new image or settings never answer `/health` within 4 minutes, it puts the last good image and settings back,
+  restarts the app and prints **ROLLED BACK**; the run still fails, so the deploy goes red with a "Small server rolled
+  back" warning and the last good version keeps serving. Settings are kept per mode, so the first live run after the
+  switch never falls back to standby's (the switch has its own roll back). After each healthy run, local images other
+  than the current one and the one before are removed (ECR keeps 5 deploys' images). By hand: write the wanted image
+  into `/etc/navilife/image` and `systemctl restart navilife`. Tested in `infra/server/test/configure-test.sh`.
 - **Going back later, by hand** (after a switch that passed): the server holds the newer data, so first dump it into
   RDS (thaw RDS; `pg_dump -Fc meka` on the server; restore into RDS from the MoveDump task's image), then set the
   parameter to `fargate`, deploy, and `navilife-backup standby`. Ask Meka first.

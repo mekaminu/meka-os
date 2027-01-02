@@ -12,6 +12,12 @@
 # pushes and no background jobs, so it answers /health and shows it fits in 1 GB, and can never act for Meka twice
 # beside today's server. live: every setting, as today's server runs.
 #
+# Roll back (step 5): after every HEALTHY run the image and settings are kept as the last good version ($ETC/image.good,
+# $ETC/env.good-<mode>: settings per mode, so a live run never falls back to standby's; the image before it as
+# $ETC/image.before). When a new image or new settings leave the app unhealthy, the last good version is put back and
+# restarted, the run says ROLLED BACK and still fails, so the deploy shows it. Local images other than the current and
+# the one before are removed after a healthy run.
+#
 # Its output lands in the public GitHub log: it prints states and sizes only, never a value, an id or an address.
 set -euo pipefail
 export PATH="$PATH:/snap/bin"
@@ -20,6 +26,8 @@ IMAGE="${2:?image}"
 PARAMS="${3:?parameter path}"
 SERVER="${4:-}" # for the weekly snapshot (step 2)
 ETC=/etc/navilife
+CREDS=/usr/local/sbin/navilife-creds
+TRIES=48 # 5 s apart: the app has 4 minutes to answer /health
 REGION="$(echo "${IMAGE%%/*}" | cut -d. -f4)"
 export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
 case "$MODE" in standby|live) ;; *) echo "configure: unknown mode"; exit 2 ;; esac
@@ -77,17 +85,30 @@ else
 fi
 
 # --- Start or restart the app ---------------------------------------------------------------------------------------------
-/usr/local/sbin/navilife-creds
+"$CREDS"
 if [ "$changed" = 1 ] || ! systemctl is-active -q navilife; then
   say "restarting the app"
   systemctl restart navilife
 fi
 
-healthy=0
-for _ in $(seq 1 48); do
-  if [ "$(curl -s --max-time 5 http://127.0.0.1:8080/health || true)" = ok ]; then healthy=1; break; fi
-  sleep 5
-done
+wait_healthy() {
+  local _
+  for _ in $(seq 1 "$TRIES"); do
+    if [ "$(curl -s --max-time 5 http://127.0.0.1:8080/health || true)" = ok ]; then return 0; fi
+    sleep 5
+  done
+  return 1
+}
+healthy=0; rolled=0
+if wait_healthy; then healthy=1
+elif [ -s "$ETC/image.good" ] && [ -s "$ETC/env.good-$MODE" ] \
+  && ! { cmp -s "$ETC/image.good" "$ETC/image" && cmp -s "$ETC/env.good-$MODE" "$ETC/env"; }; then
+  # The new version never answered: put the last good one back.
+  say "the app did not answer /health; rolling back to the last good version $(sed 's/.*://' "$ETC/image.good")"
+  cp "$ETC/image.good" "$ETC/image"; cp "$ETC/env.good-$MODE" "$ETC/env"
+  systemctl restart navilife
+  if wait_healthy; then rolled=1; say "ROLLED BACK: the last good version answers again"; else say "the last good version does not answer either"; fi
+fi
 
 # --- Checks ---------------------------------------------------------------------------------------------------------------
 hdr="$(mktemp)"; trap 'rm -f "$hdr"' EXIT
@@ -103,8 +124,21 @@ say "memory: $mem; the app ${app:-?}; disk $disk"
 say "proxy: without the origin header $without (want 403), with it $with (want 200)"
 if [ "$healthy" = 1 ] && [ "$without" = 403 ] && [ "$with" = 200 ]; then
   say "HEALTHY ($MODE)"
+  # This version is now the last good one; keep the one before it too, and no other local image.
+  if ! cmp -s "$ETC/image" "$ETC/image.good"; then
+    if [ -s "$ETC/image.good" ]; then cp "$ETC/image.good" "$ETC/image.before"; fi
+    cp "$ETC/image" "$ETC/image.good"
+  fi
+  cp "$ETC/env" "$ETC/env.good-$MODE"
+  keep="$(cat "$ETC/image" "$ETC/image.before" 2>/dev/null || true)"
+  repo="$(sed 's/:[^:/]*$//' "$ETC/image")"
+  docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | while IFS= read -r img; do
+    [ "${img%:*}" = "$repo" ] || continue
+    grep -qxF "$img" <<<"$keep" && continue
+    docker rmi -f "$img" >/dev/null 2>&1 && say "removed the old image ${img##*:}" || true
+  done
 else
-  say "NOT HEALTHY ($MODE)"
+  if [ "$rolled" = 1 ]; then say "NOT HEALTHY ($MODE): the new version failed, the last good version is running"; else say "NOT HEALTHY ($MODE)"; fi
   # The app's last lines only while it holds no one's data (standby: an empty database, no keys).
   if [ "$MODE" = standby ]; then journalctl -u navilife -n 25 --no-pager -o cat | cut -c1-200 | sed -E 's/[0-9]{12}/…/g'; fi
   exit 1
