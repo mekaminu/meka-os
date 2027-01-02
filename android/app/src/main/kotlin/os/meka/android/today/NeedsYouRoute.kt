@@ -786,7 +786,7 @@ internal fun NeedsYouColumn(
             if (compact) {
                 SectionLabel(CommandCentreRules.needsYouHeading(cards.size + approvals.size + looseRequests.size + chats.size + asks), Modifier.animateItem().appear(rememberAppearance(0, play)))
             } else {
-                Text("Needs you", style = MekaType.greeting, color = Meka.colors.textPrimary,
+                Text("Needs you", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                     modifier = Modifier.padding(bottom = MekaSpace.l).appear(rememberAppearance(0, play)))
             }
         }

@@ -64,6 +64,10 @@ export const ROLE_PAGES = [
   'Calendar/CalendarScreen.swift', 'Calendar/EventDetailSheet.swift', 'Calendar/AddEventSheet.swift', 'Calendar/PlanWeekSheet.swift',
   // Slice 5c part 2: the Mac's News and the mail drafts' ⓘ (their Fold pages are whole folders in ROLE_DIRS).
   'Today/NewsSheet.swift', 'Shell/MailNeedsView.swift',
+  // Slice 5d part 1: Needs you's page, its decision stack and the junk review (the page's name pageTitle, a stack card's
+  // title nowTitle as a sheet's, a sender or rescued mail a rowTitle).
+  'today/NeedsYouRoute.kt', 'today/NeedsYouLook.kt', 'today/DecisionStack.kt', 'today/JunkReviewPane.kt',
+  'Shell/NeedsYouHeaderView.swift', 'Shell/NeedsYouStackView.swift', 'Shell/JunkReviewSheet.swift',
 ];
 /** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too; slice 5b: Work mode's pages (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
 export const ROLE_DIRS = [
@@ -187,6 +191,9 @@ if (process.argv.includes('--self-test')) {
     ['android/app/src/main/kotlin/os/meka/android/export/YourData.kt', 'Text(label, style = MekaType.itemTitle) // type: ok (a filled button)', 0],
     ['macos/MekaOS/Search/SearchSheet.swift', 'Text(hit.title).font(MekaType.itemTitle)', 1],
     ['macos/MekaOS/Today/NewsSheet.swift', 'Text(d.item.title).font(MekaType.upNextTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/today/DecisionStack.kt', 'Text(card.title, style = MekaType.upNextTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/today/JunkReviewPane.kt', 'Text(s.title, style = MekaType.rowTitle)', 0],
+    ['macos/MekaOS/Shell/JunkReviewSheet.swift', 'Text(row.title).font(MekaType.itemTitle)', 1],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

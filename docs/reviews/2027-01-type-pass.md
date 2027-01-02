@@ -140,6 +140,14 @@ and `upNextTitle` (26) are retired page by page.
    apps (and the Mac's `NewsSheet` and `MailNeedsView` join `ROLE_PAGES`); `SearchTypeTest`. Left for slice 5: the
    pages under Today not yet on roles (Needs you's stack and junk review, Calendars, archived mail, the day ring, wake,
    Shop mode), capture and the alarm, each a small slice.
+   **Slice 5d part 1 (landed 2027-01-02):** Needs you on both apps. The page's name is `pageTitle` (was `greeting`, 34 sp
+   on the Fold and 26 pt on the Mac; the approved Needs you mockup draws it 26 bold), as is the junk review's (was
+   `greeting` 34 sp / `upNextTitle` 20 pt); a decision stack card's title `nowTitle`, as a sheet's (was `upNextTitle`,
+   26 sp / 20 pt); the junk review's senders and the mail it sends back to the inbox `rowTitle` (were `itemTitle`).
+   Marked `type: ok` for slice 4: the stack's swipe label and the review's Approve button (filled buttons).
+   `ROLE_PAGES` gains `NeedsYouRoute`, `NeedsYouLook`, `DecisionStack`, `JunkReviewPane` and the Mac's
+   `NeedsYouHeaderView`, `NeedsYouStackView`, `JunkReviewSheet`; `NeedsYouTypeTest`. Left: Calendars, archived mail,
+   the day ring, wake, Shop mode, capture and the alarm.
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

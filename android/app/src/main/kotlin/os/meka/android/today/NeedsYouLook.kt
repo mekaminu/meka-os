@@ -127,7 +127,7 @@ internal fun NeedsYouHeader(
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Needs you", style = MekaType.greeting, color = Meka.colors.textPrimary)
+            Text("Needs you", style = MekaType.pageTitle, color = Meka.colors.textPrimary)
             // Walk-through 2026-12-20 A7 (g01 4): with every box counted the line runs to two on the folded Fold, so it
             // wraps at a dot and drops it ("… 7 FYI ·" ended a line), laid for its own width.
             os.meka.android.designsystem.DotListText(subtitle, MekaType.caption, Meka.colors.textSecondary, Modifier.padding(top = MekaSpace.xxs))

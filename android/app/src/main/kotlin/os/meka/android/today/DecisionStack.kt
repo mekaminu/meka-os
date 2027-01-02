@@ -332,7 +332,7 @@ private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress:
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
             Text(card.why, style = MekaType.itemMeta, color = if (card.urgent) Meka.colors.critical else Meka.colors.accent)
-            Text(card.title, style = MekaType.upNextTitle, color = Meka.colors.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(card.title, style = MekaType.nowTitle, color = Meka.colors.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
             // The moves are the buttons under the card; no hint line repeating them (Needs you bugs, 2026-11-10).
         }
         if (armed != null && progress > 0f) {
@@ -363,7 +363,7 @@ private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress:
                     },
                     ink, progress, armed = progress >= 1f,
                 )
-                Text(card.label(armed), style = MekaType.itemTitle, color = ink)
+                Text(card.label(armed), style = MekaType.itemTitle, color = ink) // type: ok (a filled button, slice 4)
             }
         }
     }

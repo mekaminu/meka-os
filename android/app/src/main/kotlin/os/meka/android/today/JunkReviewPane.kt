@@ -102,7 +102,7 @@ internal fun JunkReviewPane(core: MekaCore, cardId: String, undo: (String, (susp
                 modifier = Modifier.clickable(role = Role.Button) { haptics.tick(); onClose() }.minTouch())
         }
         item(key = "title") {
-            Text(r?.title ?: "Review", style = MekaType.greeting, color = Meka.colors.textPrimary,
+            Text(r?.title ?: "Review", style = MekaType.pageTitle, color = Meka.colors.textPrimary,
                 modifier = Modifier.appear(rememberAppearance(0)))
         }
         if (r == null) {
@@ -124,7 +124,7 @@ internal fun JunkReviewPane(core: MekaCore, cardId: String, undo: (String, (susp
             item(key = "rescue-label") { SectionLabel("BACK TO YOUR INBOX · ${r.rescues.size}", Modifier.padding(top = MekaSpace.m)) }
             items(r.rescues, key = { "rescue-${it.title}-${it.meta}" }) { x ->
                 Column(Modifier.animateItem().fillMaxWidth().padding(vertical = MekaSpace.xs)) {
-                    Text(x.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                    Text(x.title, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
                     Text(x.meta, style = MekaType.itemMeta, color = Meka.colors.textTertiary)
                     Text(x.why, style = MekaType.itemMeta, color = Meka.colors.accent)
                     x.subjects.forEach { Text("“$it”", style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
@@ -155,7 +155,7 @@ internal fun JunkReviewPane(core: MekaCore, cardId: String, undo: (String, (susp
                             }
                             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, style = MekaType.itemTitle, color = Meka.colors.onAccent) }
+                    ) { Text(label, style = MekaType.itemTitle, color = Meka.colors.onAccent) } // type: ok (a filled button, slice 4)
                 }
                 Text(r.note, style = MekaType.itemMeta, color = Meka.colors.textTertiary)
             }
@@ -183,7 +183,7 @@ private fun SenderRow(s: JunkReviewRow, modifier: Modifier, onToggle: () -> Unit
         ) { if (!s.kept) Text("✓", style = MekaType.caption, color = Meka.colors.onAccent) }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs), verticalAlignment = Alignment.CenterVertically) {
-                Text(s.title, style = MekaType.itemTitle, color = if (s.kept) Meka.colors.textSecondary else Meka.colors.textPrimary)
+                Text(s.title, style = MekaType.rowTitle, color = if (s.kept) Meka.colors.textSecondary else Meka.colors.textPrimary)
                 if (s.scam) {
                     Text("⚠ Looks like a scam", style = MekaType.caption, color = Meka.colors.critical,
                         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).border(1.dp, Meka.colors.critical, RoundedCornerShape(MekaRadius.pill))

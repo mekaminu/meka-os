@@ -208,7 +208,7 @@ private struct DecisionCardFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             Text(card.why).font(MekaType.itemMeta).foregroundStyle(card.urgent ? palette.critical : palette.accent)
-            Text(card.title).font(MekaType.upNextTitle).foregroundStyle(palette.textPrimary).lineLimit(3)
+            Text(card.title).font(MekaType.nowTitle).foregroundStyle(palette.textPrimary).lineLimit(3)
             // The moves are the buttons under the card; no hint line repeating them (Needs you bugs, 2026-11-10).
             Spacer(minLength: 0)
         }
@@ -229,7 +229,7 @@ private struct DecisionCardFace: View {
                         .scaleEffect(MotionMath.swipeIconScale(progress, armed: progress >= 1, reduced: reduceMotion))
                         .animation(MekaMotion.approve(reduced: reduceMotion), value: progress >= 1)
                         .accessibilityHidden(true)
-                    Text(card.label(move: armed)).font(MekaType.itemTitle)
+                    Text(card.label(move: armed)).font(MekaType.itemTitle) // type: ok (a filled button, slice 4)
                 }
                 .foregroundStyle(ink)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)

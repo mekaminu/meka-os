@@ -67,7 +67,7 @@ struct NeedsYouHeaderView: View {
         HStack(alignment: .center, spacing: MekaSpace.m) {
             VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                 Text("Needs you")
-                    .font(MekaType.greeting).tracking(MekaType.greetingTracking)
+                    .font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                     .foregroundStyle(palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text(counts.subtitle)

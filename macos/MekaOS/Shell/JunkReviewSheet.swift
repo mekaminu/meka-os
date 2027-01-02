@@ -19,7 +19,7 @@ struct JunkReviewSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let r = model.junkReview {
-                Text(r.title).font(MekaType.upNextTitle).staggeredAppear(0)
+                Text(r.title).font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking).staggeredAppear(0)
                 Text(r.summary).font(MekaType.body).foregroundStyle(palette.textSecondary)
                     .contentTransition(.opacity)
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: r.summary)
@@ -34,7 +34,7 @@ struct JunkReviewSheet: View {
                                 .foregroundStyle(palette.textSecondary).padding(.top, MekaSpace.m)
                             ForEach(Array(r.rescues.enumerated()), id: \.offset) { _, x in
                                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
-                                    Text(x.title).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                                    Text(x.title).font(MekaType.rowTitle).foregroundStyle(palette.textPrimary)
                                     Text(x.meta).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
                                     Text(x.why).font(MekaType.itemMeta).foregroundStyle(palette.accent)
                                     ForEach(x.subjects, id: \.self) { sub in
@@ -67,7 +67,7 @@ struct JunkReviewSheet: View {
                 HStack(spacing: MekaSpace.xs) {
                     Button(r.approveLabel) { model.approveJunkReview() }
                         .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemTitle)
+                        .font(MekaType.itemTitle) // type: ok (a filled button, slice 4)
                         .foregroundStyle(palette.accent)
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                         .background(palette.surface, in: Capsule())
@@ -80,7 +80,7 @@ struct JunkReviewSheet: View {
                 .padding(.top, MekaSpace.m)
                 Text(r.note).font(MekaType.itemMeta).foregroundStyle(palette.textTertiary)
             } else {
-                Text("Review").font(MekaType.upNextTitle)
+                Text("Review").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
                 Text("Nothing left to approve here · it has started, or there's nothing left to move.")
                     .font(MekaType.body).foregroundStyle(palette.textSecondary)
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -110,7 +110,7 @@ private struct JunkSenderRowView: View {
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: row.kept)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                     HStack(spacing: MekaSpace.xs) {
-                        Text(row.title).font(MekaType.itemTitle)
+                        Text(row.title).font(MekaType.rowTitle)
                             .foregroundStyle(row.kept ? palette.textSecondary : palette.textPrimary)
                         if row.scam {
                             Text("⚠ Looks like a scam").font(MekaType.caption).foregroundStyle(palette.critical)
