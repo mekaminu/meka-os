@@ -275,6 +275,10 @@ jobs:
             --query '[StandardOutputContent, StandardErrorContent]' --output text | sed -E 's/[0-9]{12}/…/g; s/mi-[0-9a-f]+/mi-…/g'
           if [ "$ST" = Success ]; then
             echo "::notice title=Small server::healthy ($SERVER_MODE)"
+            if [ "$SERVER_MODE" = standby ]; then
+              # Meka asked to be told in this report before the move (hosting cost cut, step 3).
+              echo "::notice title=Hosting switch coming::Navilife moves to the small London server in a 02:00-05:00 UK window once the move rehearsal (the move workflow) has passed: a few minutes offline, the apps' address unchanged, everything kept; roll back is pointing CloudFront at today's server again"
+            fi
           else
             echo "::warning title=Small server::Run Command ended $ST; today's server is unaffected"; exit 1
           fi

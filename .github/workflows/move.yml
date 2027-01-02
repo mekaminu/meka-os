@@ -1,0 +1,102 @@
+name: move
+
+# Hosting cost cut, step 3 (Meka 2027-01-01): moving Navilife from the load balancer + Fargate + RDS to the small
+# Lightsail server. Started by hand (or by a build run) only; never on a push. Shares the deploy's concurrency group,
+# so it never runs beside a deploy. See docs/runbooks/small-server.md, "The move".
+#
+#   rehearse  changes nothing live: checks CloudFront can name the server, dumps RDS with the one-off MoveDump task
+#             (read-only on the database), has the server restore the dump into a scratch database and compare every
+#             table's row count with RDS's, then the scratch copy and the dump are deleted. Today's server keeps serving.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "rehearse: dump RDS, restore it on the small server and compare (changes nothing live)"
+        type: choice
+        options: [rehearse]
+        default: rehearse
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-2
+  ENV_NAME: dev
+  DEPLOY_ROLE_ARN: arn:aws:iam::494166749332:role/meka-os-github-deploy
+
+jobs:
+  rehearse:
+    if: ${{ inputs.step == 'rehearse' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Stack outputs
+        id: out
+        run: |
+          python3 tools/small-server.py --self-test >/dev/null
+          get() { aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text; }
+          for k in SmallServerName SmallServerAddress ClusterName MoveDumpTask MoveSubnets MoveSecurityGroup; do
+            v="$(get "$k")"; [ -n "$v" ] && [ "$v" != None ] || { echo "::error title=Move::stack output $k missing (deploy first)"; exit 1; }
+            echo "::add-mask::$v"; echo "$k=$v" >> "$GITHUB_OUTPUT"
+          done
+      - name: CloudFront can name the server
+        id: origin
+        run: python3 tools/small-server.py origin-name "${{ steps.out.outputs.SmallServerAddress }}" "$AWS_REGION"
+      - name: Dump RDS (the one-off MoveDump task; read-only on the database)
+        id: dump
+        env:
+          CLUSTER: ${{ steps.out.outputs.ClusterName }}
+          TASKDEF: ${{ steps.out.outputs.MoveDumpTask }}
+          SUBNETS: ${{ steps.out.outputs.MoveSubnets }}
+          SG: ${{ steps.out.outputs.MoveSecurityGroup }}
+        run: |
+          STAMP=$(date -u +%Y%m%dT%H%M%SZ); echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
+          TASK=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$TASKDEF" --count 1 \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=ENABLED}" \
+            --overrides "{\"containerOverrides\":[{\"name\":\"dump\",\"environment\":[{\"name\":\"STAMP\",\"value\":\"$STAMP\"}]}]}" \
+            --query 'tasks[0].taskArn' --output text)
+          [[ "$TASK" == arn:* ]] || { echo "::error title=Move::the dump task didn't start"; exit 1; }
+          echo "::add-mask::$TASK"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK" || aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          EXIT=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].containers[0].exitCode' --output text)
+          WHY=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].stoppedReason' --output text | sed -E 's/[0-9]{12}/…/g' | cut -c1-200)
+          # The task prints sizes and counts only; its log stream is move-dump/dump/<task id>.
+          GROUP=$(aws ecs describe-task-definition --task-definition "$TASKDEF" \
+            --query 'taskDefinition.containerDefinitions[0].logConfiguration.options."awslogs-group"' --output text)
+          aws logs get-log-events --log-group-name "$GROUP" --log-stream-name "move-dump/dump/${TASK##*/}" \
+            --query 'events[].message' --output text 2>/dev/null | tr '\t' '\n' | grep -E '^move-dump:' | sed -E 's/[0-9]{12}/…/g' || true
+          if [ "$EXIT" != 0 ]; then echo "::error title=Move::the RDS dump ended $EXIT ($WHY)"; exit 1; fi
+          echo "::notice title=Move rehearsal::RDS dumped"
+      - name: Restore on the small server and compare (Run Command)
+        env:
+          NAME: ${{ steps.out.outputs.SmallServerName }}
+          STAMP: ${{ steps.dump.outputs.stamp }}
+        run: |
+          NODE=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
+            --query "InstanceInformationList[?Name=='$NAME' && PingStatus=='Online'].InstanceId | [0]" --output text)
+          [[ "$NODE" =~ ^mi- ]] || { echo "::error title=Move::the small server isn't online in Systems Manager"; exit 1; }
+          ID=$(aws ssm send-command --instance-ids "$NODE" --document-name AWS-RunShellScript --timeout-seconds 600 \
+            --comment "Navilife move: rehearsal" \
+            --parameters "{\"commands\":[\"/usr/local/sbin/navilife-backup rehearse $STAMP\"],\"executionTimeout\":[\"1200\"]}" \
+            --query Command.CommandId --output text)
+          for i in $(seq 1 80); do
+            sleep 15
+            ST=$(aws ssm get-command-invocation --command-id "$ID" --instance-id "$NODE" --query Status --output text 2>/dev/null || echo Pending)
+            case "$ST" in Pending|InProgress|Delayed) continue ;; esac
+            break
+          done
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$NODE" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text | grep -v '^NOTICE:' | sed -E 's/[0-9]{12}/…/g; s/mi-[0-9a-f]+/mi-…/g'
+          if [ "$ST" != Success ]; then echo "::error title=Move rehearsal::the restore on the small server ended $ST"; exit 1; fi
+          echo "::notice title=Move rehearsal::passed: RDS's data restores on the small server table for table. Nothing live changed"

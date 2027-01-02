@@ -11,6 +11,10 @@
 #   navilife-backup deploy-check  what each deploy runs: a first backup if there is none, a drill if none passed in the
 #                                 last 7 days, then the status.
 #   navilife-backup status        the newest backup's age and size, how many are kept, the last drill.
+#   navilife-backup rehearse <t>  the move's rehearsal (step 3; run by the `move` workflow): restores RDS's dump
+#                                 backups/move/rds-<t>.dump into a scratch database, compares every table's row count
+#                                 with the counts RDS gave beside it, then drops the scratch copy and deletes the dump.
+#                                 Today's server and this server's own database are not touched.
 #   navilife-backup snapshot      daily (navilife-snapshot.timer, 04:20 UK time): a Lightsail snapshot of the whole
 #                                 server when the newest weekly one is a week old, then only the newest 2 finished
 #                                 ones kept. Touches only snapshots of this server named <server>-weekly-<time>.
@@ -27,6 +31,8 @@ SNAP_EVERY_HOURS=156 # six and a half days: the daily timer's jitter never pushe
 PREFIX=backups/postgres/
 DB=meka
 DRILL_DB=meka_restore_drill
+REHEARSE_DB=meka_move_rehearsal
+MOVE_PREFIX=backups/move/
 STATE=/var/lib/navilife/backup
 CONF=/etc/navilife/backup.conf
 
@@ -43,9 +49,11 @@ load_conf() {
 install -d -m 700 "$STATE"
 TMPS=()
 DROP_DRILL=0
+DROP_REHEARSE=0
 cleanup() {
   rm -f "${TMPS[@]}" 2>/dev/null || true
   if [ "$DROP_DRILL" = 1 ]; then sudo -u postgres dropdb --if-exists "$DRILL_DB" >/dev/null 2>&1 || true; fi
+  if [ "$DROP_REHEARSE" = 1 ]; then sudo -u postgres dropdb --if-exists "$REHEARSE_DB" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
 exec 9>"$STATE/.lock"
@@ -194,6 +202,45 @@ snapshot() {
   say "snapshot: newest $((age / 24))d old; $available finished kept (up to $SNAP_KEEP), $((kept - available)) being taken"
 }
 
+# Compares two sorted "table<TAB>count" files: prints "table a b" for each table whose counts differ (missing = absent).
+differ() {
+  LC_ALL=C join -t "$TAB" -a1 -a2 -e missing -o 0,1.2,2.2 "$1" "$2" | awk -F '\t' '$2 != $3 {print $1 " rds " $2 " restored " $3}'
+}
+
+rehearse() {
+  load_conf
+  local stamp="${1:-}" tmp rds restored diffs tables rows rc=0
+  [[ "$stamp" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { say "rehearse: give the dump's time (YYYYmmddTHHMMSSZ)"; return 2; }
+  tmp="$(mktemp -p "$STATE" move.XXXXXX)"; rds="$(mktemp -p "$STATE" rds.XXXXXX)"; restored="$(mktemp -p "$STATE" rest.XXXXXX)"
+  TMPS+=("$tmp" "$rds" "$restored"); DROP_REHEARSE=1
+  aws s3 cp "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.dump" "$tmp" --only-show-errors || { say "rehearse FAILED: no such dump"; return 1; }
+  aws s3 cp "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.counts" - --only-show-errors | LC_ALL=C sort >"$rds"
+  sudo -u postgres dropdb --if-exists "$REHEARSE_DB"
+  sudo -u postgres createdb "$REHEARSE_DB"
+  if ! sudo -u postgres pg_restore --no-owner --no-acl --exit-on-error -d "$REHEARSE_DB" <"$tmp" 2>"$restored"; then
+    say "rehearse FAILED: RDS's dump did not restore here:"; head -5 "$restored" | cut -c1-200 | sed -E 's/[0-9]{12}/…/g'; rc=1
+  else
+    counts "$REHEARSE_DB" | LC_ALL=C sort >"$restored"
+    tables="$(wc -l <"$rds")"; rows="$(awk '{s+=$NF} END {print s+0}' "$rds")"
+    diffs="$(differ "$rds" "$restored")"
+    if [ "$tables" = 0 ]; then
+      say "rehearse FAILED: RDS counted no tables"; rc=1
+    elif [ -z "$diffs" ]; then
+      say "rehearse ok: RDS's dump restored here (Postgres $(sudo -u postgres psql -tAc 'show server_version_num' | cut -c1-2)), all $tables tables match RDS row for row ($rows rows)"
+    elif echo "$diffs" | grep -q missing; then
+      say "rehearse FAILED: tables missing after the restore:"; echo "$diffs" | head -20; rc=1
+    else
+      say "rehearse ok: RDS's dump restored here, every table present; $(echo "$diffs" | wc -l) of $tables differ by rows written while it was taken:"
+      echo "$diffs" | head -10
+    fi
+  fi
+  # The dump is a copy of his data outside the nightly set: it goes once read (the bucket clears its old version).
+  aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.dump" --only-show-errors || true
+  aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.counts" --only-show-errors || true
+  echo "$(date -u +%FT%TZ) $([ "$rc" = 0 ] && echo ok || echo failed)" >"$STATE/last-rehearsal"
+  return "$rc"
+}
+
 deploy_check() {
   load_conf
   snapshot || say "WARNING: the weekly snapshot check failed"
@@ -212,5 +259,6 @@ case "${1:-}" in
   status) status ;;
   deploy-check) deploy_check ;;
   snapshot) snapshot ;;
-  *) echo "usage: navilife-backup run|drill|status|deploy-check|snapshot" >&2; exit 2 ;;
+  rehearse) rehearse "${2:-}" ;;
+  *) echo "usage: navilife-backup run|drill|status|deploy-check|snapshot|rehearse <time>" >&2; exit 2 ;;
 esac

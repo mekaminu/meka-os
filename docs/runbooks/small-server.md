@@ -69,6 +69,21 @@ clears any that failed. It never touches any other snapshot. The server role may
 instance snapshots in this account and region only. Restoring one: Lightsail console → Snapshots → Create new instance
 (the same 1 GB plan), attach the static address to it, then re-register it with Systems Manager as a new server.
 
+## The move (step 3)
+
+The `move` workflow (`.github/workflows/move.yml`, started by hand or by a build run; it shares the deploy's
+concurrency group, so never runs beside a deploy).
+
+- **rehearse** (changes nothing live): `tools/small-server.py origin-name` checks CloudFront can name the server (EC2's
+  public name for the static address, else its reverse name, accepted only if it resolves back); the one-off
+  `MoveDump` Fargate task (`infra/server/move-dump.sh`, Postgres 17's client in the service's subnets and security
+  group, read-only on RDS, may only write under `backups/move/`) dumps RDS and counts every table; over Run Command the
+  server's `navilife-backup rehearse <time>` restores it into the scratch database `meka_move_rehearsal`, compares
+  every table's count with RDS's, drops the scratch copy and deletes the dump (the bucket's `MoveDumps` rule clears any
+  left by a failed run after 2 days). Tested end to end in `infra/server/test/backup-test.sh`.
+- **the switch** (next slice, 02:00–05:00 UK only): maintenance flag on, the same dump restored into `meka`, counts
+  compared, the server to `live`, CloudFront's origin to the server, the deploy report's checks, Fargate to 0.
+
 ## Getting in
 
 - **Run Command** (what the deploy uses): `aws ssm send-command --document-name AWS-RunShellScript --instance-ids <the mi- node named like the stack's SmallServerName output> …`, or by the managed node id (`mi-…`) shown in Systems Manager → Fleet Manager. Standard tier: Run Command only; Session Manager would need the paid advanced tier, so it is not used.

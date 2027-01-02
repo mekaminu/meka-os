@@ -21,8 +21,9 @@ case "$1 $2" in
     src="$3"; dst="$4"
     [[ " $* " == *" --sse aws:kms "* ]] || [[ "$src" == s3://* ]] || { echo "upload without SSE-KMS" >&2; exit 3; }
     if [[ "$dst" == s3://* ]]; then k="${dst#s3://*/}"; mkdir -p "$(dirname "$FAKE_S3/$k")"; cp "$src" "$FAKE_S3/$k"
+    elif [ "$dst" = - ]; then k="${src#s3://*/}"; cat "$FAKE_S3/$k"
     else k="${src#s3://*/}"; cp "$FAKE_S3/$k" "$dst"; fi ;;
-  "s3 rm") k="${3#s3://*/}"; rm -f "$FAKE_S3/$k" ;;
+  "s3 rm") k="${3#s3://*/}"; [ -e "$FAKE_S3/$k" ] || exit 1; rm -f "$FAKE_S3/$k" ;;
   # Lightsail snapshots: one file per snapshot under $FAKE_LS, holding "<from instance> <state>". The listing ignores
   # --query on purpose (it returns every snapshot in the account) so backup.sh's own name filter is what's tested.
   "lightsail get-instance-snapshots")
@@ -111,4 +112,35 @@ none "111111111111\|test-server-2" "$out"
 # deploy-check runs the snapshot check too (a fresh backup first, as the last drill above failed on purpose).
 nb run >/dev/null
 out="$(nb deploy-check)"; echo "$out"; grep -q "snapshot: newest 0d old" <<<"$out"
+
+# --- The move's rehearsal (step 3) ------------------------------------------------------------------------------------
+# move-dump.sh (the MoveDump task's command) dumps "RDS" (here the test database, through the PG* settings) and counts
+# its tables; the server's `rehearse` restores that dump into a scratch database and compares.
+sudo -u postgres dropdb --if-exists meka_bt_rds; sudo -u postgres createdb -T meka_bt meka_bt_rds
+mkdir -p "$WORK/out1"; chmod 777 "$WORK/out1"
+# Run as postgres from a copy in the test's folder (the checkout's home folder may not be readable by that user).
+cp "$HERE/../move-dump.sh" "$WORK/move-dump.sh"; chmod 755 "$WORK/move-dump.sh"
+dump() {
+  sudo -u postgres env PATH="$PATH" FAKE_S3="$FAKE_S3" PGDATABASE=meka_bt_rds BUCKET=test-bucket OUT="$WORK/out1" \
+    KEY=arn:aws:kms:eu-west-2:111111111111:key/test STAMP="$1" bash "$WORK/move-dump.sh"
+}
+chmod -R 777 "$WORK/s3"
+out="$(dump 20270102T020000Z)"; echo "$out"
+grep -q "move-dump: ok, .* bytes, 3 tables with data, 3 tables counted, 254 rows" <<<"$out"; none "111111111111\|test-bucket" "$out"
+[ -s "$WORK/s3/backups/move/rds-20270102T020000Z.dump" ] && [ -s "$WORK/s3/backups/move/rds-20270102T020000Z.counts" ]
+if STAMP=bad bash "$WORK/move-dump.sh" >/dev/null 2>&1; then echo "a bad STAMP must be refused"; exit 1; fi
+out="$(nb rehearse 20270102T020000Z)"; echo "$out"
+grep -q "rehearse ok: RDS's dump restored here (Postgres [0-9]*), all 3 tables match RDS row for row (254 rows)" <<<"$out"
+none "111111111111\|test-bucket" "$out"
+# The dump and counts are deleted once read, and the scratch database dropped.
+[ -z "$(find "$WORK/s3/backups/move" -type f)" ] || { echo "the move dump must be deleted"; exit 1; }
+none 1 "$(sudo -u postgres psql -tAc "select 1 from pg_database where datname='meka_move_rehearsal'")"
+# A table missing after the restore fails it; a bad time and a missing dump are refused.
+out="$(dump 20270102T020100Z)"
+printf 'public.not_there\t5\n' >>"$WORK/s3/backups/move/rds-20270102T020100Z.counts"
+if nb rehearse 20270102T020100Z >"$WORK/out" 2>&1; then cat "$WORK/out"; echo "a missing table must fail the rehearsal"; exit 1; fi
+cat "$WORK/out"; grep -q "public.not_there rds 5 restored missing" "$WORK/out"
+if nb rehearse nope >/dev/null 2>&1; then echo "a bad time must be refused"; exit 1; fi
+if nb rehearse 20270102T020200Z >/dev/null 2>&1; then echo "a missing dump must fail"; exit 1; fi
+sudo -u postgres dropdb --if-exists meka_bt_rds
 echo "backup-test ok"

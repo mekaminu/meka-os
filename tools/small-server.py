@@ -22,10 +22,18 @@ Run by the deploy workflow's `small-server` job, as the deploy role, after the s
   put-settings <param-path> <settings file>
       Writes the settings (no secrets) as a plain String parameter <param-path>/server/settings, only when changed.
 
+  origin-name <address> <region>
+      The host name CloudFront will use as the small server's origin (step 3: CloudFront takes a name, not an address):
+      EC2's public name for the address (ec2-a-b-c-d.<region>.compute.amazonaws.com), else the address's reverse name,
+      accepted only if it resolves back to the address. Says which, never the address or the name; writes `name=` to
+      $GITHUB_OUTPUT when one is found. Exits 1 when none resolves (the choice then goes to Meka).
+
   --self-test
 """
+import ipaddress
 import json
 import os
+import socket
 import re
 import subprocess
 import sys
@@ -161,6 +169,49 @@ def put_settings(param_path, path):
     return 0
 
 
+def ec2_name(address, region):
+    ip = ipaddress.IPv4Address(address)
+    return f"ec2-{str(ip).replace('.', '-')}.{region}.compute.amazonaws.com"
+
+
+def forward(name):
+    try:
+        return set(socket.gethostbyname_ex(name)[2])
+    except OSError:
+        return set()
+
+
+def reverse(address):
+    try:
+        return socket.gethostbyaddr(address)[0]
+    except OSError:
+        return None
+
+
+def pick_origin(address, region, fwd=forward, rev=reverse):
+    """(name, how) for the first candidate that resolves back to the address, else (None, why)."""
+    first = ec2_name(address, region)
+    if address in fwd(first):
+        return first, "EC2's public name for the address"
+    back = rev(address)
+    if back and address in fwd(back):
+        return back.rstrip("."), "the address's reverse name"
+    return None, "neither EC2's public name nor a reverse name resolves to the address"
+
+
+def origin_name(address, region):
+    name, how = pick_origin(address, region)
+    if not name:
+        print(f"::warning title=Hosting switch::CloudFront can't name the small server: {how}. Needs Meka: a name for it")
+        return 1
+    print(f"::notice title=Hosting switch::CloudFront can name the small server ({how}; it resolves back to the address)")
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"name={name}\n")
+    return 0
+
+
 def self_test():
     arn = "arn:aws:secretsmanager:eu-west-2:111111111111:secret:meka-os-dev/oauth/google-AbC123"
     assert secret_name(arn) == "meka-os-dev/oauth/google"
@@ -189,6 +240,17 @@ def self_test():
         raise AssertionError("a line break must be refused")
     except ValueError:
         pass
+    assert ec2_name("3.8.10.200", "eu-west-2") == "ec2-3-8-10-200.eu-west-2.compute.amazonaws.com"
+    try:
+        ec2_name("3.8.10", "eu-west-2"); raise AssertionError("a bad address must be refused")
+    except ValueError:
+        pass
+    good = {"ec2-3-8-10-200.eu-west-2.compute.amazonaws.com": {"3.8.10.200"}, "host.example.": {"3.8.10.200"}}
+    fwd = lambda n: good.get(n, set())
+    assert pick_origin("3.8.10.200", "eu-west-2", fwd, lambda a: None)[0] == "ec2-3-8-10-200.eu-west-2.compute.amazonaws.com"
+    assert pick_origin("3.8.10.200", "eu-west-1", fwd, lambda a: "host.example.")[0] == "host.example"
+    assert pick_origin("3.8.10.200", "eu-west-1", fwd, lambda a: "elsewhere.example")[0] is None
+    assert pick_origin("3.8.10.201", "eu-west-2", fwd, lambda a: None)[0] is None
     print("small-server self-test ok")
     return 0
 
@@ -202,6 +264,8 @@ def main(argv):
         return 0
     if argv[:1] == ["copy"] and len(argv) >= 3:
         return copy(argv[1], argv[2], argv[3:])
+    if argv[:1] == ["origin-name"] and len(argv) == 3:
+        return origin_name(argv[1], argv[2])
     if argv[:1] == ["put-settings"] and len(argv) == 3:
         return put_settings(argv[1], argv[2])
     print(__doc__, file=sys.stderr)

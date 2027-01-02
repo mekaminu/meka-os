@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
@@ -14,6 +16,10 @@ import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import { SmallServer } from './small-server';
+
+
+/** The move's RDS dump (hosting cost cut, step 3), the `MoveDump` task's command; see the script's own header. */
+export const MOVE_DUMP_PATH = path.join(__dirname, '..', 'server', 'move-dump.sh');
 
 /**
  * Image registry, deployed first so CI can push the sync image before the service stack references it.
@@ -159,6 +165,11 @@ export class MekaStack extends cdk.Stack {
         prefix: 'backups/',
         noncurrentVersionExpiration: cdk.Duration.days(1),
         expiredObjectDeleteMarker: true,
+      }, {
+        // The move's RDS dumps (step 3): the server deletes each once restored; one left by a failed run goes in 2 days.
+        id: 'MoveDumps',
+        prefix: 'backups/move/',
+        expiration: cdk.Duration.days(2),
       }],
     });
 
@@ -305,6 +316,7 @@ export class MekaStack extends cdk.Stack {
       runtimePlatform: { cpuArchitecture: ecs.CpuArchitecture.ARM64, operatingSystemFamily: ecs.OperatingSystemFamily.LINUX },
     });
     const dbSecret = this.db.secret!;
+    const appLogs = new logs.LogGroup(this, 'Logs', { retention: logs.RetentionDays.ONE_MONTH, encryptionKey: this.key });
     // Read-only root filesystem, plus a scratch /tmp for the JVM and Netty's native libraries.
     task.addVolume({ name: 'tmp' });
     const container = task.addContainer('sync', {
@@ -346,10 +358,7 @@ export class MekaStack extends cdk.Stack {
         MEKA_DB_PASSWORD: ecs.Secret.fromSecretsManager(dbSecret, 'password'),
         MEKA_ENROL_TOKEN: ecs.Secret.fromSecretsManager(enrolToken),
       },
-      logging: ecs.LogDrivers.awsLogs({
-        streamPrefix: 'sync',
-        logGroup: new logs.LogGroup(this, 'Logs', { retention: logs.RetentionDays.ONE_MONTH, encryptionKey: this.key }),
-      }),
+      logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'sync', logGroup: appLogs }),
       // Health is judged by the load balancer's /health check, so the image needs no shell tools.
       readonlyRootFilesystem: true,
     });
@@ -399,6 +408,43 @@ export class MekaStack extends cdk.Stack {
       circuitBreaker: { rollback: true },
       minHealthyPercent: 100,
     });
+
+    // Hosting cost cut, step 3 (the move): a one-off task, run only by the `move` workflow, that dumps RDS to the blobs
+    // bucket for the small server to restore. Postgres 17's own client (the official image, through ECR Public), in the
+    // service's subnets and security group (the only way to the database); it may only read the database's login and
+    // write under backups/move/ with the data key. It prints sizes, counts and table totals only. An idle task
+    // definition costs nothing; a run is a few minutes of the smallest Fargate size.
+    const moveDump = new ecs.FargateTaskDefinition(this, 'MoveDump', {
+      family: `${prefix}-move-dump`,
+      cpu: 256,
+      memoryLimitMiB: 512,
+      runtimePlatform: { cpuArchitecture: ecs.CpuArchitecture.ARM64, operatingSystemFamily: ecs.OperatingSystemFamily.LINUX },
+    });
+    moveDump.addContainer('dump', {
+      image: ecs.ContainerImage.fromRegistry('public.ecr.aws/docker/library/postgres:17-bookworm'),
+      entryPoint: ['bash', '-c'],
+      command: [fs.readFileSync(MOVE_DUMP_PATH, 'utf8')],
+      environment: {
+        PGHOST: this.db.dbInstanceEndpointAddress,
+        PGPORT: this.db.dbInstanceEndpointPort,
+        PGDATABASE: 'meka',
+        PGSSLMODE: 'require',
+        BUCKET: blobs.bucketName,
+        KEY: this.key.keyArn,
+        AWS_DEFAULT_REGION: this.region,
+      },
+      secrets: {
+        PGUSER: ecs.Secret.fromSecretsManager(dbSecret, 'username'),
+        PGPASSWORD: ecs.Secret.fromSecretsManager(dbSecret, 'password'),
+      },
+      logging: ecs.LogDrivers.awsLogs({ streamPrefix: 'move-dump', logGroup: appLogs }),
+    });
+    blobs.grantPut(moveDump.taskRole, 'backups/move/*');
+    this.key.grantEncrypt(moveDump.taskRole);
+    new cdk.CfnOutput(this, 'MoveDumpTask', { value: moveDump.family });
+    new cdk.CfnOutput(this, 'ClusterName', { value: cluster.clusterName });
+    new cdk.CfnOutput(this, 'MoveSubnets', { value: vpc.publicSubnets.map((s) => s.subnetId).join(',') });
+    new cdk.CfnOutput(this, 'MoveSecurityGroup', { value: appSg.securityGroupId });
 
     // Hosting cost cut, step 1 (Meka 2027-01-01): the one small Lightsail server that will replace the load balancer,
     // Fargate and RDS. Built beside them; nothing points at it until the move (step 3). See lib/small-server.ts.

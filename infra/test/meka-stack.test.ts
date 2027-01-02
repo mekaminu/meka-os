@@ -1,6 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { MekaRegistryStack, MekaStack } from '../lib/meka-stack';
+import { MekaRegistryStack, MekaStack, MOVE_DUMP_PATH } from '../lib/meka-stack';
 
 function synth(props: Partial<{ envName: string; deployedCommit: string }> = {}) {
   const app = new cdk.App();
@@ -341,6 +341,31 @@ describe('the small server (hosting cost cut, step 1)', () => {
     const rule = bucket.Properties.LifecycleConfiguration.Rules.find((r: any) => r.Id === 'DatabaseBackups');
     expect(rule).toMatchObject({ Prefix: 'backups/', Status: 'Enabled', NoncurrentVersionExpiration: { NoncurrentDays: 1 } });
     expect(rule.ExpirationInDays).toBeUndefined();
+  });
+
+  test('the move: a one-off RDS dump task that may only write under backups/move/, and a dump left behind goes in 2 days', () => {
+    t.hasResourceProperties('AWS::ECS::TaskDefinition', {
+      Family: 'meka-os-dev-move-dump',
+      ContainerDefinitions: [Match.objectLike({
+        Image: 'public.ecr.aws/docker/library/postgres:17-bookworm',
+        EntryPoint: ['bash', '-c'],
+        Command: [fs.readFileSync(MOVE_DUMP_PATH, 'utf8')],
+        Secrets: Match.arrayWith([Match.objectLike({ Name: 'PGPASSWORD' })]),
+      })],
+    });
+    // No service runs it: only the `move` workflow starts it.
+    t.resourceCountIs('AWS::ECS::Service', 1);
+    const policies = Object.values(t.findResources('AWS::IAM::Policy')) as any[];
+    const dump = policies.find((p) => JSON.stringify(p).includes('MoveDumpTaskRole'));
+    const text = JSON.stringify(dump.Properties.PolicyDocument);
+    expect(text).toContain('backups/move/*');
+    expect(text).not.toContain('s3:GetObject');
+    expect(text).not.toContain('s3:DeleteObject');
+    const bucket = Object.values(t.findResources('AWS::S3::Bucket')).find((b: any) =>
+      (b.Properties.LifecycleConfiguration?.Rules ?? []).some((r: any) => r.Id === 'MoveDumps')) as any;
+    const rule = bucket.Properties.LifecycleConfiguration.Rules.find((r: any) => r.Id === 'MoveDumps');
+    expect(rule).toMatchObject({ Prefix: 'backups/move/', ExpirationInDays: 2 });
+    for (const k of ['MoveDumpTask', 'ClusterName', 'MoveSubnets', 'MoveSecurityGroup']) t.hasOutput(k, {});
   });
 
   test('firewall: the proxy port to all, SSH only from the Lightsail browser client, nothing else', () => {
