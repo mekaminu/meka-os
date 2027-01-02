@@ -654,8 +654,11 @@ object ScreenShots {
             if (text != null && action != null) {
                 val results = mutableListOf<TextLayoutResult>()
                 action(results)
+                // The phrases are looked for on one line too (type pass slice 4: at 16 sp a title that broke at its
+                // clause now fits whole), so a phrase on screen counts as seen however many lines hold it.
+                val found = ranges(text)
                 results.firstOrNull()?.takeIf { it.lineCount > 1 }?.let { r ->
-                    ranges(text).filter { r.getLineForOffset(it.first) != r.getLineForOffset(it.last) }
+                    found.filter { r.getLineForOffset(it.first) != r.getLineForOffset(it.last) }
                         .forEach { split += "\"${text.substring(it.first, it.last + 1)}\" in \"$text\"" }
                 }
             }

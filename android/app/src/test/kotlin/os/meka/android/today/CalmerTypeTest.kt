@@ -54,7 +54,7 @@ class CalmerTypeTest {
                 }
             }
         }
-        assertEquals(12.sp, sizeOf("ANYTIME TODAY"))
+        assertEquals(11.sp, sizeOf("ANYTIME TODAY")) // the look's one label style (type pass slice 4; was 12)
         assertEquals(16.sp, sizeOf("Swim lesson"))
         assertEquals(13.sp, sizeOf("09:30–10:00"))
         assertEquals(13.sp, sizeOf("Leisure centre · Family"))

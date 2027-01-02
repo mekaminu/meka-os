@@ -596,8 +596,14 @@ class MoneyPaymentSheetScreensTest {
 
     private fun assertWholeInBody(tag: String, shot: String) {
         val body = compose.onNodeWithTag("money-own-body").fetchSemanticsNode().boundsInRoot
-        val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue(node.top >= body.top - 1f && node.bottom <= body.bottom + 1f, "$shot: $tag $node isn't whole in the sheet's body $body")
+        val n = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        val node = n.boundsInRoot
+        // Where it really is, unclipped, and where the sheet's other pieces sit, so a failure says which way it went.
+        fun at(t: String) = compose.onAllNodesWithTag(t, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()
+            ?.let { "$t at ${it.positionInRoot.y}+${it.size.height}" } ?: "$t absent"
+        assertTrue(node.top >= body.top - 1f && node.bottom <= body.bottom + 1f,
+            "$shot: $tag $node isn't whole in the sheet's body $body; " +
+                listOf(tag, "money-own-head", "money-own-cap-label", "money-own-cap", "money-own-hide", "money-own-merge-label").joinToString { at(it) })
     }
 
     /** Found and fixing week 6, A3: Change on the folded "Colour and icon" row opens the colours and icons; a pick ticks. */
