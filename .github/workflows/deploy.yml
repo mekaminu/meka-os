@@ -227,7 +227,13 @@ jobs:
           NODE=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
             --query "InstanceInformationList[?Name=='meka-os-$ENV_NAME-server' && PingStatus=='Online'].InstanceId | [0]" --output text)
           if ! [[ "$NODE" =~ ^mi- ]]; then
-            echo "::warning title=Small server::not registered with Systems Manager or offline; see docs/runbooks/small-server.md"; exit 1
+            # What went wrong, in states and counts only: the server's state, the activation's use, any node by that name.
+            STATE=$(aws lightsail get-instance-state --instance-name "meka-os-$ENV_NAME-server" --query state.name --output text 2>&1 | head -1 || true)
+            ACT=$(aws ssm describe-activations --filters FilterKey=DefaultInstanceName,FilterValues="meka-os-$ENV_NAME-server" \
+              --query 'ActivationList[].[RegistrationsCount,RegistrationLimit,Expired]' --output text 2>&1 | head -3 | tr '\t\n' ' ' || true)
+            NODES=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
+              --query "InstanceInformationList[].[Name,PingStatus,AgentVersion]" --output text 2>&1 | sed -E 's/[0-9]{12}/…/g' | head -5 | tr '\t\n' ' ' || true)
+            echo "::warning title=Small server::not registered with Systems Manager or offline (server $STATE; activation used/limit/expired: ${ACT:-none}; managed nodes: ${NODES:-none}); see docs/runbooks/small-server.md"; exit 1
           fi
           REPO=$(aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME-Registry" \
             --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
