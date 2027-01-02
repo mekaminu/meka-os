@@ -105,35 +105,18 @@ val MekaLightColors = MekaColors(
     money7 = Color(0xFF2F5FA8),
 )
 
-/** Type pass slice 4 (2027-01): true draws each MekaType token with a `look` at the approved look's values. Off in the app; the before/after screen tests turn it on. */
-object TypeLook {
-    @Volatile var preview: Boolean = false
-}
-
 object MekaType {
-    private val greetingNow = TextStyle(fontSize = 34.sp, fontWeight = FontWeight(600), lineHeight = 39.1.sp, letterSpacing = -0.02.em)
-    private val greetingLook = TextStyle(fontSize = 28.sp, fontWeight = FontWeight(700), lineHeight = 32.2.sp, letterSpacing = -0.02.em)
-    val greeting: TextStyle get() = if (TypeLook.preview) greetingLook else greetingNow
+    val greeting = TextStyle(fontSize = 28.sp, fontWeight = FontWeight(700), lineHeight = 32.2.sp, letterSpacing = -0.02.em)
     val pageTitle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight(700), lineHeight = 32.2.sp, letterSpacing = -0.02.em)
     val greetingCompact = TextStyle(fontSize = 24.sp, fontWeight = FontWeight(700), lineHeight = 28.8.sp, letterSpacing = -0.015.em)
-    private val sectionLabelNow = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(600), lineHeight = 15.6.sp, letterSpacing = 0.08.em)
-    private val sectionLabelLook = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600), lineHeight = 14.3.sp, letterSpacing = 0.08.em)
-    val sectionLabel: TextStyle get() = if (TypeLook.preview) sectionLabelLook else sectionLabelNow
-    private val cardLabelNow = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(400), lineHeight = 15.6.sp, letterSpacing = 0.14.em)
-    private val cardLabelLook = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600), lineHeight = 14.3.sp, letterSpacing = 0.08.em)
-    val cardLabel: TextStyle get() = if (TypeLook.preview) cardLabelLook else cardLabelNow
-    private val itemTitleNow = TextStyle(fontSize = 19.sp, fontWeight = FontWeight(500), lineHeight = 24.7.sp, letterSpacing = -0.005.em)
-    private val itemTitleLook = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(600), lineHeight = 20.8.sp, letterSpacing = -0.005.em)
-    val itemTitle: TextStyle get() = if (TypeLook.preview) itemTitleLook else itemTitleNow
-    private val itemMetaNow = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(400), lineHeight = 20.3.sp, letterSpacing = 0.em)
-    private val itemMetaLook = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(400), lineHeight = 18.9.sp, letterSpacing = 0.em)
-    val itemMeta: TextStyle get() = if (TypeLook.preview) itemMetaLook else itemMetaNow
+    val sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600), lineHeight = 14.3.sp, letterSpacing = 0.08.em)
+    val cardLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600), lineHeight = 14.3.sp, letterSpacing = 0.08.em)
+    val itemTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(600), lineHeight = 20.8.sp, letterSpacing = -0.005.em)
+    val itemMeta = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(400), lineHeight = 18.9.sp, letterSpacing = 0.em)
     val upNextTitle = TextStyle(fontSize = 26.sp, fontWeight = FontWeight(600), lineHeight = 31.2.sp, letterSpacing = -0.015.em)
     val nowTitle = TextStyle(fontSize = 22.sp, fontWeight = FontWeight(600), lineHeight = 27.5.sp, letterSpacing = -0.01.em)
     val upNextCardTitle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight(600), lineHeight = 22.1.sp, letterSpacing = -0.005.em)
-    private val bodyNow = TextStyle(fontSize = 17.sp, fontWeight = FontWeight(400), lineHeight = 24.6.sp, letterSpacing = 0.em)
-    private val bodyLook = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 23.2.sp, letterSpacing = 0.em)
-    val body: TextStyle get() = if (TypeLook.preview) bodyLook else bodyNow
+    val body = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 23.2.sp, letterSpacing = 0.em)
     val rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 20.8.sp, letterSpacing = 0.em)
     val cardTitle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight(600), lineHeight = 22.1.sp, letterSpacing = -0.005.em)
     val taskTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), lineHeight = 20.8.sp, letterSpacing = 0.em)
@@ -141,9 +124,7 @@ object MekaType {
     val caption = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(400), lineHeight = 16.9.sp, letterSpacing = 0.01.em)
     val captionStrong = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(600), lineHeight = 16.9.sp, letterSpacing = 0.01.em)
     val micro = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(400), lineHeight = 15.6.sp, letterSpacing = 0.02.em)
-    private val metaStrongNow = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(600), lineHeight = 20.3.sp, letterSpacing = 0.em)
-    private val metaStrongLook = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600), lineHeight = 18.9.sp, letterSpacing = 0.em)
-    val metaStrong: TextStyle get() = if (TypeLook.preview) metaStrongLook else metaStrongNow
+    val metaStrong = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600), lineHeight = 18.9.sp, letterSpacing = 0.em)
     val clock = TextStyle(fontSize = 96.sp, fontWeight = FontWeight(300), lineHeight = 104.0.sp, letterSpacing = -0.03.em)
 }
 
