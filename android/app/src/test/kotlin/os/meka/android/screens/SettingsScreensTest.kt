@@ -589,16 +589,6 @@ class SettingsScreensTest {
         // Found and fixing week 9, A11 (g18 7): the Motion check's facts are one line at its dots, not a bare table.
         if (compose.onAllNodes(hasTestTag(APPEARANCE_MOTION_FACTS_TAG), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             fail("$name: About this phone's Motion check isn't one line of facts")
-        // Type pass slice 4: at the look's smaller sizes the facts can sit just below the screen's edge once the
-        // tagline is reached; bring them into view (a quarter screen at a time) before measuring them.
-        repeat(6) {
-            val shown = compose.onNode(hasTestTag(APPEARANCE_MOTION_FACTS_TAG), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            if (shown.height > 0f) return@repeat
-            val list = compose.onNodeWithTag(t)
-            val step = list.fetchSemanticsNode().size.height * 0.25f
-            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, step) }
-            turns(500)
-        }
         // Week 10 A5 (g20 4): the facts name only the phone's settings in plain words, under the result, and never
         // Navilife's own Motion again (the result line says it).
         val facts = compose.onNode(hasTestTag(APPEARANCE_MOTION_FACTS_TAG), useUnmergedTree = true).fetchSemanticsNode()

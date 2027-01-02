@@ -78,9 +78,20 @@ function kotlin(pkg = 'os.meka.android.designsystem') {
   for (const mode of ['dark', 'light']) {
     s += `val Meka${pascal(mode)}Colors = MekaColors(\n` + entries(t.color[mode]).map(([k, v]) => `    ${k} = Color(${hexToArgb(v.$value)}),`).join('\n') + '\n)\n\n';
   }
+  // Type pass slice 4's preview (docs/reviews/2027-01-type-pass.md): a token's `look` holds the approved look's
+  // values (meta 14, body 16, label 11, greeting 28, buttons 16 semibold). The app draws today's values; only the
+  // before/after screen tests switch TypeLook.preview on, so Meka sees the change before it lands.
+  const style = (v) => `TextStyle(fontSize = ${v.size}.sp, fontWeight = FontWeight(${v.weight}), lineHeight = ${(v.size * v.lineHeight).toFixed(1)}.sp, letterSpacing = ${v.tracking}.em)`;
+  s += '/** Type pass slice 4 (2027-01): true draws each MekaType token with a `look` at the approved look\'s values. Off in the app; the before/after screen tests turn it on. */\nobject TypeLook {\n    @Volatile var preview: Boolean = false\n}\n\n';
   s += 'object MekaType {\n';
   for (const [k, v] of entries(t.type)) {
-    s += `    val ${k} = TextStyle(fontSize = ${v.size}.sp, fontWeight = FontWeight(${v.weight}), lineHeight = ${(v.size * v.lineHeight).toFixed(1)}.sp, letterSpacing = ${v.tracking}.em)\n`;
+    if (v.look) {
+      s += `    private val ${k}Now = ${style(v)}\n`;
+      s += `    private val ${k}Look = ${style({ ...v, ...v.look })}\n`;
+      s += `    val ${k}: TextStyle get() = if (TypeLook.preview) ${k}Look else ${k}Now\n`;
+    } else {
+      s += `    val ${k} = ${style(v)}\n`;
+    }
   }
   s += '}\n\nobject MekaSpace {\n' + entries(t.space).map(([k, v]) => `    val ${k} = ${v.$value}.dp`).join('\n') + '\n}\n\n';
   s += 'object MekaRadius {\n' + entries(t.radius).map(([k, v]) => `    val ${k} = ${v.$value}.dp`).join('\n') + '\n}\n\n';
