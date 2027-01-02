@@ -69,11 +69,14 @@ if [ ! -s "$ETC/db-password" ]; then
   umask 022
 fi
 DBPW="$(cat "$ETC/db-password")"
+# The password goes in on stdin (psql expands no variables in -c, and argv is visible to every process); it is
+# letters and digits only, so it needs no quoting.
+[[ "$DBPW" =~ ^[A-Za-z0-9]{20,}$ ]] || { log "the database password file is malformed"; exit 1; }
 if ! sudo -u postgres psql -tAc "select 1 from pg_roles where rolname='meka'" | grep -q 1; then
   log "creating the app's database role"
-  sudo -u postgres psql -q -v ON_ERROR_STOP=1 -v pw="$DBPW" -c "create role meka login password :'pw'" >/dev/null
+  printf "create role meka login password '%s';\n" "$DBPW" | sudo -u postgres psql -q -v ON_ERROR_STOP=1 >/dev/null
 else
-  sudo -u postgres psql -q -v ON_ERROR_STOP=1 -v pw="$DBPW" -c "alter role meka password :'pw'" >/dev/null
+  printf "alter role meka password '%s';\n" "$DBPW" | sudo -u postgres psql -q -v ON_ERROR_STOP=1 >/dev/null
 fi
 if ! sudo -u postgres psql -tAc "select 1 from pg_database where datname='meka'" | grep -q 1; then
   sudo -u postgres createdb -O meka meka
