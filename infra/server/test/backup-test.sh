@@ -122,9 +122,10 @@ mkdir -p "$WORK/out1"; chmod 777 "$WORK/out1"
 cp "$HERE/../move-dump.sh" "$WORK/move-dump.sh"; chmod 755 "$WORK/move-dump.sh"
 dump() {
   sudo -u postgres env PATH="$PATH" FAKE_S3="$FAKE_S3" PGDATABASE=meka_bt_rds BUCKET=test-bucket OUT="$WORK/out1" \
-    KEY=arn:aws:kms:eu-west-2:111111111111:key/test STAMP="$1" bash "$WORK/move-dump.sh"
+    KEY=arn:aws:kms:eu-west-2:111111111111:key/test STAMP="$1" bash -c 'umask 0; exec bash "$0"' "$WORK/move-dump.sh"
 }
-chmod -R 777 "$WORK/s3"
+# The stand-in bucket's move folder is the test user's, writable by postgres, so both can add and delete in it.
+mkdir -p "$WORK/s3/backups/move"; chmod -R 777 "$WORK/s3"
 out="$(dump 20270102T020000Z)"; echo "$out"
 grep -q "move-dump: ok, .* bytes, 3 tables with data, 3 tables counted, 254 rows" <<<"$out"; none "111111111111\|test-bucket" "$out"
 [ -s "$WORK/s3/backups/move/rds-20270102T020000Z.dump" ] && [ -s "$WORK/s3/backups/move/rds-20270102T020000Z.counts" ]
