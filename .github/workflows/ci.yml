@@ -114,6 +114,10 @@ jobs:
         run: python3 tools/check-objc-names.py --self-test && python3 tools/check-objc-names.py
       - name: The small server's scripts parse and its settings tool passes (hosting cost cut)
         run: bash -n infra/server/*.sh && python3 tools/small-server.py --self-test
+      - name: The small server's backups and restore drill, end to end on the runner's Postgres (hosting cost cut, step 2)
+        run: |
+          sudo systemctl start postgresql.service
+          bash infra/server/test/backup-test.sh
       - name: Navilife's built-in help bundled from docs/help (Ask knows how Navilife itself works)
         run: python3 tools/gen-help.py --check
       - name: Infra typecheck, invariant tests, synth (no credentials)

@@ -27,6 +27,39 @@ front, so the apps' address does not change. See the board's "Cut hosting" item 
 3. Over Run Command (the server's `mi-` node, found by name): setup.sh (its output to `/var/log/navilife-setup.log`),
    then configure.sh in `SERVER_MODE` (`standby` until step 3 of the move flips it), and prints the health lines.
 
+## Backups (step 2)
+
+- **Nightly**: `navilife-backup.timer` runs `/usr/local/sbin/navilife-backup run` at 03:10 UK time (up to 10 min
+  later; a missed night runs at the next boot). It takes `pg_dump -Fc` of the `meka` database to a root-only file,
+  checks the dump's table of contents lists its tables, uploads it to the blobs bucket as
+  `backups/postgres/meka-<UTC time>.dump`, encrypted with Navilife's data key (SSE-KMS, the server role's own access),
+  and keeps the newest 14. The bucket is versioned; its `DatabaseBackups` lifecycle rule clears a deleted backup's old
+  version after a day and never expires a current one.
+- **Each deploy** runs `navilife-backup deploy-check`: a first backup if there is none, the restore drill if none passed
+  in the last 7 days, then `status` (the newest backup's age and size, how many are kept, the last drill). It warns when
+  the newest backup is over 36 hours old.
+- The bucket and key come from `/etc/navilife/backup.conf` (root-only, written by configure.sh from the server's
+  settings). The script prints ages, sizes, counts and table names only.
+- Tested end to end in CI against the runner's Postgres with a stand-in for the AWS CLI:
+  `infra/server/test/backup-test.sh`.
+
+### The restore drill
+
+`navilife-backup drill` (as root, over Run Command or browser SSH): downloads the newest backup, restores it into a
+scratch database `meka_restore_drill` (`pg_restore --no-owner --no-acl --exit-on-error`), compares every table's row
+count with the live `meka` database, then drops the scratch copy. **Passes** when every table is present; tables whose
+counts differ by rows written since the backup are listed (none should differ while the maintenance flag is on at the
+move). **Fails** when the restore errors or a table is missing. The result is kept in `/var/lib/navilife/backup/last-drill`.
+
+### Restoring for real
+
+1. Stop the app: `systemctl stop navilife`.
+2. Pick the backup: `aws s3 ls s3://<blobs bucket>/backups/postgres/` (the bucket is in `/etc/navilife/backup.conf`).
+3. `aws s3 cp s3://<bucket>/backups/postgres/meka-<time>.dump /var/lib/navilife/backup/restore.dump`
+4. `sudo -u postgres dropdb meka && sudo -u postgres createdb -O meka meka`
+5. `sudo -u postgres pg_restore --no-owner --role=meka --exit-on-error -d meka < /var/lib/navilife/backup/restore.dump`
+6. `rm /var/lib/navilife/backup/restore.dump && systemctl start navilife`, then the checks below.
+
 ## Getting in
 
 - **Run Command** (what the deploy uses): `aws ssm send-command --document-name AWS-RunShellScript --instance-ids <the mi- node named like the stack's SmallServerName output> …`, or by the managed node id (`mi-…`) shown in Systems Manager → Fleet Manager. Standard tier: Run Command only; Session Manager would need the paid advanced tier, so it is not used.
@@ -42,4 +75,5 @@ front, so the apps' address does not change. See the board's "Cut hosting" item 
 
 - CloudFront needs a host name, not an address, for its origin. Step 3 confirms the static address's public AWS name
   resolves (Lightsail addresses come from EC2's pools); if it does not, the choice goes to Meka before the move.
-- Backups (nightly encrypted `pg_dump` to the blobs bucket, weekly snapshot) and the restore drill are step 2, before the move.
+- Step 2 still to land: the weekly Lightsail snapshot (keep 2), and Postgres 17 on the server (RDS runs 17) before the
+  move's restore.

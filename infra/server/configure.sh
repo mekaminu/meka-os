@@ -46,6 +46,19 @@ new="$ETC/env.new"
 changed=0
 if ! cmp -s "$new" "$ETC/env"; then mv "$new" "$ETC/env"; changed=1; say "settings changed ($MODE, $(wc -l <"$ETC/env") lines)"; else rm -f "$new"; fi
 
+# The nightly backup's bucket and key (step 2), from the same settings, in both modes: standby backs up its own empty
+# database, which proves the path before the move.
+bconf="$ETC/backup.conf.new"
+{
+  printf '%s\n' "$SETTINGS" | sed -n 's/^MEKA_BLOB_BUCKET=/BUCKET=/p; s/^MEKA_KMS_KEY_ID=/KEY=/p'
+  echo "REGION=$REGION"
+} >"$bconf"
+if [ "$(grep -cE '^(BUCKET|KEY)=.' "$bconf")" = 2 ]; then
+  if ! cmp -s "$bconf" "$ETC/backup.conf"; then mv "$bconf" "$ETC/backup.conf"; say "backup settings written"; else rm -f "$bconf"; fi
+else
+  rm -f "$bconf"; say "no bucket or key in the settings; backups not configured"
+fi
+
 if [ "$(cat "$ETC/image" 2>/dev/null)" != "$IMAGE" ]; then
   echo "$IMAGE" >"$ETC/image"; changed=1; say "new image ${IMAGE##*:}"
 fi

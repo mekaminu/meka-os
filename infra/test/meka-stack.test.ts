@@ -335,6 +335,14 @@ describe('the small server (hosting cost cut, step 1)', () => {
     t.hasOutput('SmallServerParameterPath', { Value: '/meka-os/dev' });
   });
 
+  test('backups: a deleted backup\'s old version goes after a day, and current backups never expire', () => {
+    const bucket = Object.values(t.findResources('AWS::S3::Bucket')).find((b: any) =>
+      (b.Properties.LifecycleConfiguration?.Rules ?? []).some((r: any) => r.Id === 'VoiceRecordings')) as any;
+    const rule = bucket.Properties.LifecycleConfiguration.Rules.find((r: any) => r.Id === 'DatabaseBackups');
+    expect(rule).toMatchObject({ Prefix: 'backups/', Status: 'Enabled', NoncurrentVersionExpiration: { NoncurrentDays: 1 } });
+    expect(rule.ExpirationInDays).toBeUndefined();
+  });
+
   test('firewall: the proxy port to all, SSH only from the Lightsail browser client, nothing else', () => {
     const inst = Object.values(t.findResources('AWS::Lightsail::Instance'))[0] as any;
     const ports = inst.Properties.Networking.Ports;

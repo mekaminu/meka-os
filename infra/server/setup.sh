@@ -11,6 +11,8 @@
 #   - The app as a systemd service (docker, read-only root fs, host network so it sees Postgres on localhost).
 #   - The server role's short-lived credentials, which the Systems Manager agent rotates in root's AWS credentials
 #     file, copied every 10 minutes to a file only the app's user can read.
+#   - Nightly database backups (step 2): backup.sh, delivered beside this script, as /usr/local/sbin/navilife-backup on
+#     navilife-backup.timer at 03:10 UK time (it needs /etc/navilife/backup.conf, written by configure.sh).
 # Secrets never pass through this script or the logs: /etc/navilife/env and the origin header are written by the
 # deploy from Parameter Store, root-only.
 set -euo pipefail
@@ -186,7 +188,33 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
+# --- Nightly backups (step 2) ------------------------------------------------------------------------------------------------
+install -m 700 "$(dirname "$0")/backup.sh" /usr/local/sbin/navilife-backup
+cat >/etc/systemd/system/navilife-backup.service <<'EOF'
+[Unit]
+Description=Navilife: back up the database to the blobs bucket
+After=postgresql.service navilife-creds.service
+Requires=postgresql.service
+ConditionPathExists=/etc/navilife/backup.conf
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/navilife-backup run
+Nice=10
+IOSchedulingClass=idle
+EOF
+cat >/etc/systemd/system/navilife-backup.timer <<'EOF'
+[Unit]
+Description=Navilife: nightly database backup
+[Timer]
+OnCalendar=*-*-* 03:10:00 Europe/London
+RandomizedDelaySec=10min
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
 systemctl enable --now navilife-creds.timer >/dev/null
+systemctl enable --now navilife-backup.timer >/dev/null
 systemctl enable navilife.service >/dev/null
 log "done (the app starts once the deploy writes its image and settings)"

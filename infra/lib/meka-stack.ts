@@ -150,6 +150,15 @@ export class MekaStack extends cdk.Stack {
         prefix: 'voice/',
         expiration: cdk.Duration.days(8),
         noncurrentVersionExpiration: cdk.Duration.days(1),
+      }, {
+        // The small server's nightly database backups (hosting cost cut, step 2): the server keeps the newest 14 and
+        // deletes older ones itself; the bucket is versioned, so a deleted backup's old version goes after a day
+        // instead of lingering and billing. No expiry on current backups: if the nightly run ever stops, the last
+        // ones stay (the deploy warns when the newest is over 36 hours old).
+        id: 'DatabaseBackups',
+        prefix: 'backups/',
+        noncurrentVersionExpiration: cdk.Duration.days(1),
+        expiredObjectDeleteMarker: true,
       }],
     });
 
