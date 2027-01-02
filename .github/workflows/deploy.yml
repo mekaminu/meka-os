@@ -173,12 +173,12 @@ jobs:
         if: steps.seen.outputs.cache-hit == 'true'
         run: echo "AWS cost already read today (${{ steps.day.outputs.today }}); each read costs \$0.01"
       - uses: actions/checkout@v5
-        if: steps.seen.outputs.cache-hit != 'true'
         with:
-          sparse-checkout: tools/aws-cost-report.py
+          sparse-checkout: |
+            tools/aws-cost-report.py
+            tools/aws-budget.py
           sparse-checkout-cone-mode: false
       - uses: aws-actions/configure-aws-credentials@v4
-        if: steps.seen.outputs.cache-hit != 'true'
         with:
           role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -197,6 +197,13 @@ jobs:
             python3 tools/aws-cost-report.py --error "$RUNNER_TEMP/ce.err"
           fi
           mkdir -p cost-marker && date -u +%FT%TZ > cost-marker/at
+      # Hosting cost cut, step 5: the monthly spending alert (about £15) that emails Meka. The address is read at run
+      # time from Parameter Store or the account's billing contact, never from the repo, and never printed.
+      # Budgets' API is free, so this runs on every deploy (the cost read above stays once a day).
+      - name: AWS spending alert
+        run: |
+          python3 tools/aws-budget.py --self-test >/dev/null
+          python3 tools/aws-budget.py
       - uses: actions/cache/save@v4
         if: steps.seen.outputs.cache-hit != 'true'
         with:

@@ -116,6 +116,16 @@ concurrency group, so never runs beside a deploy).
   RDS (thaw RDS; `pg_dump -Fc meka` on the server; restore into RDS from the MoveDump task's image), then set the
   parameter to `fargate`, deploy, and `navilife-backup standby`. Ask Meka first.
 
+## The spending alert (step 5)
+
+- One AWS Budget, `navilife-monthly`: $19 a month (about £15, VAT included), emails when the month's actual cost passes
+  it and when AWS forecasts it will. Kept by `tools/aws-budget.py` in the deploy's `cost` job on every deploy (it puts
+  the limit, the two alerts and the address back if changed by hand; other budgets are never touched).
+- The address: Parameter Store `/meka-os/dev/owner/alert-email` (SecureString), else the account's billing contact
+  (Account → Alternate contacts → Billing). Never in the repo or a log. To change it, change the parameter; the next
+  deploy moves the alerts to it.
+- Until step 4 removes the old stack, the alert will fire each month: that is the old stack's cost, not a fault.
+
 ## Getting in
 
 - **Run Command** (what the deploy uses): `aws ssm send-command --document-name AWS-RunShellScript --instance-ids <the mi- node named like the stack's SmallServerName output> …`, or by the managed node id (`mi-…`) shown in Systems Manager → Fleet Manager. Standard tier: Run Command only; Session Manager would need the paid advanced tier, so it is not used.
