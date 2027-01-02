@@ -7,13 +7,16 @@ name: move
 #   rehearse  changes nothing live: checks CloudFront can name the server, dumps RDS with the one-off MoveDump task
 #             (read-only on the database), has the server restore the dump into a scratch database and compare every
 #             table's row count with RDS's, then the scratch copy and the dump are deleted. Today's server keeps serving.
+#   thaw      the roll back of the switch's maintenance flag (slice 3b): makes RDS writable again (the MoveDump task
+#             with MOVE_MODE=thaw) and ends its read-only sessions, so today's server writes again. Harmless when RDS
+#             was never frozen. (The switch itself, which freezes RDS first, is the next slice.)
 on:
   workflow_dispatch:
     inputs:
       step:
-        description: "rehearse: dump RDS, restore it on the small server and compare (changes nothing live)"
+        description: "rehearse: dump RDS, restore it on the small server and compare (changes nothing live). thaw: make RDS writable again (the switch's roll back)"
         type: choice
-        options: [rehearse]
+        options: [rehearse, thaw]
         default: rehearse
 
 concurrency:
@@ -100,3 +103,36 @@ jobs:
             --query '[StandardOutputContent, StandardErrorContent]' --output text | grep -v '^NOTICE:' | sed -E 's/[0-9]{12}/…/g; s/mi-[0-9a-f]+/mi-…/g'
           if [ "$ST" != Success ]; then echo "::error title=Move rehearsal::the restore on the small server ended $ST"; exit 1; fi
           echo "::notice title=Move rehearsal::passed: RDS's data restores on the small server table for table. Nothing live changed"
+
+  thaw:
+    if: ${{ inputs.step == 'thaw' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Make RDS writable again (the MoveDump task, MOVE_MODE=thaw)
+        run: |
+          get() { aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text; }
+          CLUSTER=$(get ClusterName); TASKDEF=$(get MoveDumpTask); SUBNETS=$(get MoveSubnets); SG=$(get MoveSecurityGroup)
+          for v in "$CLUSTER" "$TASKDEF" "$SUBNETS" "$SG"; do
+            [ -n "$v" ] && [ "$v" != None ] || { echo "::error title=Move::a stack output is missing (deploy first)"; exit 1; }
+            echo "::add-mask::$v"
+          done
+          TASK=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$TASKDEF" --count 1 \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=ENABLED}" \
+            --overrides '{"containerOverrides":[{"name":"dump","environment":[{"name":"MOVE_MODE","value":"thaw"}]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          [[ "$TASK" == arn:* ]] || { echo "::error title=Move::the thaw task didn't start"; exit 1; }
+          echo "::add-mask::$TASK"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK" || aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          EXIT=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].containers[0].exitCode' --output text)
+          GROUP=$(aws ecs describe-task-definition --task-definition "$TASKDEF" \
+            --query 'taskDefinition.containerDefinitions[0].logConfiguration.options."awslogs-group"' --output text)
+          aws logs get-log-events --log-group-name "$GROUP" --log-stream-name "move-dump/dump/${TASK##*/}" \
+            --query 'events[].message' --output text 2>/dev/null | tr '\t' '\n' | grep -E '^move-dump:' | sed -E 's/[0-9]{12}/…/g' || true
+          if [ "$EXIT" != 0 ]; then echo "::error title=Move::the thaw ended $EXIT; RDS may still be read-only"; exit 1; fi
+          echo "::notice title=Move::RDS is writable again"

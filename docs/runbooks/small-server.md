@@ -81,7 +81,15 @@ concurrency group, so never runs beside a deploy).
   server's `navilife-backup rehearse <time>` restores it into the scratch database `meka_move_rehearsal`, compares
   every table's count with RDS's, drops the scratch copy and deletes the dump (the bucket's `MoveDumps` rule clears any
   left by a failed run after 2 days). Tested end to end in `infra/server/test/backup-test.sh`.
-- **the switch** (next slice, 02:00–05:00 UK only): maintenance flag on, the same dump restored into `meka`, counts
+- **the maintenance flag** (slice 3b part 1): the MoveDump task with `MOVE_MODE=freeze` first runs
+  `ALTER DATABASE meka SET default_transaction_read_only = on` and ends every other client session, so today's server
+  reconnects read-only; its writes fail with SQLState 25006, which the app answers with **503** and `Retry-After: 120`
+  ("Navilife is moving…", `backend/.../Moving.kt`), so the phones and the Mac keep their changes queued; then it dumps,
+  and the dump matches RDS row for row. **Roll back:** the `move` workflow's **thaw** step (`MOVE_MODE=thaw`: resets
+  the default from a session started writable, ends the read-only sessions); harmless when RDS was never frozen. By
+  hand: `PGOPTIONS='-c default_transaction_read_only=off' psql -c 'alter database meka reset default_transaction_read_only'`
+  then restart the Fargate task. Tested in `backup-test.sh` (a held session is ended, a write is refused, thaw undoes it).
+- **the switch** (next slice, 02:00–05:00 UK only): freeze and dump as above, the dump restored into `meka`, counts
   compared, the server to `live`, CloudFront's origin to the server, the deploy report's checks, Fargate to 0.
 
 ## Getting in

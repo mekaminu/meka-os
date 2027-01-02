@@ -143,5 +143,37 @@ if nb rehearse 20270102T020100Z >"$WORK/out" 2>&1; then cat "$WORK/out"; echo "a
 cat "$WORK/out"; grep -q "public.not_there rds 5 restored missing" "$WORK/out"
 if nb rehearse nope >/dev/null 2>&1; then echo "a bad time must be refused"; exit 1; fi
 if nb rehearse 20270102T020200Z >/dev/null 2>&1; then echo "a missing dump must fail"; exit 1; fi
+
+# --- The switch's maintenance flag (slice 3b): freeze, then thaw -----------------------------------------------------
+# An "app" session held open across the freeze is ended (it would keep writing otherwise); new sessions are read-only,
+# so a write is refused with 25006 (which the app answers with 503); the dump still runs and matches; thaw undoes it.
+mv_mode() {
+  local mode="$1"; shift
+  sudo -u postgres env PATH="$PATH" FAKE_S3="$FAKE_S3" PGDATABASE=meka_bt_rds BUCKET=test-bucket OUT="$WORK/out1" \
+    KEY=arn:aws:kms:eu-west-2:111111111111:key/test MOVE_MODE="$mode" FREEZE_SETTLE_S=0 "$@" \
+    bash -c 'umask 0; exec bash "$0"' "$WORK/move-dump.sh"
+}
+sudo -u postgres psql -q -d meka_bt_rds -c "select pg_sleep(60)" >/dev/null 2>&1 &
+HELD=$!
+for _ in $(seq 1 20); do
+  [ "$(sudo -u postgres psql -tAc "select count(*) from pg_stat_activity where datname='meka_bt_rds' and query like '%pg_sleep%' and pid <> pg_backend_pid()")" = 1 ] && break
+  sleep 0.25
+done
+out="$(mv_mode freeze STAMP=20270102T020300Z)"; echo "$out"
+grep -q "move-dump: frozen, new sessions read-only, sessions ended 1 of 1" <<<"$out"
+grep -q "move-dump: ok, .* bytes, 3 tables with data" <<<"$out"; none "111111111111\|test-bucket" "$out"
+if wait "$HELD"; then echo "the held session must be ended by the freeze"; exit 1; fi
+if sudo -u postgres psql -q -d meka_bt_rds -v ON_ERROR_STOP=1 -c "insert into task values (5000, 'while frozen')" 2>"$WORK/err"; then
+  echo "a write while frozen must be refused"; exit 1
+fi
+grep -q "read-only transaction" "$WORK/err"
+rm -f "$WORK/s3/backups/move/rds-20270102T020300Z".*
+if mv_mode freeze >/dev/null 2>&1; then echo "freeze without a STAMP must be refused"; exit 1; fi
+if mv_mode melt STAMP=20270102T020300Z >/dev/null 2>&1; then echo "an unknown mode must be refused"; exit 1; fi
+out="$(mv_mode thaw)"; echo "$out"
+grep -q "move-dump: thawed, sessions ended .*, new sessions read-only: off" <<<"$out"
+sudo -u postgres psql -q -d meka_bt_rds -v ON_ERROR_STOP=1 -c "insert into task values (5001, 'after thaw')"
+# Thawing a database that was never frozen is harmless (the roll back may run twice).
+mv_mode thaw >/dev/null
 sudo -u postgres dropdb --if-exists meka_bt_rds
 echo "backup-test ok"

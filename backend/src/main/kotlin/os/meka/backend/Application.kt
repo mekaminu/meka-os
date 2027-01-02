@@ -180,6 +180,12 @@ fun Application.mekaSync(
         // Any other validation failure while decoding is the client's fault and must not be retried forever.
         exception<IllegalArgumentException> { call, _ -> call.respondText("bad request", status = HttpStatusCode.BadRequest) }
         exception<Throwable> { call, e ->
+            if (Moving.isReadOnlyRefusal(e)) {
+                // The move's maintenance flag (slice 3b): the database is read-only for a few minutes. Not a fault.
+                call.response.headers.append(io.ktor.http.HttpHeaders.RetryAfter, Moving.RETRY_AFTER_SECONDS.toString())
+                call.respondText(Moving.REPLY, status = HttpStatusCode.ServiceUnavailable)
+                return@exception
+            }
             // Never echo internals or payloads; log the class only (ADR-013: no personal data in telemetry).
             call.application.environment.log.error("unhandled ${e::class.simpleName}")
             call.respondText("internal error", status = HttpStatusCode.InternalServerError)
