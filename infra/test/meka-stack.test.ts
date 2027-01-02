@@ -1,13 +1,13 @@
 import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { MekaRegistryStack, MekaStack, MOVE_DUMP_PATH } from '../lib/meka-stack';
+import { hostingFromContext, MekaRegistryStack, MekaStack, MOVE_DUMP_PATH } from '../lib/meka-stack';
 
-function synth(props: Partial<{ envName: string; deployedCommit: string }> = {}) {
+function synth(props: Partial<{ envName: string; deployedCommit: string; serverOrigin: string; fargateCount: number }> = {}) {
   const app = new cdk.App();
   const env = { account: '111111111111', region: 'eu-west-2' };
   const envName = props.envName ?? 'dev';
   const registry = new MekaRegistryStack(app, 'Reg', { envName, env });
-  const stack = new MekaStack(app, 'Test', { envName, env, repo: registry.repo, imageTag: 'abc123', deployedCommit: props.deployedCommit });
+  const stack = new MekaStack(app, 'Test', { envName, env, repo: registry.repo, imageTag: 'abc123', deployedCommit: props.deployedCommit, serverOrigin: props.serverOrigin, fargateCount: props.fargateCount });
   return Template.fromStack(stack);
 }
 
@@ -414,5 +414,50 @@ describe('the small server (hosting cost cut, step 1)', () => {
     expect(lightsail).toEqual(['lightsail:CreateInstanceSnapshot', 'lightsail:DeleteInstanceSnapshot', 'lightsail:GetInstanceSnapshots']);
     const snap = statements.find((s: any) => ([] as string[]).concat(s.Action).includes('lightsail:DeleteInstanceSnapshot'));
     expect(JSON.stringify(snap.Resource)).toContain('arn:aws:lightsail:eu-west-2:111111111111:*');
+  });
+});
+
+describe('the hosting switch (hosting cost cut, step 3)', () => {
+  const host = 'ec2-203-0-113-7.eu-west-2.compute.amazonaws.com';
+  const origins = (t: Template) => (Object.values(t.findResources('AWS::CloudFront::Distribution')) as any[])[0]
+    .Properties.DistributionConfig.Origins;
+  const count = (t: Template) => (Object.values(t.findResources('AWS::ECS::Service')) as any[])[0].Properties.DesiredCount;
+  const server = (t: Template) => (Object.values(t.findResources('AWS::Lightsail::Instance')) as any[])[0];
+
+  test('today: CloudFront reaches the load balancer, Fargate runs one task, a replaced server is deleted', () => {
+    const t = synth();
+    expect(origins(t)).toHaveLength(1);
+    expect(JSON.stringify(origins(t)[0].DomainName)).toContain('Alb');
+    expect(count(t)).toBe(1);
+    expect(server(t).UpdateReplacePolicy).toBe('Delete');
+  });
+
+  test('switched: CloudFront reaches the server by name over HTTP with the origin header, Fargate at 0, the server kept', () => {
+    const t = synth({ serverOrigin: host });
+    const [o] = origins(t);
+    expect(o.DomainName).toBe(host);
+    expect(o.CustomOriginConfig).toMatchObject({ OriginProtocolPolicy: 'http-only', HTTPPort: 80 });
+    expect(o.OriginCustomHeaders).toEqual([expect.objectContaining({ HeaderName: 'X-Origin-Verify' })]);
+    expect(count(t)).toBe(0);
+    expect(server(t).UpdateReplacePolicy).toBe('Retain');
+    expect(server(t).DeletionPolicy).toBe('Retain');
+    // The load balancer stays until step 4, so rolling back is pointing CloudFront at it again.
+    t.resourceCountIs('AWS::ElasticLoadBalancingV2::LoadBalancer', 1);
+  });
+
+  test('mid-switch: CloudFront on the server while Fargate still runs one task', () => {
+    expect(count(synth({ serverOrigin: host, fargateCount: 1 }))).toBe(1);
+  });
+
+  test("the deploy's context is read strictly", () => {
+    expect(hostingFromContext(undefined)).toEqual({});
+    expect(hostingFromContext('fargate')).toEqual({});
+    expect(hostingFromContext(`server:${host}`)).toEqual({ serverOrigin: host });
+    expect(hostingFromContext(`server:${host}`, '1')).toEqual({ serverOrigin: host, fargateCount: 1 });
+    expect(() => hostingFromContext('server:')).toThrow();
+    expect(() => hostingFromContext('server:example.com')).toThrow();
+    expect(() => hostingFromContext('server:203.0.113.7')).toThrow();
+    expect(() => hostingFromContext('lightsail')).toThrow();
+    expect(() => hostingFromContext('fargate', '2')).toThrow();
   });
 });

@@ -9,14 +9,19 @@ name: move
 #             table's row count with RDS's, then the scratch copy and the dump are deleted. Today's server keeps serving.
 #   thaw      the roll back of the switch's maintenance flag (slice 3b): makes RDS writable again (the MoveDump task
 #             with MOVE_MODE=thaw) and ends its read-only sessions, so today's server writes again. Harmless when RDS
-#             was never frozen. (The switch itself, which freezes RDS first, is the next slice.)
+#             was never frozen.
+#   switch    the move itself, 02:00-05:00 UK only (slice 3b part 2): freeze and dump RDS, Fargate to 0, the server
+#             adopts the dump (every table's count and the sync cursor must match) and goes live, CloudFront's origin
+#             to the server (the stack's `hosting` context, kept in Parameter Store so every later deploy keeps it),
+#             then the checks. Any failure rolls back in the same run: CloudFront to the load balancer, Fargate to 1,
+#             RDS thawed, the server to standby.
 on:
   workflow_dispatch:
     inputs:
       step:
-        description: "rehearse: dump RDS, restore it on the small server and compare (changes nothing live). thaw: make RDS writable again (the switch's roll back)"
+        description: "rehearse: dump RDS, restore it on the small server and compare (changes nothing live). thaw: make RDS writable again (the switch's roll back). switch: move Navilife to the small server (02:00-05:00 UK only)"
         type: choice
-        options: [rehearse, thaw]
+        options: [rehearse, thaw, switch]
         default: rehearse
 
 concurrency:
@@ -136,3 +141,125 @@ jobs:
             --query 'events[].message' --output text 2>/dev/null | tr '\t' '\n' | grep -E '^move-dump:' | sed -E 's/[0-9]{12}/…/g' || true
           if [ "$EXIT" != 0 ]; then echo "::error title=Move::the thaw ended $EXIT; RDS may still be read-only"; exit 1; fi
           echo "::notice title=Move::RDS is writable again"
+
+  switch:
+    if: ${{ inputs.step == 'switch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PARAMS: /meka-os/dev
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 5400
+      - name: Ready to switch? (the window, the deployed commit, the server)
+        id: ready
+        run: |
+          . tools/move-lib.sh
+          python3 tools/small-server.py --self-test >/dev/null
+          # Started 02:00-04:14 UK time only, so it finishes (roll back included) before 05:00.
+          HM=$(TZ=Europe/London date +%H%M)
+          if [ "$HM" -lt 0200 ] || [ "$HM" -gt 0414 ]; then
+            echo "::error title=Hosting switch::outside the 02:00-05:00 UK window (it is $(TZ=Europe/London date +%H:%M) UK); nothing changed"; exit 1
+          fi
+          [ "$(hosting)" = fargate ] || { echo "::error title=Hosting switch::already switched; nothing changed"; exit 1; }
+          COMMIT=$(out DeployedCommit)
+          # The stack is deployed from this checkout's infra/ with the deployed commit's image: they must be the same.
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$COMMIT^{commit}" 2>/dev/null \
+            || { echo "::error title=Hosting switch::couldn't read the deployed commit; nothing changed"; exit 1; }
+          git diff --quiet "$COMMIT" HEAD -- infra backend \
+            || { echo "::error title=Hosting switch::main has server changes not yet deployed; let the deploy finish first. Nothing changed"; exit 1; }
+          NAME=$(out SmallServerName); ADDR=$(out SmallServerAddress)
+          [ -n "$NAME" ] && [ -n "$ADDR" ] || { echo "::error title=Hosting switch::the server's stack outputs are missing"; exit 1; }
+          echo "::add-mask::$ADDR"
+          python3 tools/small-server.py origin-name "$ADDR" "$AWS_REGION"
+          HOST=$(grep '^name=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
+          [ -n "$HOST" ] || { echo "::error title=Hosting switch::CloudFront can't name the server"; exit 1; }
+          echo "::add-mask::$HOST"
+          NODE=$(server_node "$NAME") || { echo "::error title=Hosting switch::the small server isn't online in Systems Manager; nothing changed"; exit 1; }
+          echo "::add-mask::$NODE"
+          IMAGE_TAG=$(image_tag)
+          [ "$IMAGE_TAG" = "${COMMIT:0:12}" ] || { echo "::error title=Hosting switch::the running image isn't the deployed commit's"; exit 1; }
+          REPO=$(aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME-Registry" \
+            --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
+          echo "::add-mask::${REPO%%/*}"
+          { echo "host=$HOST"; echo "node=$NODE"; echo "server=$NAME"; echo "tag=$IMAGE_TAG"; echo "commit=$COMMIT"
+            echo "image=$REPO:$IMAGE_TAG-amd64"; echo "stamp=$(date -u +%Y%m%dT%H%M%SZ)"; } >> "$GITHUB_OUTPUT"
+          (cd infra && npm ci --silent)
+          echo "::notice title=Hosting switch::starting: Navilife pauses for a few minutes while it moves; the apps keep their changes and send them after"
+      - name: Freeze RDS and dump it (the maintenance flag on)
+        id: freeze
+        run: |
+          . tools/move-lib.sh
+          run_task freeze "${{ steps.ready.outputs.stamp }}"
+      - name: Fargate to 0 (today's server stops, so nothing acts twice)
+        id: stop
+        run: |
+          . tools/move-lib.sh
+          fargate_count 0
+      - name: The small server adopts RDS's data and goes live
+        id: live
+        run: |
+          . tools/move-lib.sh
+          server_run "${{ steps.ready.outputs.node }}" "Navilife move: switch" \
+            "/usr/local/sbin/navilife-backup adopt ${{ steps.ready.outputs.stamp }}" \
+            "bash /usr/local/lib/navilife/configure.sh live ${{ steps.ready.outputs.image }} $PARAMS ${{ steps.ready.outputs.server }}"
+      - name: CloudFront's origin to the small server
+        id: origin
+        env:
+          IMAGE_TAG: ${{ steps.ready.outputs.tag }}
+          COMMIT: ${{ steps.ready.outputs.commit }}
+        run: |
+          . tools/move-lib.sh
+          # Recorded first, so a deploy after this run keeps the switch (the roll back below resets it).
+          set_hosting "server:${{ steps.ready.outputs.host }}"
+          cdk_deploy "server:${{ steps.ready.outputs.host }}"
+      - name: Checks through CloudFront
+        run: |
+          . tools/move-lib.sh
+          URL=$(out SyncUrl)
+          ID=$(aws cloudformation describe-stack-resources --stack-name "MekaOs-$ENV_NAME" \
+            --query "StackResources[?ResourceType=='AWS::CloudFront::Distribution'].PhysicalResourceId | [0]" --output text)
+          echo "::add-mask::$ID"
+          ORIGIN=$(aws cloudfront get-distribution-config --id "$ID" --query 'DistributionConfig.Origins.Items[0].DomainName' --output text)
+          [ "$ORIGIN" = "${{ steps.ready.outputs.host }}" ] || { echo "::error title=Hosting switch::CloudFront's origin isn't the server"; exit 1; }
+          ok=0
+          for i in $(seq 1 30); do
+            if [ "$(curl -s --max-time 10 "$URL/health")" = ok ]; then ok=$((ok + 1)); [ "$ok" -ge 3 ] && break; else ok=0; fi
+            sleep 10
+          done
+          [ "$ok" -ge 3 ] || { echo "::error title=Hosting switch::the app doesn't answer through CloudFront"; exit 1; }
+          # A request without a device's key is refused by the app itself (not the proxy or CloudFront): it is running.
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d '' "$URL/v1/sync/pull")
+          echo "an unsigned sync request: $CODE (want 401)"
+          case "$CODE" in 401) ;; *) echo "::error title=Hosting switch::the sync path answered $CODE"; exit 1 ;; esac
+          echo "::notice title=Hosting switch::done: Navilife runs on the small London server; the address is unchanged. The load balancer, Fargate and RDS stay, idle, for 7 days (step 4)"
+      - name: Roll back (only when a step above failed)
+        if: ${{ failure() && steps.ready.outcome == 'success' }}
+        env:
+          IMAGE_TAG: ${{ steps.ready.outputs.tag }}
+          COMMIT: ${{ steps.ready.outputs.commit }}
+        run: |
+          . tools/move-lib.sh
+          rc=0
+          if [ "${{ steps.origin.outcome }}" != skipped ]; then
+            set_hosting fargate || rc=1
+            cdk_deploy fargate || rc=1
+          fi
+          fargate_count 1 || rc=1
+          run_task thaw || rc=1
+          if [ "${{ steps.live.outcome }}" != skipped ]; then
+            server_run "${{ steps.ready.outputs.node }}" "Navilife move: roll back" "/usr/local/sbin/navilife-backup standby" \
+              "bash /usr/local/lib/navilife/configure.sh standby ${{ steps.ready.outputs.image }} $PARAMS ${{ steps.ready.outputs.server }}" || rc=1
+          fi
+          if [ "$rc" = 0 ]; then
+            echo "::warning title=Hosting switch::rolled back: Navilife runs on today's server again, RDS writable; nothing was lost except any change made in the minutes it ran on the small server"
+          else
+            echo "::error title=Hosting switch::the roll back did not finish: see docs/runbooks/small-server.md, The move"; exit 1
+          fi

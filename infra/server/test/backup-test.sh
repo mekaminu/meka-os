@@ -44,7 +44,7 @@ chmod +x "$WORK/bin/aws"
 chmod 755 "$WORK"
 # The script under test, pointed at the test's database, state and config.
 sed -e "s#^DB=meka\$#DB=meka_bt#" -e "s#^STATE=.*#STATE=$WORK/state#" -e "s#^CONF=.*#CONF=$WORK/etc/backup.conf#" \
-  -e 's#^KEEP=14$#KEEP=3#' "$HERE/../backup.sh" >"$WORK/backup.sh"
+  -e 's#^KEEP=14$#KEEP=3#' -e 's#^APP_UNIT=navilife$#APP_UNIT=navilife-bt-none#' "$HERE/../backup.sh" >"$WORK/backup.sh"
 printf 'BUCKET=test-bucket\nKEY=arn:aws:kms:eu-west-2:111111111111:key/test\nREGION=eu-west-2\n' >"$WORK/etc/backup.conf"
 export PATH="$WORK/bin:$PATH" FAKE_S3="$WORK/s3" FAKE_LS="$WORK/ls"
 nb() { bash "$WORK/backup.sh" "$@"; }
@@ -174,6 +174,39 @@ out="$(mv_mode thaw)"; echo "$out"
 grep -q "move-dump: thawed, sessions ended .*, new sessions read-only: off" <<<"$out"
 sudo -u postgres psql -q -d meka_bt_rds -v ON_ERROR_STOP=1 -c "insert into task values (5001, 'after thaw')"
 # Thawing a database that was never frozen is harmless (the roll back may run twice).
+mv_mode thaw >/dev/null
+
+# --- The switch (slice 3b part 2): adopt RDS's frozen dump as this server's database --------------------------------
+# The app's role owns what's restored; the standby database's own tables go; counts and the sync cursor must match
+# exactly; a live server refuses a second adopt (never an older copy over his data) until `standby` clears it.
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -c "do \$\$ begin if not exists (select 1 from pg_roles where rolname = 'meka') then create role meka login; end if; end \$\$"
+sudo -u postgres psql -q -d meka_bt_rds -v ON_ERROR_STOP=1 \
+  -c "create table op_log(household_id text, seq bigint); insert into op_log select 'h', g from generate_series(1, 40) g"
+sudo -u postgres psql -q -d meka_bt -v ON_ERROR_STOP=1 -c "create table standby_only(id int)"
+out="$(mv_mode freeze STAMP=20270102T020400Z)"; echo "$out"
+[ "$(cat "$WORK/s3/backups/move/rds-20270102T020400Z.cursor")" = 40 ] || { echo "the dump must carry the sync cursor"; exit 1; }
+out="$(nb adopt 20270102T020400Z)"; echo "$out"
+grep -qE "adopt ok: RDS's data is this server's now, all [0-9]+ tables match row for row \([0-9]+ rows\), the sync cursor matches" <<<"$out"
+none "111111111111\|test-bucket" "$out"
+[ "$(sudo -u postgres psql -d meka_bt -tAc "select to_regclass('public.standby_only') is null")" = t ] || { echo "the standby tables must go"; exit 1; }
+[ "$(sudo -u postgres psql -d meka_bt -tAc "select tableowner from pg_tables where tablename = 'task'")" = meka ] || { echo "the app's role must own the tables"; exit 1; }
+[ "$(sudo -u postgres psql -d meka_bt -tAc "select count(*) from task where id = 5001")" = 1 ]
+[ -z "$(find "$WORK/s3/backups/move" -type f)" ] || { echo "the move dump must be deleted once adopted"; exit 1; }
+[ -s "$WORK/state/adopted" ]
+# Live now: a second adopt is refused and changes nothing.
+mv_mode thaw >/dev/null; sudo -u postgres psql -q -d meka_bt_rds -c "insert into task values (5002, 'newer on RDS')"
+sudo -u postgres psql -q -d meka_bt -c "insert into task values (6000, 'written on the server')"
+mv_mode freeze STAMP=20270102T020500Z >/dev/null
+if nb adopt 20270102T020500Z >"$WORK/out" 2>&1; then cat "$WORK/out"; echo "a live server must refuse a second adopt"; exit 1; fi
+grep -q "adopt REFUSED: this server is already live" "$WORK/out"
+[ "$(sudo -u postgres psql -d meka_bt -tAc "select count(*) from task where id = 6000")" = 1 ] || { echo "a refused adopt must keep the data"; exit 1; }
+# Back to standby (the roll back), then a table that doesn't match fails the adopt.
+nb standby | grep -q "no longer counts as live"; [ ! -e "$WORK/state/adopted" ]
+printf 'public.not_there\t5\n' >>"$WORK/s3/backups/move/rds-20270102T020500Z.counts"
+if nb adopt 20270102T020500Z >"$WORK/out" 2>&1; then cat "$WORK/out"; echo "a mismatch must fail the adopt"; exit 1; fi
+cat "$WORK/out"; grep -q "adopt FAILED: 1 of .* tables differ from RDS" "$WORK/out"; [ ! -e "$WORK/state/adopted" ]
+if nb adopt nope >/dev/null 2>&1; then echo "a bad time must be refused"; exit 1; fi
+rm -f "$WORK/s3/backups/move/"*
 mv_mode thaw >/dev/null
 sudo -u postgres dropdb --if-exists meka_bt_rds
 echo "backup-test ok"

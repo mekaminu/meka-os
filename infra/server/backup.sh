@@ -15,6 +15,11 @@
 #                                 backups/move/rds-<t>.dump into a scratch database, compares every table's row count
 #                                 with the counts RDS gave beside it, then drops the scratch copy and deletes the dump.
 #                                 Today's server and this server's own database are not touched.
+#   navilife-backup adopt <t>     the switch (step 3; run by the `move` workflow's switch, RDS frozen): stops the app,
+#                                 replaces this server's own (standby) database with RDS's dump backups/move/rds-<t>,
+#                                 and passes only when every table's row count and the sync cursor match RDS exactly.
+#                                 Refused once this server is live (the marker below), so it can never overwrite his
+#                                 data with an older copy; `navilife-backup standby` (the switch's roll back) clears it.
 #   navilife-backup snapshot      daily (navilife-snapshot.timer, 04:20 UK time): a Lightsail snapshot of the whole
 #                                 server when the newest weekly one is a week old, then only the newest 2 finished
 #                                 ones kept. Touches only snapshots of this server named <server>-weekly-<time>.
@@ -32,6 +37,8 @@ PREFIX=backups/postgres/
 DB=meka
 DRILL_DB=meka_restore_drill
 REHEARSE_DB=meka_move_rehearsal
+DB_OWNER=meka
+APP_UNIT=navilife
 MOVE_PREFIX=backups/move/
 STATE=/var/lib/navilife/backup
 CONF=/etc/navilife/backup.conf
@@ -237,8 +244,56 @@ rehearse() {
   # The dump is a copy of his data outside the nightly set: it goes once read (the bucket clears its old version).
   aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.dump" --only-show-errors || true
   aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.counts" --only-show-errors || true
+  aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.cursor" --only-show-errors >/dev/null 2>&1 || true
   echo "$(date -u +%FT%TZ) $([ "$rc" = 0 ] && echo ok || echo failed)" >"$STATE/last-rehearsal"
   return "$rc"
+}
+
+# The switch: RDS's frozen dump becomes this server's database. Nothing is dropped until the dump has downloaded and its
+# table of contents reads; the standby database it replaces holds nothing of his (no keys, no jobs, no phones).
+adopt() {
+  load_conf
+  local stamp="${1:-}" tmp rds restored diffs tables rows cur_rds cur_here
+  [[ "$stamp" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { say "adopt: give the dump's time (YYYYmmddTHHMMSSZ)"; return 2; }
+  if [ -e "$STATE/adopted" ]; then say "adopt REFUSED: this server is already live (since $(cut -d' ' -f1 "$STATE/adopted")); its data stays"; return 1; fi
+  tmp="$(mktemp -p "$STATE" move.XXXXXX)"; rds="$(mktemp -p "$STATE" rds.XXXXXX)"; restored="$(mktemp -p "$STATE" rest.XXXXXX)"
+  TMPS+=("$tmp" "$rds" "$restored")
+  aws s3 cp "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.dump" "$tmp" --only-show-errors || { say "adopt FAILED: no such dump"; return 1; }
+  aws s3 cp "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.counts" - --only-show-errors | LC_ALL=C sort >"$rds"
+  cur_rds="$(aws s3 cp "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.cursor" - --only-show-errors 2>/dev/null | tr -d '[:space:]' || true)"
+  pg_restore --list "$tmp" >/dev/null 2>&1 || { say "adopt FAILED: the dump doesn't read"; return 1; }
+  tables="$(wc -l <"$rds")"; rows="$(awk '{s+=$NF} END {print s+0}' "$rds")"
+  [ "$tables" -gt 0 ] || { say "adopt FAILED: RDS counted no tables"; return 1; }
+  systemctl stop "$APP_UNIT" 2>/dev/null || true
+  if systemctl is-active -q "$APP_UNIT" 2>/dev/null; then say "adopt FAILED: the app didn't stop"; return 1; fi
+  sudo -u postgres dropdb --if-exists "$DB"
+  sudo -u postgres createdb -O "$DB_OWNER" "$DB"
+  if ! sudo -u postgres pg_restore --no-owner --no-acl --role="$DB_OWNER" --exit-on-error -d "$DB" <"$tmp" 2>"$restored"; then
+    say "adopt FAILED: RDS's dump did not restore:"; head -5 "$restored" | cut -c1-200 | sed -E 's/[0-9]{12}/…/g'; return 1
+  fi
+  counts "$DB" | LC_ALL=C sort >"$restored"
+  diffs="$(differ "$rds" "$restored")"
+  if [ -n "$diffs" ]; then
+    say "adopt FAILED: $(echo "$diffs" | wc -l) of $tables tables differ from RDS (it should be frozen):"; echo "$diffs" | head -10; return 1
+  fi
+  if [ -n "$cur_rds" ]; then
+    cur_here="$(sudo -u postgres psql -d "$DB" -tAc 'select coalesce(max(seq), 0) from op_log' | tr -d '[:space:]')"
+    [ "$cur_here" = "$cur_rds" ] || { say "adopt FAILED: the sync cursor differs from RDS's"; return 1; }
+  fi
+  # The copy outside the nightly set goes; tonight's backup (and the one below) keep his data from here on.
+  aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.dump" --only-show-errors || true
+  aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.counts" --only-show-errors || true
+  aws s3 rm "s3://$BUCKET/${MOVE_PREFIX}rds-$stamp.cursor" --only-show-errors >/dev/null 2>&1 || true
+  echo "$(date -u +%FT%TZ) $stamp" >"$STATE/adopted"
+  say "adopt ok: RDS's data is this server's now, all $tables tables match row for row ($rows rows)$([ -n "$cur_rds" ] && echo ", the sync cursor matches")"
+  run
+}
+
+# The switch's roll back: this server goes back to standby, so a later switch may adopt again. Its database is left
+# as it is (configure.sh standby gives the app no keys and no jobs).
+unadopt() {
+  rm -f "$STATE/adopted"
+  say "standby: this server no longer counts as live"
 }
 
 deploy_check() {
@@ -260,5 +315,7 @@ case "${1:-}" in
   deploy-check) deploy_check ;;
   snapshot) snapshot ;;
   rehearse) rehearse "${2:-}" ;;
-  *) echo "usage: navilife-backup run|drill|status|deploy-check|snapshot|rehearse <time>" >&2; exit 2 ;;
+  adopt) adopt "${2:-}" ;;
+  standby) unadopt ;;
+  *) echo "usage: navilife-backup run|drill|status|deploy-check|snapshot|rehearse <time>|adopt <time>|standby" >&2; exit 2 ;;
 esac

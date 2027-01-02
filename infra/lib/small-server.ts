@@ -25,6 +25,8 @@ export interface SmallServerProps {
   readonly repo: ecr.IRepository;
   /** Lightsail plan. `micro_3_0` = 1 GB, 2 vCPU, 40 GB, public IPv4 (about $7 a month). */
   readonly bundleId?: string;
+  /** True once the switch has made it Navilife's live server (step 3): it then holds his data and is never replaced away. */
+  readonly live?: boolean;
 }
 
 /**
@@ -150,8 +152,8 @@ export class SmallServer extends Construct {
     });
     this.instance.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);
     // Until the move (step 3) the server holds nothing, so a replaced server (a new generation) is deleted, not left
-    // running and billed. After the move this goes back to RETAIN (the board's item says so).
-    this.instance.cfnOptions.updateReplacePolicy = cdk.CfnDeletionPolicy.DELETE;
+    // running and billed. From the switch on it holds his data, so a replaced one is kept (RETAIN).
+    this.instance.cfnOptions.updateReplacePolicy = props.live ? cdk.CfnDeletionPolicy.RETAIN : cdk.CfnDeletionPolicy.DELETE;
 
     this.staticIp = new lightsail.CfnStaticIp(this, 'Address', {
       staticIpName: `${props.prefix}-server-ip`, // fixed: the address outlives any one server

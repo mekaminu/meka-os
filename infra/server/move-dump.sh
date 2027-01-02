@@ -3,7 +3,7 @@
 # one-off `MoveDump` Fargate task (infra/lib/meka-stack.ts), which only the `move` workflow starts, in the service's
 # subnets (the only way to RDS). Postgres 17's own client tools (RDS's version) and Debian's AWS CLI: a compressed dump,
 # read back before upload, and every table's row count taken beside it, both uploaded to the blobs bucket as
-# backups/move/rds-<STAMP>.dump and .counts with the data key. The small server's `navilife-backup rehearse <STAMP>`
+# backups/move/rds-<STAMP>.dump and .counts (and .cursor, the op log's newest sequence) with the data key. The small server's `navilife-backup rehearse <STAMP>`
 # restores and compares them, then deletes both.
 #
 # MOVE_MODE (slice 3b, the maintenance flag; the default is `dump`, the rehearsal's, which changes nothing):
@@ -57,8 +57,15 @@ from information_schema.tables
 where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')
 order by 1;
 SQL
-for f in dump counts; do
+# The newest sync cursor (the op log's highest sequence number), which the switch compares too: equal counts and an
+# equal cursor mean nothing the phones sent was left behind. No op log (the tests' stand-in) → no cursor file.
+: >"$OUT/rds.cursor"
+if [ "$(psql -tAc "select to_regclass('public.op_log') is not null")" = t ]; then
+  psql -tA -v ON_ERROR_STOP=1 -c 'select coalesce(max(seq), 0) from op_log' >"$OUT/rds.cursor"
+fi
+files="dump counts"; [ -s "$OUT/rds.cursor" ] && [ "$(tr -d '[:space:]' <"$OUT/rds.cursor")" != "" ] && files="$files cursor"
+for f in $files; do
   aws s3 cp "$OUT/rds.$f" "s3://$BUCKET/backups/move/rds-$STAMP.$f" --only-show-errors --sse aws:kms --sse-kms-key-id "$KEY"
 done
 echo "move-dump: ok, $(stat -c %s "$OUT/rds.dump") bytes, $n tables with data, $(wc -l <"$OUT/rds.counts") tables counted, $(awk '{s+=$NF} END {print s+0}' "$OUT/rds.counts") rows"
-rm -f "$OUT/rds.dump" "$OUT/rds.counts"
+rm -f "$OUT/rds.dump" "$OUT/rds.counts" "$OUT/rds.cursor"

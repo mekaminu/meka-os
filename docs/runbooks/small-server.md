@@ -89,8 +89,24 @@ concurrency group, so never runs beside a deploy).
   the default from a session started writable, ends the read-only sessions); harmless when RDS was never frozen. By
   hand: `PGOPTIONS='-c default_transaction_read_only=off' psql -c 'alter database meka reset default_transaction_read_only'`
   then restart the Fargate task. Tested in `backup-test.sh` (a held session is ended, a write is refused, thaw undoes it).
-- **the switch** (next slice, 02:00–05:00 UK only): freeze and dump as above, the dump restored into `meka`, counts
-  compared, the server to `live`, CloudFront's origin to the server, the deploy report's checks, Fargate to 0.
+- **switch** (slice 3b part 2; starts only 02:00-04:14 UK, when main's `infra/` and `backend/` match the deployed
+  commit, the server is online and hosting is still `fargate`): freeze and dump RDS (above), **Fargate to 0** (so
+  nothing acts twice), then over Run Command `navilife-backup adopt <time>` (stops the app, replaces the server's
+  standby database with the dump, owned by the app's role; passes only when every table's row count and the op log's
+  newest sequence, the sync cursor, match RDS exactly; deletes the dump; takes a first backup; leaves the marker
+  `/var/lib/navilife/backup/adopted`, after which a second adopt is refused) and `configure.sh live`. Then the
+  Parameter Store parameter **`/meka-os/<env>/hosting` = `server:<host>`** and a `cdk deploy -c hosting=server:<host>`
+  (CloudFront's origin to the server over HTTP with the origin header, Fargate's count 0, the server's replace policy
+  Retain). Every later deploy reads that parameter (`Where Navilife is hosted` in deploy.yml; any read error other than
+  "not found" stops the deploy) and runs the server `live`, its job then able to fail the deploy. Checks: CloudFront's
+  origin is the server, `/health` ok three times running, an unsigned sync request answered 401 by the app.
+  **Roll back, automatic** when any step after the first fails: hosting back to `fargate` and the stack deployed with
+  it, Fargate to 1, RDS thawed, `navilife-backup standby` and `configure.sh standby` on the server. Changes made in the
+  minutes the server was live are not copied back. Shared helpers: `tools/move-lib.sh`. Tested: `adopt` end to end in
+  `backup-test.sh`; the stack both ways in `meka-stack.test.ts`.
+- **Going back later, by hand** (after a switch that passed): the server holds the newer data, so first dump it into
+  RDS (thaw RDS; `pg_dump -Fc meka` on the server; restore into RDS from the MoveDump task's image), then set the
+  parameter to `fargate`, deploy, and `navilife-backup standby`. Ask Meka first.
 
 ## Getting in
 

@@ -56,6 +56,35 @@ export interface MekaStackProps extends cdk.StackProps {
   readonly deployedCommit?: string;
   /** From MekaRegistryStack. */
   readonly repo: ecr.IRepository;
+  /**
+   * Hosting cost cut, step 3: the small server's public host name once the switch has pointed CloudFront at it. Unset
+   * (today): CloudFront's origin is the load balancer and Fargate runs one task.
+   */
+  readonly serverOrigin?: string;
+  /** Fargate's task count; only the switch sets it (1 while CloudFront moves over). Default: 0 with serverOrigin, else 1. */
+  readonly fargateCount?: number;
+}
+
+/**
+ * Reads the deploy's `-c hosting=…` and `-c fargateCount=…`. `fargate` or nothing → today's stack; `server:<host>` → the
+ * small server. Anything else stops the synth, so a mistyped value can never point CloudFront somewhere odd.
+ */
+export function hostingFromContext(hosting?: unknown, fargateCount?: unknown): { serverOrigin?: string; fargateCount?: number } {
+  const out: { serverOrigin?: string; fargateCount?: number } = {};
+  const h = hosting === undefined || hosting === null ? 'fargate' : String(hosting).trim();
+  if (h.startsWith('server:')) {
+    const host = h.slice('server:'.length);
+    if (!/^[a-z0-9]([a-z0-9-]{0,62}\.)+amazonaws\.com$/.test(host)) throw new Error('hosting: server:<host> needs an AWS host name');
+    out.serverOrigin = host;
+  } else if (h !== 'fargate' && h !== '') {
+    throw new Error('hosting must be fargate or server:<host>');
+  }
+  if (fargateCount !== undefined && fargateCount !== null && String(fargateCount) !== '') {
+    const n = Number(fargateCount);
+    if (n !== 0 && n !== 1) throw new Error('fargateCount must be 0 or 1');
+    out.fargateCount = n;
+  }
+  return out;
 }
 
 /**
@@ -401,7 +430,8 @@ export class MekaStack extends cdk.Stack {
     this.service = new ecs.FargateService(this, 'Service', {
       cluster,
       taskDefinition: task,
-      desiredCount: 1,
+      // 0 once the small server serves (hosting cost cut, step 3); the switch keeps 1 until CloudFront has moved.
+      desiredCount: props.fargateCount ?? (props.serverOrigin ? 0 : 1),
       assignPublicIp: true, // no NAT: tasks egress via IGW; inbound is restricted to the ALB security group
       securityGroups: [appSg],
       vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
@@ -448,7 +478,7 @@ export class MekaStack extends cdk.Stack {
 
     // Hosting cost cut, step 1 (Meka 2027-01-01): the one small Lightsail server that will replace the load balancer,
     // Fargate and RDS. Built beside them; nothing points at it until the move (step 3). See lib/small-server.ts.
-    new SmallServer(this, 'SmallServer', { prefix, key: this.key, blobs, jobs, repo });
+    new SmallServer(this, 'SmallServer', { prefix, key: this.key, blobs, jobs, repo, live: !!props.serverOrigin });
 
     // Public HTTPS without owning a domain: CloudFront (*.cloudfront.net, TLS) → ALB over HTTP inside AWS.
     // The ALB accepts traffic only from CloudFront's origin-facing IP ranges AND only with the secret header.
@@ -496,10 +526,18 @@ export class MekaStack extends cdk.Stack {
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       defaultBehavior: {
-        origin: new origins.LoadBalancerV2Origin(alb, {
-          protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
-          customHeaders: { 'X-Origin-Verify': originVerify.secretValue.unsafeUnwrap() },
-        }),
+        // After the switch (hosting cost cut, step 3) the small server, whose proxy checks the same header; the load
+        // balancer stays beside it, unused, until step 4, so rolling back is this line again.
+        origin: props.serverOrigin
+          ? new origins.HttpOrigin(props.serverOrigin, {
+            protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+            httpPort: 80,
+            customHeaders: { 'X-Origin-Verify': originVerify.secretValue.unsafeUnwrap() },
+          })
+          : new origins.LoadBalancerV2Origin(alb, {
+            protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+            customHeaders: { 'X-Origin-Verify': originVerify.secretValue.unsafeUnwrap() },
+          }),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
         allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
         cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,

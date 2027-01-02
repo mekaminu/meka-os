@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { MekaRegistryStack, MekaStack } from '../lib/meka-stack';
+import { hostingFromContext, MekaRegistryStack, MekaStack } from '../lib/meka-stack';
 
 const app = new cdk.App();
 const envName = app.node.tryGetContext('env') ?? 'dev';
@@ -14,4 +14,7 @@ new MekaStack(app, `MekaOs-${envName}`, {
   repo: registry.repo,
   imageTag: app.node.tryGetContext('imageTag'),
   deployedCommit: app.node.tryGetContext('commit'),
+  // Hosting cost cut, step 3 (the switch): `fargate` (the default) or `server:<host name>`, from the Parameter Store
+  // parameter /meka-os/<env>/hosting the deploy and the `move` workflow read. `fargateCount` only in the switch itself.
+  ...hostingFromContext(app.node.tryGetContext('hosting'), app.node.tryGetContext('fargateCount')),
 });
