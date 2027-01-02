@@ -75,6 +75,9 @@ export const ROLE_PAGES = [
   'today/WakeSection.kt', 'today/ShopModeScreen.kt', 'capture/CaptureActivity.kt', 'alarm/AlarmActivity.kt',
   'Shell/ArchivedForYouView.swift', 'Today/DayRingView.swift', 'Today/WakeSection.swift', 'Shell/CommandBar.swift',
   'Capture/MacAlarm.swift', 'Capture/QuickAlarmRows.swift',
+  // The Mac's Today itself: the all-clear line keeps its display step (`type: ok`, as the Fold's), the Plan my day sheet
+  // names itself pageTitle (as the Fold's PlanPane now does) and the connect card's title is a cardTitle.
+  'MekaOS/TodayView.swift',
 ];
 /** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too; slice 5b: Work mode's pages (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
 export const ROLE_DIRS = [
@@ -203,6 +206,8 @@ if (process.argv.includes('--self-test')) {
     ['macos/MekaOS/Shell/JunkReviewSheet.swift', 'Text(row.title).font(MekaType.itemTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/today/CalendarsPane.kt', 'Text(a.title, style = MekaType.itemTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/today/WakeSection.kt', 'Text(t, style = MekaType.upNextTitle) // type: ok (a figure)', 0],
+    ['macos/MekaOS/TodayView.swift', 'Text("Connect this Mac").font(MekaType.upNextTitle)', 1],
+    ['macos/MekaOS/TodayView.swift', 'Text("Connect this Mac").font(MekaType.cardTitle)', 0],
     ['macos/MekaOS/Shell/CommandBar.swift', '.font(MekaType.itemTitle)', 1],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);

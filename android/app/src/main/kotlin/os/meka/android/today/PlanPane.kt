@@ -92,7 +92,7 @@ fun PlanPane(
 
     Column(Modifier.fillMaxSize().padding(MekaSpace.gutter).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
         PageClose(onClose)
-        Text("Your day", style = MekaType.greeting, color = Meka.colors.textPrimary)
+        Text("Your day", style = MekaType.pageTitle, color = Meka.colors.textPrimary)
         val p = plan
         if (p == null) {
             SkeletonRows(count = 4)

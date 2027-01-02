@@ -160,6 +160,12 @@ and `upNextTitle` (26) are retired page by page.
    every page on both apps is on the roles except the Week board's fitted files and `TodayView`'s three lines; what is
    left is slice 4.
 
+   **Slice 5e (landed 2027-01-02):** the Mac's `TodayView` joins `ROLE_PAGES`. Plan my day's "Your day" names itself
+   `pageTitle` on both apps (the Mac's sheet was `upNextTitle` 20 pt; the Fold's `PlanPane` was `greeting` 34 sp, as
+   Needs you and Shop mode were before slice 5d); the Mac's "Connect this Mac" card titles itself `cardTitle`, as the
+   Fold's `ConnectCard`; the all-clear line keeps `upNextTitle` as a display line, `type: ok`, as on the Fold. The
+   type check's self-test gains the connect card both ways. Only the Week board's fitted files stay off the roles.
+
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.
 

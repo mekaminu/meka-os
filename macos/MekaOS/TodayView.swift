@@ -421,7 +421,7 @@ struct TodayView: View {
                         BreathingRingView(palette: palette, tint: TodayGold.shared.CLEAR_RING_IS_GOLD ? palette.accent : palette.textPrimary)
                     }
                     Text(line)
-                        .font(today.isAllClear ? MekaType.upNextTitle : MekaType.body)
+                        .font(today.isAllClear ? MekaType.upNextTitle : MekaType.body) // type: ok (the all-clear line, a display line by design, as the Fold's)
                         .foregroundStyle(palette.textSecondary)
                 }
                 .staggeredAppear(step(.clear), play: play)
@@ -1167,7 +1167,7 @@ private struct PlanSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text("Your day").font(MekaType.upNextTitle)
+            Text("Your day").font(MekaType.pageTitle).tracking(MekaType.pageTitleTracking)
             if let plan = model.plan {
                 if plan.isBlank {
                     Text("Nothing to plan: every open task is already scheduled.")
@@ -1667,7 +1667,7 @@ private struct ConnectSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MekaSpace.m) {
-            Text(recovering ? "Recover this Mac" : "Connect this Mac").font(MekaType.upNextTitle)
+            Text(recovering ? "Recover this Mac" : "Connect this Mac").font(MekaType.cardTitle)
                 .contentTransition(.opacity)
             TextField("Server address (https://…)", text: $url).textFieldStyle(.roundedBorder)
             if recovering {
