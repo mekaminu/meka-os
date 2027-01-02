@@ -8,8 +8,8 @@ front, so the apps' address does not change. See the board's "Cut hosting" item 
 
 | Piece | Where |
 | --- | --- |
-| The server | `infra/lib/small-server.ts` (`MekaOs-<env>` stack): Lightsail `meka-os-<env>-server`, Ubuntu 24.04, `micro_3_0`, static address `meka-os-<env>-server-ip`, both retained if the stack is deleted |
-| First boot | `infra/server/bootstrap.sh` (Lightsail user data; **pinned by a test: changing it replaces the server**): automatic security updates, 1 GB swap, Systems Manager registration |
+| The server | `infra/lib/small-server.ts` (`MekaOs-<env>` stack): Lightsail `meka-os-<env>-server-<generation>` (now `-server-2`), Ubuntu 24.04, `micro_3_0`, static address `meka-os-<env>-server-ip`, both retained if the stack is deleted |
+| First boot | `infra/server/bootstrap.sh` (Lightsail user data, POSIX sh; **pinned by a test: changing it replaces the server**, so bump `SERVER_GENERATION` in `small-server.ts` with it, a new name and activation): Systems Manager registration first, each step retried, then 1 GB swap and automatic security updates. Until the move a replaced server is deleted (`UpdateReplacePolicy: Delete`); at the move this goes back to Retain |
 | System setup | `infra/server/setup.sh` (idempotent; run over Systems Manager Run Command by the deploy): Postgres 16 on localhost, nginx on port 80 checking CloudFront's origin header, the app as `navilife.service`, the credentials copy timer |
 | Settings and health | `infra/server/configure.sh <standby\|live> <image> <path>` (run after setup.sh on every deploy by the `small-server` job): writes `/etc/navilife/env` from `<path>/server/settings` (plain, no secrets) plus the local database, the origin header's include, the image; restarts the app if any changed; checks `/health`, the proxy with and without the header, memory and disk. **standby** (until the move): the app runs on its own empty database with no outside keys, no background jobs, so it can never act twice beside today's server. **live**: every setting, the enrolment token too |
 | Secrets | Parameter Store SecureStrings under `/meka-os/<env>/` (standard tier, free). The server reads nothing from Secrets Manager |
@@ -29,7 +29,7 @@ front, so the apps' address does not change. See the board's "Cut hosting" item 
 
 ## Getting in
 
-- **Run Command** (what the deploy uses): `aws ssm send-command --document-name AWS-RunShellScript --targets Key=tag:Name,Values=meka-os-<env>-server …`, or by the managed node id (`mi-…`) shown in Systems Manager → Fleet Manager. Standard tier: Run Command only; Session Manager would need the paid advanced tier, so it is not used.
+- **Run Command** (what the deploy uses): `aws ssm send-command --document-name AWS-RunShellScript --instance-ids <the mi- node named like the stack's SmallServerName output> …`, or by the managed node id (`mi-…`) shown in Systems Manager → Fleet Manager. Standard tier: Run Command only; Session Manager would need the paid advanced tier, so it is not used.
 - **Browser SSH**: Lightsail console → the instance → Connect. Port 22 is open only to Lightsail's browser client.
 
 ## Checks

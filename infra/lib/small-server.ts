@@ -11,6 +11,9 @@ import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
 /** The first-boot script. Pinned by a test: changing it makes Lightsail replace the server. */
+/** Bumped only with a deliberate change to bootstrap.sh (which replaces the server). */
+export const SERVER_GENERATION = 2;
+
 export const BOOTSTRAP_PATH = path.join(__dirname, '..', 'server', 'bootstrap.sh');
 
 export interface SmallServerProps {
@@ -48,11 +51,14 @@ export class SmallServer extends Construct {
   constructor(scope: Construct, id: string, props: SmallServerProps) {
     super(scope, id);
     const stack = cdk.Stack.of(this);
-    const name = `${props.prefix}-server`;
+    // Its name carries the first-boot script's generation: a new bootstrap.sh replaces the server, and Lightsail names
+    // are unique, so the new one needs a new name (generation 2, 2027-01-02: the first never registered).
+    const name = `${props.prefix}-server-${SERVER_GENERATION}`;
+    const roleName = `${props.prefix}-server`;
     const paramPath = `/${props.prefix.replace(/^meka-os-/, 'meka-os/')}`;
 
     this.role = new iam.Role(this, 'Role', {
-      roleName: name,
+      roleName,
       description: 'Navilife small server (via the Systems Manager agent). Never shared with trading systems.',
       assumedBy: new iam.ServicePrincipal('ssm.amazonaws.com', {
         conditions: {
@@ -86,7 +92,8 @@ export class SmallServer extends Construct {
 
     // Single-use hybrid activation (created once; default expiry 24 hours). Its properties never change, so it is
     // never re-created on later deploys; deleting the stack's resource deletes the activation.
-    const activation = new cr.AwsCustomResource(this, 'Activation', {
+    // A new logical id per generation: a fresh activation for the new server, and the old one deleted.
+    const activation = new cr.AwsCustomResource(this, `Activation${SERVER_GENERATION}`, {
       onCreate: {
         service: 'SSM',
         action: 'createActivation',
@@ -131,9 +138,12 @@ export class SmallServer extends Construct {
       },
     });
     this.instance.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);
+    // Until the move (step 3) the server holds nothing, so a replaced server (a new generation) is deleted, not left
+    // running and billed. After the move this goes back to RETAIN (the board's item says so).
+    this.instance.cfnOptions.updateReplacePolicy = cdk.CfnDeletionPolicy.DELETE;
 
     this.staticIp = new lightsail.CfnStaticIp(this, 'Address', {
-      staticIpName: `${name}-ip`,
+      staticIpName: `${props.prefix}-server-ip`, // fixed: the address outlives any one server
       attachedTo: this.instance.ref,
     });
     this.staticIp.applyRemovalPolicy(cdk.RemovalPolicy.RETAIN);

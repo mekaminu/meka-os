@@ -322,10 +322,15 @@ describe('the small server (hosting cost cut, step 1)', () => {
   test('one Lightsail 1 GB Ubuntu server in London with a static address, both kept if the stack goes', () => {
     t.resourceCountIs('AWS::Lightsail::Instance', 1);
     t.hasResource('AWS::Lightsail::Instance', {
-      Properties: Match.objectLike({ InstanceName: 'meka-os-dev-server', BundleId: 'micro_3_0', BlueprintId: 'ubuntu_24_04', AvailabilityZone: 'eu-west-2a' }),
+      Properties: Match.objectLike({ InstanceName: 'meka-os-dev-server-2', BundleId: 'micro_3_0', BlueprintId: 'ubuntu_24_04', AvailabilityZone: 'eu-west-2a' }),
       DeletionPolicy: 'Retain',
+      // Until the move the server holds nothing, so a replaced one is deleted rather than left billing; back to Retain
+      // at the move (step 3).
+      UpdateReplacePolicy: 'Delete',
     });
-    t.hasResource('AWS::Lightsail::StaticIp', { Properties: Match.objectLike({ AttachedTo: Match.anyValue() }), DeletionPolicy: 'Retain' });
+    t.hasResource('AWS::Lightsail::StaticIp', {
+      Properties: Match.objectLike({ StaticIpName: 'meka-os-dev-server-ip', AttachedTo: Match.anyValue() }), DeletionPolicy: 'Retain',
+    });
     t.hasOutput('SmallServerAddress', {});
     t.hasOutput('SmallServerParameterPath', { Value: '/meka-os/dev' });
   });
@@ -340,9 +345,10 @@ describe('the small server (hosting cost cut, step 1)', () => {
   });
 
   test('the first-boot script is pinned: changing it would replace the server and, after the move, its database', () => {
-    // If you really mean to change bootstrap.sh, know that Lightsail re-creates the instance. Put changes in setup.sh.
+    // If you really mean to change bootstrap.sh, know that Lightsail re-creates the instance: bump SERVER_GENERATION
+    // too (a new name and activation). Put changes in setup.sh. Generation 2 (2027-01-02): POSIX sh, registration first.
     const sha = createHash('sha256').update(fs.readFileSync(BOOTSTRAP_PATH)).digest('hex');
-    expect(sha).toBe('ef09b60f5181aa423382bde964e8b69ad4e07892577ef145c73c1181b86fe755');
+    expect(sha).toBe('8d67310ec68db8977e3674a9cf9df0f3fe6efddda3519c6e760d4892d826598c');
   });
 
   test('the activation is single-use and its call never changes (a change would break the user data on update)', () => {

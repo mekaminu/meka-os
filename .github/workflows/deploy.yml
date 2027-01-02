@@ -224,12 +224,19 @@ jobs:
           rm -f "$RUNNER_TEMP/task.json" "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/settings"
       - name: Set up and check the server (Run Command)
         run: |
-          NODE=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
-            --query "InstanceInformationList[?Name=='meka-os-$ENV_NAME-server' && PingStatus=='Online'].InstanceId | [0]" --output text)
+          NAME=$(aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='SmallServerName'].OutputValue" --output text)
+          # A new server (a new first-boot script) takes a few minutes to register: wait up to 10 min for it.
+          for i in $(seq 1 20); do
+            NODE=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
+              --query "InstanceInformationList[?Name=='$NAME' && PingStatus=='Online'].InstanceId | [0]" --output text)
+            [[ "$NODE" =~ ^mi- ]] && break
+            sleep 30
+          done
           if ! [[ "$NODE" =~ ^mi- ]]; then
             # What went wrong, in states and counts only: the server's state, the activation's use, any node by that name.
-            STATE=$(aws lightsail get-instance-state --instance-name "meka-os-$ENV_NAME-server" --query state.name --output text 2>&1 | head -1 || true)
-            ACT=$(aws ssm describe-activations --filters FilterKey=DefaultInstanceName,FilterValues="meka-os-$ENV_NAME-server" \
+            STATE=$(aws lightsail get-instance-state --instance-name "$NAME" --query state.name --output text 2>&1 | head -1 || true)
+            ACT=$(aws ssm describe-activations --filters FilterKey=DefaultInstanceName,FilterValues="$NAME" \
               --query 'ActivationList[].[RegistrationsCount,RegistrationLimit,Expired]' --output text 2>&1 | head -3 | tr '\t\n' ' ' || true)
             NODES=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
               --query "InstanceInformationList[].[Name,PingStatus,AgentVersion]" --output text 2>&1 | sed -E 's/[0-9]{12}/…/g' | head -5 | tr '\t\n' ' ' || true)
