@@ -113,7 +113,7 @@ jobs:
       - name: No public core name is a C macro on the Mac (the 2026-11-20 NAME_MAX header break)
         run: python3 tools/check-objc-names.py --self-test && python3 tools/check-objc-names.py
       - name: The small server's scripts parse and its settings tool passes (hosting cost cut)
-        run: bash -n infra/server/*.sh && python3 tools/small-server.py --self-test && python3 tools/aws-budget.py --self-test && bash infra/server/test/configure-test.sh
+        run: bash -n infra/server/*.sh && python3 tools/small-server.py --self-test && python3 tools/aws-budget.py --self-test && python3 tools/hosting-check.py --self-test && bash infra/server/test/configure-test.sh
       - name: The small server's backups and restore drill, end to end on the runner's Postgres (hosting cost cut, step 2)
         run: |
           sudo systemctl start postgresql.service

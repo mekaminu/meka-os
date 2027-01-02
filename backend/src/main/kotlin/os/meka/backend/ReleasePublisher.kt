@@ -295,10 +295,12 @@ class ReleasePublisherClient(
  *  - `publisher-calls <url>`: prints the phone's call screening (spam calls still ring, slice 2): one summary notice
  *    (the Caller ID & spam role, the spam switch, contacts/call log readable) and one per screened call, newest
  *    first, each a salted tag (never the number), the verdict and why. Always exits 0.
+ *  - `publisher-hosting <url>`: the hosting checks (hosting cost cut, step 3) as `hosting <name> <state> <detail>`
+ *    lines for tools/hosting-check.py ([HostingChecks]). Always exits 0.
  * The private key comes from the environment (`MEKA_PUBLISHER_PRIVATE_KEY`), never an argument, and is never printed.
  */
 object ReleasePublisherCli {
-    val COMMANDS = setOf("publisher-keygen", "publisher-latest", "publisher-publish", "publisher-failures", "publisher-postures", "publisher-speed", "publisher-notifications", "publisher-calls", "publisher-assistant", "publisher-mail", "publisher-bank", "publisher-trains", "publisher-google", "publisher-spam", "publisher-kms", "publisher-fuel", "publisher-face")
+    val COMMANDS = setOf("publisher-keygen", "publisher-latest", "publisher-publish", "publisher-failures", "publisher-postures", "publisher-speed", "publisher-notifications", "publisher-calls", "publisher-assistant", "publisher-mail", "publisher-bank", "publisher-trains", "publisher-google", "publisher-spam", "publisher-kms", "publisher-fuel", "publisher-face", "publisher-hosting")
     const val FAILURE_DAYS = 14
 
     fun run(args: List<String>): Int {
@@ -409,6 +411,21 @@ object ReleasePublisherCli {
                     val l = runCatching { client.notifications() }
                         .getOrElse { println("::warning title=Obi's face (server)::couldn't read it (${it.message?.take(120)})"); return@runBlocking 0 }
                     println(faceLine(l.face))
+                    0
+                }
+                "publisher-hosting" -> {
+                    // Hosting cost cut, step 3: on a server that has just started, wait (up to 7 min) for the mail
+                    // poll's first turn before judging it. Always exits 0: tools/hosting-check.py decides.
+                    var latest: NotifyDiagnosticsCodec.Latest? = null
+                    var error: String? = null
+                    for (attempt in 0 until 15) {
+                        val r = runCatching { client.notifications() }
+                        latest = r.getOrNull()
+                        error = r.exceptionOrNull()?.message
+                        if (HostingChecks.settled(latest)) break
+                        if (attempt < 14) kotlinx.coroutines.delay(30_000)
+                    }
+                    HostingChecks.lines(HostingChecks.checks(latest, error)).forEach(::println)
                     0
                 }
                 "publisher-mail" -> {

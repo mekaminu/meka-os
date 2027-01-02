@@ -13,7 +13,8 @@ name: move
 #   switch    the move itself, 02:00-05:00 UK only (slice 3b part 2): freeze and dump RDS, Fargate to 0, the server
 #             adopts the dump (every table's count and the sync cursor must match) and goes live, CloudFront's origin
 #             to the server (the stack's `hosting` context, kept in Parameter Store so every later deploy keeps it),
-#             then the checks. Any failure rolls back in the same run: CloudFront to the load balancer, Fargate to 1,
+#             then the checks: health, and tools/hosting-check.py's sync, mail poll, speech, call webhook and Live socket,
+#             each of which must pass if it passed on today's server just before. Any failure rolls back in the same run: CloudFront to the load balancer, Fargate to 1,
 #             RDS thawed, the server to standby.
 on:
   workflow_dispatch:
@@ -158,6 +159,12 @@ jobs:
           role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-duration-seconds: 5400
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      # Built before the window check, so the freeze still starts inside the window.
+      - name: The checks' tool (the backend's command line)
+        run: tools/ci-gradle-retry.sh :backend:installDist
       - name: Ready to switch? (the window, the deployed commit, the server)
         id: ready
         run: |
@@ -193,6 +200,22 @@ jobs:
             echo "image=$REPO:$IMAGE_TAG-amd64"; echo "stamp=$(date -u +%Y%m%dT%H%M%SZ)"; } >> "$GITHUB_OUTPUT"
           (cd infra && npm ci --silent)
           echo "::notice title=Hosting switch::starting: Navilife pauses for a few minutes while it moves; the apps keep their changes and send them after"
+      # The fuller checks on today's server first (sync, mail poll, speech, the call webhook, the Live socket): after the
+      # switch, whatever was ok here must still be ok, or the switch rolls back. Nothing has changed yet, so a failure
+      # here stops the run with nothing to undo.
+      - name: Checks on today's server (the baseline)
+        run: |
+          set -euo pipefail
+          . tools/move-lib.sh
+          umask 077
+          PRIV=$(aws secretsmanager get-secret-value --secret-id "meka-os-$ENV_NAME/release-publisher" --query SecretString --output text | jq -r '.private_key // empty')
+          [ -n "$PRIV" ] || { echo "::error title=Hosting switch::the publisher's key is missing, so the checks can't run; nothing changed"; exit 1; }
+          echo "::add-mask::$PRIV"
+          printf '%s' "$PRIV" > "$RUNNER_TEMP/publisher.key"
+          MEKA_PUBLISHER_PRIVATE_KEY="$PRIV" python3 tools/hosting-check.py "$(out SyncUrl)" \
+            --cli backend/build/install/backend/bin/backend --out "$RUNNER_TEMP/hosting-before.json"
+          [ "$(jq -r .sync "$RUNNER_TEMP/hosting-before.json")" = ok ] \
+            || { echo "::error title=Hosting switch::today's server doesn't answer a signed request; nothing changed"; exit 1; }
       - name: Freeze RDS and dump it (the maintenance flag on)
         id: freeze
         run: |
@@ -239,9 +262,13 @@ jobs:
           CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d '' "$URL/v1/sync/pull")
           echo "an unsigned sync request: $CODE (want 401)"
           case "$CODE" in 401) ;; *) echo "::error title=Hosting switch::the sync path answered $CODE"; exit 1 ;; esac
+          # The fuller checks: anything that worked on today's server must work on the small one (else: roll back).
+          MEKA_PUBLISHER_PRIVATE_KEY="$(cat "$RUNNER_TEMP/publisher.key")" python3 tools/hosting-check.py "$URL" \
+            --cli backend/build/install/backend/bin/backend --out "$RUNNER_TEMP/hosting-after.json" \
+            --baseline "$RUNNER_TEMP/hosting-before.json" --strict
           echo "::notice title=Hosting switch::done: Navilife runs on the small London server; the address is unchanged. The load balancer, Fargate and RDS stay, idle, for 7 days (step 4)"
       - name: Roll back (only when a step above failed)
-        if: ${{ failure() && steps.ready.outcome == 'success' }}
+        if: ${{ failure() && steps.ready.outcome == 'success' && steps.freeze.outcome != 'skipped' }}
         env:
           IMAGE_TAG: ${{ steps.ready.outputs.tag }}
           COMMIT: ${{ steps.ready.outputs.commit }}

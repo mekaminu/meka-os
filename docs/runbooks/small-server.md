@@ -99,7 +99,14 @@ concurrency group, so never runs beside a deploy).
   (CloudFront's origin to the server over HTTP with the origin header, Fargate's count 0, the server's replace policy
   Retain). Every later deploy reads that parameter (`Where Navilife is hosted` in deploy.yml; any read error other than
   "not found" stops the deploy) and runs the server `live`, its job then able to fail the deploy. Checks: CloudFront's
-  origin is the server, `/health` ok three times running, an unsigned sync request answered 401 by the app.
+  origin is the server, `/health` ok three times running, an unsigned sync request answered 401 by the app, then
+  **the fuller checks** (`tools/hosting-check.py`): a signed request reaches the app and its database (sync), the mail
+  poll has had a turn in the last 10 minutes (the tool waits up to 7 minutes for a fresh server's first), Navilife's
+  voice probe makes a clip (speech), the call service's webhook refuses an unsigned call with the app's 403, and the
+  Live call stream's WebSocket upgrades (101). The same checks run on today's server just before the freeze (the
+  baseline; if a signed request fails there, the switch stops with nothing changed), and after the switch every check
+  that was ok before must be ok again, else the switch rolls back. Every deploy's report runs them too (`Hosting
+  checks`, reporting only), so a check that is `off` or failing on today's server is seen before the switch.
   **Roll back, automatic** when any step after the first fails: hosting back to `fargate` and the stack deployed with
   it, Fargate to 1, RDS thawed, `navilife-backup standby` and `configure.sh standby` on the server. Changes made in the
   minutes the server was live are not copied back. Shared helpers: `tools/move-lib.sh`. Tested: `adopt` end to end in
