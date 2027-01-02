@@ -184,6 +184,85 @@ jobs:
           path: cost-marker
           key: aws-cost-${{ steps.day.outputs.today }}
 
+  # Hosting cost cut, step 1 slice 1c (Meka 2027-01-01): prepares the small Lightsail server beside today's stack.
+  # Copies the app's keys from Secrets Manager to Parameter Store (only those whose version changed), writes the
+  # server's settings (no secrets) from the Fargate task's own, then over Systems Manager Run Command runs setup.sh and
+  # configure.sh there and reads back its health. SERVER_MODE stays `standby` until the move (step 3): the app runs on
+  # its own empty database with no outside keys, so it can never act twice beside today's server. Never fails the
+  # deploy: nothing points at the server yet. Secrets never pass through argv, Run Command or this log.
+  small-server:
+    needs: [changes, deploy]
+    if: ${{ needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    env:
+      SERVER_MODE: standby
+      PARAMS: /meka-os/dev
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Keys and settings to Parameter Store
+        run: |
+          python3 tools/small-server.py --self-test >/dev/null
+          SERVICE=$(aws cloudformation describe-stack-resources --stack-name "MekaOs-$ENV_NAME" \
+            --query "StackResources[?ResourceType=='AWS::ECS::Service'].PhysicalResourceId | [0]" --output text)
+          CLUSTER=$(echo "$SERVICE" | cut -d/ -f2)
+          TASKDEF=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].taskDefinition' --output text)
+          aws ecs describe-task-definition --task-definition "$TASKDEF" --output json > "$RUNNER_TEMP/task.json"
+          python3 tools/small-server.py settings "$RUNNER_TEMP/task.json" "$PARAMS" > "$RUNNER_TEMP/plan.json"
+          python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['settings'],end='')" "$RUNNER_TEMP/plan.json" > "$RUNNER_TEMP/settings"
+          KEY=$(aws kms describe-key --key-id "alias/meka-os-$ENV_NAME-data" --query KeyMetadata.Arn --output text)
+          mapfile -t NAMES < <(python3 -c "import json,sys;print('\n'.join(json.load(open(sys.argv[1]))['secrets']))" "$RUNNER_TEMP/plan.json")
+          python3 tools/small-server.py copy "$PARAMS" "$KEY" "${NAMES[@]}"
+          python3 tools/small-server.py put-settings "$PARAMS" "$RUNNER_TEMP/settings"
+          rm -f "$RUNNER_TEMP/task.json" "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/settings"
+      - name: Set up and check the server (Run Command)
+        run: |
+          NODE=$(aws ssm describe-instance-information --filters Key=ResourceType,Values=ManagedInstance \
+            --query "InstanceInformationList[?Name=='meka-os-$ENV_NAME-server' && PingStatus=='Online'].InstanceId | [0]" --output text)
+          if ! [[ "$NODE" =~ ^mi- ]]; then
+            echo "::warning title=Small server::not registered with Systems Manager or offline; see docs/runbooks/small-server.md"; exit 1
+          fi
+          REPO=$(aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME-Registry" \
+            --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
+          IMAGE="$REPO:$(git rev-parse --short=12 HEAD)-amd64"
+          S=$(base64 -w0 infra/server/setup.sh); C=$(base64 -w0 infra/server/configure.sh)
+          python3 - "$S" "$C" "$IMAGE" "$SERVER_MODE" "$PARAMS" > "$RUNNER_TEMP/cmd.json" <<'EOF'
+          import json, sys
+          s, c, image, mode, params = sys.argv[1:]
+          print(json.dumps({"commands": [
+              "set -e", "export PATH=$PATH:/snap/bin", "install -d -m 700 /usr/local/lib/navilife",
+              f"echo {s} | base64 -d > /usr/local/lib/navilife/setup.sh",
+              f"echo {c} | base64 -d > /usr/local/lib/navilife/configure.sh",
+              "bash /usr/local/lib/navilife/setup.sh > /var/log/navilife-setup.log 2>&1 || { tail -n 30 /var/log/navilife-setup.log; exit 1; }",
+              "tail -n 2 /var/log/navilife-setup.log",
+              f"bash /usr/local/lib/navilife/configure.sh {mode} {image} {params}",
+          ], "executionTimeout": ["1800"]}))
+          EOF
+          ID=$(aws ssm send-command --instance-ids "$NODE" --document-name AWS-RunShellScript --timeout-seconds 600 \
+            --comment "Navilife deploy: small server $SERVER_MODE" --parameters "file://$RUNNER_TEMP/cmd.json" \
+            --query Command.CommandId --output text)
+          for i in $(seq 1 120); do
+            sleep 15
+            ST=$(aws ssm get-command-invocation --command-id "$ID" --instance-id "$NODE" --query Status --output text 2>/dev/null || echo Pending)
+            case "$ST" in Pending|InProgress|Delayed) continue ;; esac
+            break
+          done
+          # The scripts print states and sizes only (never values or ids); ids are masked again here regardless.
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$NODE" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text | sed -E 's/[0-9]{12}/…/g; s/mi-[0-9a-f]+/mi-…/g'
+          if [ "$ST" = Success ]; then
+            echo "::notice title=Small server::healthy ($SERVER_MODE)"
+          else
+            echo "::warning title=Small server::Run Command ended $ST; today's server is unaffected"; exit 1
+          fi
+
   # Hands-free phone updates (build plan): after a green CI run whose commits changed the phone app since the build the
   # server last offered, build the debug APK, sign it with the Mac's debug key (secret MEKA_FOLD_SIGNING_KEY) and
   # publish it as GitHub's release-only publisher. The Fold then offers "MEKA update ready"; nothing installs without

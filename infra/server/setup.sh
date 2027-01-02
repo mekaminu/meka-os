@@ -14,6 +14,7 @@
 # Secrets never pass through this script or the logs: /etc/navilife/env and the origin header are written by the
 # deploy from Parameter Store, root-only.
 set -euo pipefail
+export PATH="$PATH:/snap/bin" # the AWS CLI snap; neither Run Command nor systemd has it on PATH
 
 APP_UID=10001
 ETC=/etc/navilife
@@ -147,6 +148,7 @@ EOF
 cat >/usr/local/sbin/navilife-run <<'EOF'
 #!/bin/sh
 set -e
+export PATH="$PATH:/snap/bin"
 image="$(cat /etc/navilife/image)"
 registry="${image%%/*}"
 region="$(echo "$registry" | cut -d. -f4)"
