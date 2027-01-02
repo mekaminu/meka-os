@@ -162,3 +162,12 @@ and `upNextTitle` (26) are retired page by page.
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.
+
+**Slice 4 part 1 (landed 2027-01-02): the before/after set.** `tokens.json` gives each token slice 4 moves a `look`
+value (itemMeta and metaStrong 14, body 16, sectionLabel 11, cardLabel as sectionLabel: 11 semibold 0.08 em, greeting
+28 bold, itemTitle 16 semibold as the look's filled button). The generator keeps both styles and `MekaType` returns the
+look's only while `TypeLook.preview` is on; the app never sets it, the screen tests do: Today's and Ask's full-day
+shots on the cover and inner screens, saved as `look-cover-dark-many` and `look-inner-dark-many` beside the current
+`cover-dark-many` and `inner-dark-many` (shot only, not judged). On Meka's yes (board: Needs Meka #67), part 2 moves
+the values for real on both apps (the Mac: label 10, greeting 22), takes buttons off `itemTitle`, retires it and lets
+every readable check run on the new sizes.
