@@ -1379,7 +1379,7 @@ private fun TodayPane(
                         if (today.isAllClear) BreathingRing(Modifier.padding(end = MekaSpace.xs).testTag(CLEAR_RING_TAG),
                             // Week 10 A9 slice 6 (g11 4): the ring breathes in the strong ink; Up next's Done is Today's gold.
                             tint = if (os.meka.core.domain.TodayGold.CLEAR_RING_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary)
-                        Text(line, style = if (today.isAllClear) MekaType.upNextTitle else MekaType.body, color = Meka.colors.textSecondary) // type: ok (the all-clear line, a display line by design)
+                        Text(line, style = if (today.isAllClear) MekaType.cardTitle else MekaType.body, color = Meka.colors.textSecondary) // the all-clear line at the card step (text pass follow-up): only the greeting is larger on Today
                     }
                 }
             }

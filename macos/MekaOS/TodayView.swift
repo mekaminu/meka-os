@@ -421,7 +421,7 @@ struct TodayView: View {
                         BreathingRingView(palette: palette, tint: TodayGold.shared.CLEAR_RING_IS_GOLD ? palette.accent : palette.textPrimary)
                     }
                     Text(line)
-                        .font(today.isAllClear ? MekaType.upNextTitle : MekaType.body) // type: ok (the all-clear line, a display line by design, as the Fold's)
+                        .font(today.isAllClear ? MekaType.cardTitle : MekaType.body) // the all-clear line at the card step, as the Fold's: only the greeting is larger on Today
                         .foregroundStyle(palette.textSecondary)
                 }
                 .staggeredAppear(step(.clear), play: play)

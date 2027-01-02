@@ -124,6 +124,17 @@ function pageTitleOffences(path, lines) {
  */
 const RETIRED = [/MekaType\.itemTitle\b/g, "itemTitle is retired: a button is MekaType.button, a figure or glyph MekaType.figure, a fitted board title MekaType.fittedTitle, a row MekaType.rowTitle"];
 
+/**
+ * Today's titles (text pass follow-up, Meka 2027-01-02 21:20): on Today only the greeting is above the card step. The Up
+ * next / now card's title is MekaType.cardTitle (it was upNextCardTitle, the same values under another name), and no
+ * larger step (nowTitle, upNextTitle) may come back on Today's card files, `type: ok` or not.
+ */
+export const TODAY_CARD_FILES = ['fold/CoverNow.kt', 'Today/NowCard.swift', 'today/TodayRoute.kt', 'MekaOS/TodayView.swift'];
+const TODAY_RULE = [/MekaType\.(?:upNextTitle|upNextCardTitle)\b/g, "on Today only the greeting is above the card step: a card's or Up next's title is MekaType.cardTitle"];
+/** The now card itself may not use the sheet step either (TodayView.swift keeps nowTitle for the task detail's title field). */
+const NOW_CARD_FILES = ['fold/CoverNow.kt', 'Today/NowCard.swift'];
+const NOW_CARD_RULE = [/MekaType\.nowTitle\b/g, "Up next's title is MekaType.cardTitle, two lines at most; nowTitle is for sheet and detail titles"];
+
 export function offences(path, text) {
   const kotlin = path.endsWith('.kt');
   const base = kotlin ? KOTLIN : path.endsWith('.swift') ? SWIFT : [];
@@ -133,6 +144,11 @@ export function offences(path, text) {
   lines.forEach((line, i) => {
     RETIRED[0].lastIndex = 0;
     if (!/^\s*import\s/.test(line) && RETIRED[0].test(line)) { out.push(`${path}:${i + 1}: ${RETIRED[1]}\n    ${line.trim()}`); return; }
+    if (TODAY_CARD_FILES.some((p) => path.endsWith(p)) && !/^\s*import\s/.test(line)) {
+      TODAY_RULE[0].lastIndex = 0; NOW_CARD_RULE[0].lastIndex = 0;
+      if (TODAY_RULE[0].test(line)) { out.push(`${path}:${i + 1}: ${TODAY_RULE[1]}\n    ${line.trim()}`); return; }
+      if (NOW_CARD_FILES.some((p) => path.endsWith(p)) && NOW_CARD_RULE[0].test(line)) { out.push(`${path}:${i + 1}: ${NOW_CARD_RULE[1]}\n    ${line.trim()}`); return; }
+    }
     if (/type: ok/.test(line) || /^\s*import\s/.test(line)) return;
     for (const [re, why] of rules) {
       re.lastIndex = 0;
@@ -222,6 +238,13 @@ if (process.argv.includes('--self-test')) {
     ['macos/MekaOS/TodayView.swift', 'Text("Connect this Mac").font(MekaType.upNextTitle)', 1],
     ['macos/MekaOS/TodayView.swift', 'Text("Connect this Mac").font(MekaType.cardTitle)', 0],
     ['macos/MekaOS/Shell/CommandBar.swift', '.font(MekaType.itemTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/fold/CoverNow.kt', 'v.title, style = MekaType.upNextCardTitle,', 1],
+    ['android/app/src/main/kotlin/os/meka/android/fold/CoverNow.kt', 'v.title, style = MekaType.nowTitle,', 1],
+    ['android/app/src/main/kotlin/os/meka/android/fold/CoverNow.kt', 'v.title, style = MekaType.cardTitle,', 0],
+    ['macos/MekaOS/Today/NowCard.swift', 'Text(v.title).font(MekaType.upNextCardTitle).lineLimit(2)', 1],
+    ['macos/MekaOS/Today/NowCard.swift', 'Text(v.title).font(MekaType.cardTitle).lineLimit(2)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/today/TodayRoute.kt', 'Text(line, style = MekaType.upNextTitle) // type: ok (a display line)', 1],
+    ['macos/MekaOS/TodayView.swift', '.font(MekaType.nowTitle) // the task detail title field', 0],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

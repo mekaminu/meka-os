@@ -88,8 +88,9 @@ struct NowCardFace: View {
                     Text(line).font(MekaType.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
                 }
             }
-            // Semibold 14 pt (Calmer Today, slice 2; was 17): the one bold line, not a headline.
-            Text(v.title).font(MekaType.upNextCardTitle).lineLimit(2)
+            // The card's title role (text pass follow-up, Meka 2027-01-02): 14 pt semibold, every Today card title's step,
+            // two lines at most then an ellipsis; only the greeting is larger.
+            Text(v.title).font(MekaType.cardTitle).tracking(MekaType.cardTitleTracking).lineLimit(2).truncationMode(.tail)
                 .foregroundStyle(v.kind == NowKind.clear ? palette.textSecondary : palette.textPrimary)
             // Coloured tags, slice 7 (the Mac): Up next's task shows its tag, beside the line (or alone under the title).
             let pill = v.task.flatMap { t in model.taskTags.isEmpty ? nil : model.tagPill(t) }

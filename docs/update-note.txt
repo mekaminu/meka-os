@@ -1,0 +1,2 @@
+# One line a change, read out by the deploy report's "In this phone update" notices after the Fold is published.
+Done: Up next's task title is the card title size (17 on the Fold, 14 on the Mac), two lines at most then "…", and the all-clear line too, so only the greeting is larger on Today.

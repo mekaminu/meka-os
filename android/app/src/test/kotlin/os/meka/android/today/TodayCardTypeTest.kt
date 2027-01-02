@@ -1,6 +1,9 @@
 package os.meka.android.today
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -17,7 +20,13 @@ import org.robolectric.annotation.Config
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.MekaType
 import os.meka.android.screens.ShotApplication
+import os.meka.android.fold.NowCard
+import os.meka.android.fold.NowHandlers
 import os.meka.core.domain.DateNightNudge
+import os.meka.core.domain.Lifecycle
+import os.meka.core.domain.NowKind
+import os.meka.core.domain.NowView
+import os.meka.core.domain.Task
 import os.meka.core.domain.SchoolCover
 
 /**
@@ -87,5 +96,37 @@ class TodayCardTypeTest {
             assertEquals("$name's weight", 600, role.fontWeight?.weight)
             check(role.fontSize.value == MekaType.rowTitle.fontSize.value) { "$name sits at the row step's size" }
         }
+    }
+
+    @Test
+    fun upNextsTitleIsACardTitleOnTwoLinesAtMost() {
+        // Text pass follow-up (Meka 2027-01-02 21:20, a ten-word email subject as Up next on the folded Fold): Up next's
+        // title is the card step, as loud as every other card's title and no louder, and a long one stops at two lines.
+        val long = "Our new office details for the spring quarter and the updated parking arrangements for everyone"
+        val task = Task(
+            id = "t1", title = long, notes = null, lifecycle = Lifecycle.ACTIVE, dueAtMs = null, scheduledAtMs = null,
+            estimateMinutes = null, priority = 0, goalId = null, somedayKind = null, createdAtMs = 0L, completedAtMs = null,
+            hasConflict = false,
+        )
+        val now = NowView(
+            kind = NowKind.TASK, label = "Up next", lit = false, title = long, line = "Anytime today",
+            event = null, task = task, join = null, mapsQuery = null, actions = emptyList(),
+            thenLine = null, thenEvent = null, thenTask = null, needsYouLine = null,
+        )
+        val handlers = NowHandlers(complete = {}, tomorrow = {}, openTask = {}, openEvent = {}, openNeedsYou = null)
+        // About the folded Fold's cover width, less Today's side margins.
+        compose.setContent { MekaTheme { Column(Modifier.width(320.dp)) { NowCard(now, handlers) } } }
+
+        val node = compose.onNode(hasText(long), useUnmergedTree = true).fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val layout = results.first()
+        assertEquals("Up next's title size", MekaType.cardTitle.fontSize, layout.layoutInput.style.fontSize)
+        assertEquals("Up next's title weight", MekaType.cardTitle.fontWeight, layout.layoutInput.style.fontWeight)
+        check(layout.lineCount <= 2) { "Up next's title runs to ${layout.lineCount} lines" }
+        check(layout.hasVisualOverflow) { "a title this long ends in an ellipsis on the second line" }
+        // Nothing on Today's cards is above the card step but the greeting: the sheet step stays for sheets.
+        check(MekaType.nowTitle.fontSize.value > MekaType.cardTitle.fontSize.value)
+        check(MekaType.greetingCompact.fontSize.value > MekaType.cardTitle.fontSize.value)
     }
 }

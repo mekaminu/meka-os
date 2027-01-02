@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.toArgb
 import os.meka.core.domain.DayListRules
 import os.meka.core.domain.EveningCardRules
 import os.meka.android.today.EVENING_CARD_TAG
+import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
+import os.meka.android.designsystem.MekaType
 import org.junit.Assert.assertTrue
 import os.meka.android.goals.FASTING_TODAY_TAG
 import os.meka.core.domain.FastingScreenRules
@@ -193,6 +195,8 @@ class TodayScreensTest {
         val COMING_TITLES = listOf("Inset day", "Football training")
         /** Week 9 A5: the most space from a settled column's top to its first line (an item's own padding, not a band). */
         const val SETTLED_BAND_MAX_DP = 48f
+        /** A long Up next title, about the ten words of an email subject (invented). */
+        const val LONG_TITLE = "Our new office details for the spring term and the updated parking arrangements"
         /** The Schedule card's day ([seedSchedule]). */
         val SCHEDULE_TITLES = listOf(ShotLife.BOOK_FAIR.title, ShotLife.DENTIST.title, ShotLife.SWIM.title, ShotLife.DINNER.title)
     }
@@ -223,7 +227,7 @@ class TodayScreensTest {
         }
     }
 
-    private enum class Fill(val fasting: Boolean = false) { EMPTY, ONE, MANY(true), FASTING(true), SCHEDULE }
+    private enum class Fill(val fasting: Boolean = false) { EMPTY, ONE, MANY(true), FASTING(true), SCHEDULE, LONG }
 
     /** Today's open tasks in each fill (the done one and yesterday's are checked for nonsense, not for their cut). */
     private fun titles(fill: Fill): List<String> = when (fill) {
@@ -231,6 +235,8 @@ class TodayScreensTest {
         Fill.ONE, Fill.FASTING -> listOf("Book the MOT")
         Fill.MANY -> ShotLife.WEDNESDAY_TASKS.filter { it.dayOffset == 0 && it.title != ShotLife.DONE_BY_EVENING }.map { it.title }
         Fill.SCHEDULE -> emptyList()
+        // Up next's long title ends in an ellipsis on purpose (two lines at most): its size is checked, not its cut.
+        Fill.LONG -> emptyList()
     }
 
     private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {
@@ -484,7 +490,7 @@ class TodayScreensTest {
         if (fill == Fill.SCHEDULE) seedSchedule(store)
         // Found and fixing week 7, A1 (g5 7): the brief's "one" day was the swimming lesson and Today's "one" the MOT, two
         // different Wednesdays. Both are the same quiet day now: the MOT to book and the swimming lesson at 18:30.
-        if (fill == Fill.ONE) seedWednesday(store, listOf(ShotLife.SWIM))
+        if (fill == Fill.ONE || fill == Fill.LONG) seedWednesday(store, listOf(ShotLife.SWIM))
         // Found and fixing week 6, A1 (g3a 5): the empty day's Plan tomorrow read "Thu 22 Oct · nothing planned yet" while
         // every other state, Tomorrow and the bedside give Thursday's 07:00 gym. Today being empty says nothing about
         // tomorrow: every fill has ShotLife's Thursday.
@@ -498,6 +504,7 @@ class TodayScreensTest {
             when (fill) {
                 Fill.EMPTY -> Unit
                 Fill.ONE -> core.addOnBoardSized("Book the MOT", today, 30)
+                Fill.LONG -> core.addOnBoardSized(LONG_TITLE, today, 30)
                 // Fasting rebuild slice 4: the shots' one fast, 21 h 15 into its 24 h from 20:00 yesterday, Today's live card.
                 Fill.FASTING -> {
                     core.addOnBoardSized("Book the MOT", today, 30)
@@ -774,6 +781,35 @@ class TodayScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverOne() = shoot("cover-dark-one", Fill.ONE)
+
+    /**
+     * Text pass follow-up (Meka 2027-01-02 21:20, a ten-word email subject up next on the folded Fold): Up next's title is
+     * the card step (17 sp semibold, as every card title on Today), two lines at most then an ellipsis, and nothing on
+     * Today is larger but the greeting.
+     */
+    @Test @Config(qualifiers = ScreenShots.COVER)
+    fun coverLongTitle() {
+        shoot("cover-dark-long", Fill.LONG)
+        val node = compose.onAllNodes(hasText(LONG_TITLE), useUnmergedTree = true).fetchSemanticsNodes()
+            .firstOrNull { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
+            ?: throw AssertionError("cover-dark-long: Up next doesn't show the long title")
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val layout = results.first()
+        assertEquals("Up next's title size", MekaType.cardTitle.fontSize, layout.layoutInput.style.fontSize)
+        if (layout.lineCount > 2) fail("cover-dark-long: Up next's title runs to ${layout.lineCount} lines (two at most)")
+        // Every text on screen but the greeting (and a figure or glyph) is at the card step or under it.
+        compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNodes().forEach { n ->
+                val r = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(r)
+                val style = r.firstOrNull()?.layoutInput?.style ?: return@forEach
+                val words = r.first().layoutInput.text.text
+                if (style.fontSize.value > MekaType.cardTitle.fontSize.value && !words.startsWith("Good ") && words.any { it.isLetter() }) {
+                    fail("cover-dark-long: \"$words\" is ${style.fontSize} on Today, above the card step")
+                }
+            }
+    }
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverMany() = shoot("cover-dark-many", Fill.MANY)

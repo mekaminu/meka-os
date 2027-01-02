@@ -129,8 +129,9 @@ internal fun NowCard(
                         modifier = Modifier.weight(1f).padding(start = MekaSpace.xs))
                 }
                 Text(
-                    // Semibold 17 sp (Calmer Today, slice 2; was 22 sp): the one bold line on Today, not a headline.
-                    v.title, style = MekaType.upNextCardTitle,
+                    // The card's title role (text pass follow-up, Meka 2027-01-02 21:20): 17 sp semibold, the same step as
+                    // every other card title on Today, two lines at most then an ellipsis; only the greeting is larger.
+                    v.title, style = MekaType.cardTitle,
                     color = if (v.kind == NowKind.CLEAR) Meka.colors.textSecondary else Meka.colors.textPrimary,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = MekaSpace.xxs).then(v.task?.let { titleModifier(it.id) } ?: Modifier),
