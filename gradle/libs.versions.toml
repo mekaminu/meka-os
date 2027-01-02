@@ -67,6 +67,7 @@ ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref 
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 awssdk-kms = { module = "software.amazon.awssdk:kms" }
 awssdk-secretsmanager = { module = "software.amazon.awssdk:secretsmanager" }
+awssdk-ssm = { module = "software.amazon.awssdk:ssm" }
 awssdk-polly = { module = "software.amazon.awssdk:polly" }
 awssdk-s3 = { module = "software.amazon.awssdk:s3" }
 awssdk-transcribe = { module = "software.amazon.awssdk:transcribe" }

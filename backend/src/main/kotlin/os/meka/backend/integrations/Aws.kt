@@ -7,6 +7,7 @@ import software.amazon.awssdk.core.SdkBytes
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
 import software.amazon.awssdk.services.kms.KmsClient
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
+import software.amazon.awssdk.services.ssm.SsmClient
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 
@@ -141,11 +142,42 @@ class SecretCache(
     fun <T> reader(secretId: String, parse: (String?) -> T?, usable: (T) -> Boolean): SecretReader<T> = SecretReader(this, secretId, parse, usable)
 
     companion object {
-        /** The server's one cache over Secrets Manager (one client for every reader). */
+        /**
+         * The server's one cache over its secrets (one client per store, made on first use). A secret id that is a
+         * Parameter Store path (`/meka-os/dev/ai/anthropic`, or an `arn:aws:ssm:` ARN) is read from Parameter Store as
+         * a SecureString (hosting cost cut, step 1: the small server keeps its keys there, standard tier, free);
+         * anything else (a Secrets Manager name or ARN) from Secrets Manager as before. See [SecretStores].
+         */
         val shared: SecretCache by lazy {
-            val sm = SecretsManagerClient.builder().httpClient(UrlConnectionHttpClient.create()).build()
-            SecretCache(fetch = { id -> sm.getSecretValue { it.secretId(id) }.secretString() }, onRead = { KmsMeter.secretReads.incrementAndGet() })
+            val sm by lazy { SecretsManagerClient.builder().httpClient(UrlConnectionHttpClient.create()).build() }
+            val ssm by lazy { SsmClient.builder().httpClient(UrlConnectionHttpClient.create()).build() }
+            SecretCache(
+                fetch = SecretStores.router(
+                    secretsManager = { id -> sm.getSecretValue { it.secretId(id) }.secretString() },
+                    parameterStore = { id -> ssm.getParameter { it.name(id).withDecryption(true) }.parameter().value() },
+                ),
+                onRead = { KmsMeter.secretReads.incrementAndGet() },
+            )
         }
+    }
+}
+
+/**
+ * Where a secret id is read from (hosting cost cut, step 1, 2027-01-02). The small server reads its keys from SSM
+ * Parameter Store (SecureString, standard tier: no monthly charge per secret, unlike Secrets Manager's $0.40 each), the
+ * Fargate service from Secrets Manager; the same env var names carry either kind of id, so no reader changes.
+ */
+object SecretStores {
+    /** True for a Parameter Store id: a path (`/meka-os/dev/...`) or a parameter ARN. */
+    fun isParameter(id: String): Boolean = id.startsWith("/") || id.startsWith("arn:aws:ssm:")
+
+    /** The parameter's name for [id]: a path as it is, an ARN's `parameter/...` part with its leading slash back. */
+    fun parameterName(id: String): String =
+        if (id.startsWith("arn:aws:ssm:")) "/" + id.substringAfter(":parameter/").trimStart('/') else id
+
+    /** One fetch that sends each id to its store. */
+    fun router(secretsManager: (String) -> String?, parameterStore: (String) -> String?): (String) -> String? = { id ->
+        if (isParameter(id)) parameterStore(parameterName(id)) else secretsManager(id)
     }
 }
 

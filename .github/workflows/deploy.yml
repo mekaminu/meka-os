@@ -85,14 +85,15 @@ jobs:
           ../tools/ci-run.sh npx cdk bootstrap "aws://$ACCOUNT/$AWS_REGION" --tags app=meka-os
           ../tools/ci-run.sh npx cdk deploy "MekaOs-$ENV_NAME-Registry" -c env=$ENV_NAME --require-approval never
 
-      - name: Build and push sync image (linux/arm64)
+      - name: Build and push sync images (linux/arm64 for Fargate, linux/amd64 for the small server)
         run: |
           SHA=$(git rev-parse --short=12 HEAD)
           REPO=$(aws cloudformation describe-stacks --stack-name "MekaOs-$ENV_NAME-Registry" \
             --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
           echo "IMAGE_TAG=$SHA" >> "$GITHUB_ENV"
-          if aws ecr describe-images --repository-name "${REPO##*/}" --image-ids imageTag=$SHA >/dev/null 2>&1; then
-            echo "image $SHA already in ECR"; exit 0
+          have() { aws ecr describe-images --repository-name "${REPO##*/}" --image-ids imageTag=$1 >/dev/null 2>&1; }
+          if have "$SHA" && have "$SHA-amd64"; then
+            echo "images $SHA and $SHA-amd64 already in ECR"; exit 0
           fi
           tools/ci-gradle-retry.sh :backend:installDist
           aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
@@ -101,14 +102,20 @@ jobs:
           # The base image from AWS's public mirror first, then Google's and Docker Hub's copies of the same official
           # image: public.ecr.aws answered 429 "Data limit exceeded" on 2026-10-14 and on every deploy of 2026-10-15
           # morning, so the server stopped deploying (the CI's Postgres has the same fallback, tools/ci-postgres.sh).
-          built=""
-          for base in public.ecr.aws/docker/library/eclipse-temurin:21-jre mirror.gcr.io/library/eclipse-temurin:21-jre docker.io/library/eclipse-temurin:21-jre; do
-            if docker build --platform linux/arm64 --build-arg BASE="$base" -t "$REPO:$SHA" backend; then built="$base"; break; fi
-            echo "::warning title=Base image::couldn't build from $base; trying the next mirror"
-          done
-          [ -n "$built" ] || { echo "::error title=Base image::no mirror served eclipse-temurin:21-jre"; exit 1; }
-          echo "::notice title=Base image::$built"
-          tools/ci-run.sh docker push "$REPO:$SHA"
+          # The same image for x86 too, tagged <sha>-amd64, for the small Lightsail server (hosting cost cut, step 1;
+          # Lightsail has no Arm plans). Still no RUN steps, so no emulation either way.
+          build() { # $1 platform, $2 tag
+            local built=""
+            for base in public.ecr.aws/docker/library/eclipse-temurin:21-jre mirror.gcr.io/library/eclipse-temurin:21-jre docker.io/library/eclipse-temurin:21-jre; do
+              if docker build --platform "$1" --build-arg BASE="$base" -t "$REPO:$2" backend; then built="$base"; break; fi
+              echo "::warning title=Base image::couldn't build $1 from $base; trying the next mirror"
+            done
+            [ -n "$built" ] || { echo "::error title=Base image::no mirror served eclipse-temurin:21-jre for $1"; return 1; }
+            echo "::notice title=Base image ($1)::$built"
+            tools/ci-run.sh docker push "$REPO:$2"
+          }
+          have "$SHA" || build linux/arm64 "$SHA"
+          have "$SHA-amd64" || build linux/amd64 "$SHA-amd64"
 
       - name: Deploy service stack
         working-directory: infra

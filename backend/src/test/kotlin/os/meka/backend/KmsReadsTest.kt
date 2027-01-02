@@ -231,4 +231,26 @@ class KmsReadsTest {
         assertEquals("ok", store.account(acc)!!.status)
         assertEquals(0, kms.decrypts)
     }
+
+    @Test
+    fun aParameterPathIsReadFromParameterStoreAndASecretNameFromSecretsManager() {
+        val fromSm = mutableListOf<String>()
+        val fromSsm = mutableListOf<String>()
+        val fetch = os.meka.backend.integrations.SecretStores.router(
+            secretsManager = { id -> fromSm += id; """{"api_key":"sm"}""" },
+            parameterStore = { id -> fromSsm += id; """{"api_key":"ssm"}""" },
+        )
+        assertEquals("""{"api_key":"ssm"}""", fetch("/meka-os/dev/ai/anthropic"))
+        assertEquals("""{"api_key":"ssm"}""", fetch("arn:aws:ssm:eu-west-2:000000000000:parameter/meka-os/dev/voice/twilio"))
+        assertEquals("""{"api_key":"sm"}""", fetch("meka-os-dev/ai/anthropic"))
+        assertEquals("""{"api_key":"sm"}""", fetch("arn:aws:secretsmanager:eu-west-2:000000000000:secret:meka-os-dev/ai/anthropic-AbCdEf"))
+        assertEquals(listOf("/meka-os/dev/ai/anthropic", "/meka-os/dev/voice/twilio"), fromSsm)
+        assertEquals(2, fromSm.size)
+
+        // Through the one cache, exactly as before: read once, kept.
+        val cache = SecretCache(fetch = fetch, now = { now })
+        val reader = cache.reader("/meka-os/dev/ai/anthropic") { it }
+        repeat(5) { reader() }
+        assertEquals(3, fromSsm.size)
+    }
 }

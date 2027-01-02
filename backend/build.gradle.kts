@@ -25,6 +25,7 @@ dependencies {
     implementation(platform(libs.awssdk.bom))
     implementation(libs.awssdk.kms)
     implementation(libs.awssdk.secretsmanager)
+    implementation(libs.awssdk.ssm)
     implementation(libs.awssdk.polly)
     implementation(libs.awssdk.s3)
     implementation(libs.awssdk.transcribe)
