@@ -342,7 +342,41 @@ object MotionMath {
      * start ([back]). Kept within that one row's reach, everything else that was whole stays whole. When no such place
      * keeps both edges whole, the lower edge wins as [settleEdge] does, since the line with Undo sits there.
      */
-    fun settleEdges(top: Float, edge: Float, pieces: List<Pair<Float, Float>>, gap: Float, room: Float, back: Float): Float {
+    fun settleEdges(
+        top: Float, edge: Float, pieces: List<Pair<Float, Float>>, gap: Float, room: Float, back: Float,
+        keep: List<Pair<Float, Float>> = emptyList(),
+    ): Float {
+        val by = settleBoth(top, edge, pieces, gap, room, back)
+        return if (keep.isEmpty()) by else keepInView(top, edge, pieces, gap, room, back, keep, by)
+    }
+
+    /**
+     * Type pass slice 4 (the approved sizes): with the body barely taller than the sheet, typing a cap brings its field
+     * into view past the Edit category sheet's name field, and the lower edge's glide then leaves the name wholly under
+     * the head. [keep] are the pieces the sheet is about (its name field, the cap just written): when the glide [by]
+     * leaves any of them out of the body, the nearest glide that shows all of them whole and leaves both edges on no row
+     * is taken (back as well as on), else the nearest that shows them with the lower edge on no row (the line with Undo
+     * sits there), else [by] as before, as when they can't all fit. Never past what's left to scroll ([room]) or back
+     * past the body's start ([back]).
+     */
+    private fun keepInView(
+        top: Float, edge: Float, pieces: List<Pair<Float, Float>>, gap: Float, room: Float, back: Float,
+        keep: List<Pair<Float, Float>>, by: Float,
+    ): Float {
+        fun inView(p: Pair<Float, Float>, s: Float) = p.first >= top + s - 0.5f && p.second <= edge + s + 0.5f
+        if (keep.all { inView(it, by) }) return by
+        if (keep.maxOf { it.second } - keep.minOf { it.first } > edge - top) return by
+        fun cutBy(line: Float) = pieces.any { (t, b) -> t < line - 0.5f && b > line + 0.5f }
+        val lo = -back.coerceAtLeast(0f)
+        val hi = room.coerceAtLeast(0f)
+        val tries = (pieces.flatMap { (t, b) ->
+            listOf(gap, 0f).flatMap { g -> listOf(b + g - edge, t - g - edge, t - g - top, b + g - top) }
+        } + listOf(0f, by)).filter { it in lo..hi && keep.all { p -> inView(p, it) } }
+        fun nearest(ok: (Float) -> Boolean) = tries.filter(ok).minWithOrNull(compareBy<Float>({ kotlin.math.abs(it - by) }, { -it }))
+        return nearest { !cutBy(top + it) && !cutBy(edge + it) } ?: nearest { !cutBy(edge + it) } ?: by
+    }
+
+    private fun settleBoth(top: Float, edge: Float, pieces: List<Pair<Float, Float>>, gap: Float, room: Float, back: Float): Float {
         fun cutBy(line: Float) = pieces.filter { (t, b) -> t < line - 0.5f && b > line + 0.5f }
         val old = settleEdge(edge, pieces, gap, room)
         val under = cutBy(top + old)

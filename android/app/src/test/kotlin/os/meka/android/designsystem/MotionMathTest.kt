@@ -357,6 +357,27 @@ class MotionMathTest {
         assertEquals(0f, MotionMath.settleEdges(120f, 300f, rows, gap = 4f, room = 0f, back = 0f))
     }
 
+    /**
+     * Type pass slice 4 (the approved sizes): typing a cap had brought its field into view past the Edit category sheet's
+     * name field; the glide then left the name wholly under the head. The pieces the sheet is about come back whole.
+     */
+    @Test
+    fun theSheetsNameFieldAndItsCapStayInViewThroughTheGlide() {
+        // Head's line at 574, the line with Undo at 1999 (px). Title, name, Hide, the cap, MERGE INTO, two chips rows, Delete.
+        val name = 471f to 604f
+        val cap = 982f to 1266f
+        val rows = listOf(395f to 450f, name, 814f to 940f, cap, 1308f to 1421f, 1442f to 1568f, 1589f to 1715f, 1736f to 1862f)
+        // Without a piece to keep, the head's glide goes on past the name (it is cut by the head's line).
+        assertEquals(40.5f, MotionMath.settleEdges(574f, 1999f, rows, gap = 10.5f, room = 41f, back = 200f))
+        // Keeping the name and the cap: back, to the name's top right under the head, nothing cut at either edge.
+        assertEquals(-103f, MotionMath.settleEdges(574f, 1999f, rows, gap = 10.5f, room = 41f, back = 200f, keep = listOf(name, cap)))
+        // No room back: the same glide as before.
+        assertEquals(40.5f, MotionMath.settleEdges(574f, 1999f, rows, gap = 10.5f, room = 41f, back = 0f, keep = listOf(name, cap)))
+        // Already in view after the glide: the same glide.
+        assertEquals(44f, MotionMath.settleEdges(90f, 420f, listOf(100f to 130f, 140f to 200f, 400f to 448f, 470f to 518f),
+            gap = 4f, room = 500f, back = 500f, keep = listOf(140f to 200f)))
+    }
+
     @Test
     fun swipeColourDeepensAndIconPopsAtTheArmPoint() {
         assertEquals(96, MekaChoreography.swipeArmDistanceDp)

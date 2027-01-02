@@ -188,6 +188,9 @@ internal fun OwnCategorySheet(
                 // bar shows, the body drops its bottom fade, so no half-faded chips sit against the bar (that read as the
                 // bar covering them). Reduced motion jumps rather than glides. His own scrolling is never taken over.
                 val edge = rememberEdgeSettle(said, body, reduced)
+                // Type pass slice 4: after a write the glide leaves the category's name field, and a cap once set, whole in
+                // the body (typing the cap had brought its field into view past the name at the approved sizes).
+                edge.keep.clear(); edge.keep += "form-name"; if (r.cap != null) edge.keep += "cap"
                 // Found and fixing week 9, A5 slice 5 (g03 6): at rest the body ends where a row starts (core BottomWhole),
                 // as the payment sheet's does, so a Merge chips row, the cap field or a row of icons waits whole below for a
                 // scroll instead of being sliced by Cancel · Save; the body's foot is then crisp, nothing being cut.
@@ -342,6 +345,8 @@ private val OWN_SHEET_MAX = 680.dp
  */
 internal class EdgeSettle {
     val pieces = mutableMapOf<String, Rect>()
+    /** Type pass slice 4: the pieces a glide never pushes out of the body once they're whole in it (the sheet's name field). */
+    val keep = mutableSetOf<String>()
     var body = Rect.Zero
     /** Found and fixing week 9, A5 slice 5: a piece that leaves the body (the chips while New category's form shows) is forgotten, so a rule never reads where it used to be. */
     fun piece(m: Modifier, key: String): Modifier = m.then(PieceElement(this, key))
@@ -375,7 +380,8 @@ internal fun rememberEdgeSettle(said: MoneySaved?, scroll: ScrollState, reduced:
         delay(MekaMotion.expandDurationMs.toLong() + SETTLE_EXTRA_MS)
         // Week 9, A5 slice 6: both edges settle, so the glide never leaves a row half under the sheet's head.
         val by = MotionMath.settleEdges(edge.body.top, edge.body.bottom, edge.pieces.values.map { it.top to it.bottom }, gapPx,
-            (scroll.maxValue - scroll.value).toFloat(), scroll.value.toFloat())
+            (scroll.maxValue - scroll.value).toFloat(), scroll.value.toFloat(),
+            keep = edge.pieces.filterKeys { it in edge.keep }.values.map { it.top to it.bottom })
         if (by != 0f) { if (reduced) scroll.scrollBy(by) else scroll.animateScrollBy(by) }
     }
     return edge
