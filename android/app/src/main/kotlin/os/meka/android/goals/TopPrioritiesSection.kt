@@ -202,7 +202,7 @@ internal fun TopPrioritiesSection(goals: List<GoalItem>, actions: TopPrioritiesA
 @Composable
 internal fun PriorityLine(r: TopPriorityRow) {
     Row(verticalAlignment = Alignment.Top) {
-        Text("${r.number}", style = MekaType.itemTitle, color = if (r.onToday) Meka.colors.textPrimary else Meka.colors.textTertiary, // type: ok (a figure)
+        Text("${r.number}", style = MekaType.figure, color = if (r.onToday) Meka.colors.textPrimary else Meka.colors.textTertiary,
             modifier = Modifier.widthIn(min = MekaSpace.l))
         Spacer(Modifier.width(MekaSpace.xs))
         Column(Modifier.weight(1f)) {

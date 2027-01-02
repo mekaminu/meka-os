@@ -363,7 +363,7 @@ private fun DecisionCardFace(card: DecisionCard, armed: DecisionMove?, progress:
                     },
                     ink, progress, armed = progress >= 1f,
                 )
-                Text(card.label(armed), style = MekaType.itemTitle, color = ink) // type: ok (a filled button, slice 4)
+                Text(card.label(armed), style = MekaType.button, color = ink)
             }
         }
     }

@@ -263,7 +263,7 @@ private struct DayPillView: View {
         Button(action: tap) {
             VStack(spacing: MekaSpace.xxs) {
                 Text(day.letter).font(MekaType.caption).foregroundStyle(palette.textTertiary)
-                Text(day.number).font(MekaType.itemTitle).monospacedDigit() // type: ok (a day's number: slice 4's figure style)
+                Text(day.number).font(MekaType.figure).monospacedDigit()
                     .foregroundStyle(day.isToday ? palette.accent : (day.inRange ? palette.textPrimary : palette.textTertiary))
                 HStack(spacing: 2) { // rhythm: ok (the dot pips under a day number)
                     ForEach(0..<Int(day.dots), id: \.self) { _ in

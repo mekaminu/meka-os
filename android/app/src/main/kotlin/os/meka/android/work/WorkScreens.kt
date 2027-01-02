@@ -846,7 +846,7 @@ internal fun TimeStepper(label: String, minute: Int, modifier: Modifier, ink: Bo
         Text(label, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.weight(1f))
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.LESS, "$label 15 minutes earlier", atEnd = false,
             tag = "work-step-less-$label", ink = ink) { onChange((minute - STEP_MINUTES + day) % day) }
-        Text(LocalClock.formatMinute(minute), style = MekaType.itemTitle, color = Meka.colors.textPrimary) // type: ok, a stepper's figure (slice 4)
+        Text(LocalClock.formatMinute(minute), style = MekaType.figure, color = Meka.colors.textPrimary)
         os.meka.android.designsystem.StepGlyph(os.meka.android.designsystem.StepGlyphSpec.MORE, "$label 15 minutes later", atEnd = true,
             tag = "work-step-more-$label", ink = ink) { onChange((minute + STEP_MINUTES) % day) }
     }
@@ -859,7 +859,7 @@ private fun PillButton(label: String, filled: Boolean, outlined: Boolean = false
     // outline is the hairline (WorkPageGold.OUTLINE_IS_GOLD).
     val inkGold = os.meka.core.domain.WorkPageGold.OUTLINE_IS_GOLD
     Text(
-        label, style = MekaType.itemTitle, // type: ok, a filled button (slice 4)
+        label, style = MekaType.button,
         color = if (filled) Meka.colors.onAccent else if (inkGold) Meka.colors.accent else Meka.colors.textPrimary,
         modifier = Modifier.fillMaxWidth().clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)

@@ -480,7 +480,7 @@ private fun Pill(d: DayPill, lit: Boolean, modifier: Modifier, onTap: () -> Unit
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(d.letter, style = MekaType.caption, color = Meka.colors.textTertiary)
-        Text(d.number, style = MekaType.itemTitle, color = numberColor, textAlign = TextAlign.Center) // type: ok (a day's number: slice 4's figure style)
+        Text(d.number, style = MekaType.figure, color = numberColor, textAlign = TextAlign.Center)
         Row(Modifier.height(6.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) { // rhythm: ok (the dot pips under a day number)
             // Week 9 A15 (g07 10): today's number is the now mark; its busy dots are grey, as every day's.
             repeat(d.dots) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (d.isToday && os.meka.core.domain.CalendarGold.TODAY_DOTS_ARE_GOLD) Meka.colors.accent else Meka.colors.textSecondary)) }

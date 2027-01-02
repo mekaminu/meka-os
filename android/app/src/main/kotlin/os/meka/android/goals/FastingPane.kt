@@ -168,7 +168,7 @@ internal fun FastingTile(core: MekaCore, modifier: Modifier = Modifier, open: ()
             Text(v.plan.line, style = MekaType.caption, color = Meka.colors.textTertiary)
         }
         Spacer(Modifier.width(MekaSpace.xs))
-        Text("›", style = MekaType.itemTitle, color = goalsInk(GoalsPageGold.LINK_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD)) // type: ok (a glyph)
+        Text("›", style = MekaType.figure, color = goalsInk(GoalsPageGold.LINK_IS_GOLD), modifier = Modifier.goalsMark(GoalsPageGold.LINK_IS_GOLD))
     }
 }
 

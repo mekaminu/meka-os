@@ -883,7 +883,7 @@ private fun RoundButton(glyph: String, label: String, fill: Color, ink: Color, o
                 onLongClickLabel = if (onLongClick != null) "Record a voice note" else null)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Text(glyph, style = MekaType.itemTitle, color = ink) } // type: ok (a glyph)
+    ) { Text(glyph, style = MekaType.figure, color = ink) }
 }
 
 /**

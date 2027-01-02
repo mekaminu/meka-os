@@ -541,7 +541,7 @@ fun DayListPane(
                     // Week 10 A9 slice 8 (g08 6): on the open Board only the lead column's + is gold; the others the strong ink.
                     val addGold = os.meka.core.domain.DayListGold.ADD_IS_GOLD && inBoard?.lead != false
                     Text(
-                        "+", style = MekaType.itemTitle, color = if (addGold) Meka.colors.onAccent else Meka.colors.background, // type: ok (a glyph)
+                        "+", style = MekaType.figure, color = if (addGold) Meka.colors.onAccent else Meka.colors.background,
                         // Walk-through 2026-12-01 A21: a whole 48 dp wide tap (it was the 26 dp disc), bleeding over the
                         // field's free end; the disc is drawn where it was and the field keeps its width.
                         modifier = Modifier.minTouchWideInPlace().clip(RoundedCornerShape(MekaRadius.pill))

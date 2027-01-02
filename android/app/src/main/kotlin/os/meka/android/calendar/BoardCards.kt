@@ -309,7 +309,7 @@ internal object BoardType {
     val monthFolded = MekaType.nowTitle
     val date = MekaType.nowTitle
     /** "W44" beside the month: the item-title token (the cover screen: item meta), tabular figures. */
-    val week = MekaType.itemTitle.copy(fontFeatureSettings = TABULAR)
+    val week = MekaType.fittedTitle.copy(fontFeatureSettings = TABULAR)
     val weekFolded = MekaType.itemMeta.copy(fontFeatureSettings = TABULAR)
     /** Times, lengths and the budget's figures: the micro token, tabular figures. */
     val mono = MekaType.micro.copy(fontFeatureSettings = TABULAR)
@@ -377,7 +377,7 @@ private fun StepButton(
             Modifier.size(size.dp).clip(CircleShape).background(Meka.colors.surface)
                 .border(1.dp, Meka.colors.hairline, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text(glyph, style = MekaType.itemTitle, color = Meka.colors.textPrimary) }
+        ) { Text(glyph, style = MekaType.figure, color = Meka.colors.textPrimary) }
     }
 }
 

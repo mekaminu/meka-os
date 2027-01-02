@@ -502,7 +502,7 @@ internal fun shutOutlineWords() = if (ShutdownRules.OUTLINE_IS_GOLD) Meka.colors
 private fun ShutdownButton(label: String, filled: Boolean, modifier: Modifier = Modifier, outlined: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemTitle, color = if (filled) Meka.colors.onAccent else shutOutlineWords(), // type: ok (a button's label; buttons are slice 4)
+        label, style = MekaType.button, color = if (filled) Meka.colors.onAccent else shutOutlineWords(),
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().clip(shape)
             .background(if (filled) Meka.colors.accent else if (outlined) Meka.colors.surface else Meka.colors.surfaceRaised)

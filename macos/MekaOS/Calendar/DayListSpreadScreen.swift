@@ -251,7 +251,7 @@ private struct SpreadColumn: View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             if let v = model.dayList(timesOn: true, day: day) {
                 HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                    Text(column.title).font(MekaType.itemTitle).lineLimit(1)
+                    Text(column.title).font(MekaType.fittedTitle).lineLimit(1)
                         .foregroundStyle(palette.textPrimary)
                     Spacer(minLength: MekaSpace.xxs)
                     // A18: an empty day says it once (no total, no done bar), in its one line below.
@@ -360,7 +360,7 @@ private struct SpreadColumn: View {
                 }
                 .accessibilityLabel(column.placeholder)
             Button(action: add) {
-                Text("+").font(MekaType.itemTitle).foregroundStyle(addGold ? palette.onAccent : palette.background)
+                Text("+").font(MekaType.figure).foregroundStyle(addGold ? palette.onAccent : palette.background)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(addGold ? palette.accent : palette.textPrimary))
             }

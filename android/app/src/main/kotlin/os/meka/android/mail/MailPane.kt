@@ -889,7 +889,7 @@ private fun OfflineMailCard(modifier: Modifier, onTryAgain: () -> Unit) {
     ) {
         Text(LoneWordGlue.kept(MailAccountRules.OFFLINE_CARD), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         Text(
-            MailAccountRules.TRY_AGAIN, style = MekaType.itemTitle, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary, // type: ok (a filled button: slice 4)
+            MailAccountRules.TRY_AGAIN, style = MekaType.button, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
             modifier = Modifier.fillMaxWidth().clip(pill).background(if (gold) Meka.colors.accent else Meka.colors.surface)
                 .clickable(role = Role.Button) { onTryAgain() }.semantics { litGold = gold }
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
@@ -909,7 +909,7 @@ internal var SemanticsPropertyReceiver.mailConnectGold by MailConnectGoldKey
 private fun ConnectButton(label: String, gold: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(MekaRadius.pill)
     Text(
-        label, style = MekaType.itemTitle, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary, // type: ok (a filled button: slice 4)
+        label, style = MekaType.button, color = if (gold) Meka.colors.onAccent else Meka.colors.textPrimary,
         modifier = Modifier.fillMaxWidth().clip(shape).background(if (gold) Meka.colors.accent else Meka.colors.surface)
             .then(if (gold) Modifier else Modifier.border(1.dp, Meka.colors.textPrimary, shape))
             .clickable(role = Role.Button) { onClick() }.semantics { mailConnectGold = gold; litGold = gold }

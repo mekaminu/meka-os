@@ -72,7 +72,7 @@ struct GoalsScreen: View {
                             model.letMekaBook(offer.id)
                             open = offer.id
                         }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD)) // type: ok (a button, slice 4)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.button).foregroundStyle(palette.goalsInk(GoalsPageGold.shared.LINK_IS_GOLD))
                         Text(SessionRules.shared.BOOK_OFFER_CAPTION)
                             .font(MekaType.caption).foregroundStyle(palette.textTertiary)
                     }
@@ -492,7 +492,7 @@ private struct GoalDetailsView: View {
                     }
                 }
             }
-            .font(MekaType.itemTitle).foregroundStyle(palette.accent) // type: ok (menu buttons, slice 4)
+            .font(MekaType.button).foregroundStyle(palette.accent)
             // Walk-through week 5, A17: What done looks like and Why it matters are rows opening a sheet with the words
             // kept (Close · Save, Save disabled until they change; blank clears), not open boxes on the page.
             GoalAddRowButton(row: GoalTextRules.shared.targetRow(g: goal), palette: palette, inCard: true) { editing = .target }
@@ -815,7 +815,7 @@ private struct GoalNumberView: View {
                             model.setGoalNumberHabit(goal.id, pick.habitId)
                         }
                     }
-                    .font(MekaType.itemTitle).foregroundStyle(palette.accent) // type: ok (menu buttons, slice 4)
+                    .font(MekaType.button).foregroundStyle(palette.accent)
                 }
                 Button("Stop counting a number") { stopCounting() }
                     .mekaSlimPill(palette.textSecondary, fill: palette.surfaceRaised)

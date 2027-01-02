@@ -24,7 +24,7 @@ import os.meka.core.domain.TopPriorityRow
 
 /**
  * The type pass, slice 5a (docs/reviews/2027-01-type-pass.md): Goals drew its habits, goals, add rows and Top
- * priorities in the old 19 sp medium `itemTitle` or 17 sp `body`, beside Ask's 16 sp rows. Now a row is `rowTitle`
+ * priorities in the old 19 sp medium item title (retired in slice 4) or 17 sp `body`, beside Ask's 16 sp rows. Now a row is `rowTitle`
  * with its line in `itemMeta`, a card's title `cardTitle`, on Goals as on Ask. Invented words only.
  */
 @RunWith(RobolectricTestRunner::class)

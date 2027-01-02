@@ -110,7 +110,7 @@ struct TeamSheet: View {
     private func tile(_ t: TeamTile) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
             // Team, simpler: the number over its small label.
-            Text(t.value).font(MekaType.itemTitle).foregroundStyle(ink(t.lit && TeamPageRules.shared.NUMBER_IS_GOLD)) // type: ok (a figure or stepper: slice 4's figure style)
+            Text(t.value).font(MekaType.figure).foregroundStyle(ink(t.lit && TeamPageRules.shared.NUMBER_IS_GOLD))
                 .contentTransition(.numericText())
             Text(t.label).font(MekaType.caption).foregroundStyle(t.lit ? palette.textPrimary : palette.textSecondary).lineLimit(1)
         }

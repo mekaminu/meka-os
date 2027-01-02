@@ -104,7 +104,7 @@ fun ConnectCard(
         Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.l)) {
             val ready = if (recovering) reading is RecoveryKeyRules.Reading.Ok else code.isNotBlank()
             Text(
-                if (busy) "Connecting…" else "Connect", style = MekaType.itemTitle, // type: ok (a button's label; buttons are slice 4)
+                if (busy) "Connecting…" else "Connect", style = MekaType.button,
                 color = if (ready) Meka.colors.accent else Meka.colors.textTertiary,
                 // Walk-through 2026-11-15 A20: Connect, Not now and the recovery link are whole 48 dp targets (Connect and
                 // Not now were about 22 dp tall, the link about 32). The card is open only while this device isn't syncing,
@@ -118,7 +118,7 @@ fun ConnectCard(
                     }
                 }.minTouch(),
             )
-            Text("Not now", style = MekaType.itemTitle, color = Meka.colors.textSecondary, // type: ok (a button's label; buttons are slice 4)
+            Text("Not now", style = MekaType.button, color = Meka.colors.textSecondary,
                 modifier = Modifier.clickable(role = Role.Button) { words = ""; open = false }.minTouch())
         }
         if (recover != null) {

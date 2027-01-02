@@ -219,7 +219,7 @@ private fun Form(r: ReflectionView, act: ReflectionActions, onSaved: () -> Unit)
         ) { act.tick(); keepWins = !keepWins }
         Row(Modifier.padding(top = MekaSpace.xs), horizontalArrangement = Arrangement.spacedBy(MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                ReviewPageGold.SAVE, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button: slice 4)
+                ReviewPageGold.SAVE, style = MekaType.button, color = Meka.colors.onAccent,
                 // Quality gate slice 62: a 48 dp touch around the same pill. Walk-through 2026-12-01 A16: Review's one
                 // gold button while the form shows.
                 modifier = Modifier.semantics { goldAction = ReviewPageGold.gold(ReviewPageGold.SAVE, reflecting = true) }

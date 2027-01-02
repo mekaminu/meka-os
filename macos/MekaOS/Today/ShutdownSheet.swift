@@ -111,7 +111,7 @@ struct ShutdownSheet: View {
             if v.left.count > 1 {
                 // Walk-through 2026-12-06 A15: in the strong ink, never gold beside Shut down.
                 Button("Move the rest to tomorrow") { model.carryAllToTomorrow() }
-                    .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(linkInk) // type: ok (a button; buttons are slice 4)
+                    .buttonStyle(MekaPressStyle()).font(MekaType.button).foregroundStyle(linkInk)
                     .padding(.vertical, MekaSpace.xs)
             }
         }

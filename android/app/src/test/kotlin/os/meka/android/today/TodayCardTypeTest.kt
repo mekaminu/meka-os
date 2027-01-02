@@ -75,7 +75,17 @@ class TodayCardTypeTest {
         // Up next, Money and renewals already drew 17 bold; the role is the same step, so those cards don't move.
         assertEquals(MekaType.upNextCardTitle.fontSize, MekaType.cardTitle.fontSize)
         assertEquals(MekaType.upNextCardTitle.fontWeight, MekaType.cardTitle.fontWeight)
-        // Slice 4: the old 19 sp itemTitle is the look's 16 sp button step now, below a card's title.
-        check(MekaType.cardTitle.fontSize.value > MekaType.itemTitle.fontSize.value)
+        // Slice 4: the old 19 sp item title is gone; a button is the look's 16 sp semibold button step, below a card's title.
+        check(MekaType.cardTitle.fontSize.value > MekaType.button.fontSize.value)
+    }
+
+    @Test
+    fun buttonsFiguresAndFittedTitlesShareTheLooksButtonStep() {
+        // Slice 4 part 2b: itemTitle's call sites split into three named roles, drawn exactly as before (16 sp semibold).
+        for ((name, role) in listOf("button" to MekaType.button, "figure" to MekaType.figure, "fittedTitle" to MekaType.fittedTitle)) {
+            assertEquals("$name's size", 16f, role.fontSize.value)
+            assertEquals("$name's weight", 600, role.fontWeight?.weight)
+            check(role.fontSize.value == MekaType.rowTitle.fontSize.value) { "$name sits at the row step's size" }
+        }
     }
 }

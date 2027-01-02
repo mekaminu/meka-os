@@ -343,7 +343,7 @@ internal fun Week(
                     // Week 10 A9: the quiet outline (while Save is gold) is the strong ink, never a second gold.
                     val outlineInk = if (ReviewPageGold.OUTLINE_IS_GOLD) Meka.colors.accent else Meka.colors.textPrimary
                     Text(
-                        ReviewRules.DONE_REVIEWING, style = MekaType.itemTitle, color = if (outlined) outlineInk else Meka.colors.onAccent, // type: ok (a filled button: slice 4)
+                        ReviewRules.DONE_REVIEWING, style = MekaType.button, color = if (outlined) outlineInk else Meka.colors.onAccent,
                         modifier = Modifier.fillMaxWidth()
                             .semantics {
                                 goldAction = ReviewPageGold.gold(ReviewRules.DONE_REVIEWING, reflecting)
@@ -502,7 +502,7 @@ private fun ReviewedCheck(visible: Boolean, gold: Boolean) {
                 withStyle(SpanStyle(color = accent)) { append(check) }
                 append(words)
             },
-            style = MekaType.itemTitle, color = ink, // type: ok (the reviewed mark stands where the filled button was: slice 4)
+            style = MekaType.button, color = ink,
             modifier = Modifier.semantics { goldAction = false }.testTag("review-reviewed")
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),
         )

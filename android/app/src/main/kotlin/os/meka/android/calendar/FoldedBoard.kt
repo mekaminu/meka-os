@@ -446,7 +446,7 @@ internal fun FoldedMoveSheetView(
             verticalArrangement = Arrangement.spacedBy(MekaSpace.m),
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).width(MekaSpace.xl).height(4.dp).clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.hairline))
-            Text(sheet.title, style = MekaType.itemTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(sheet.title, style = MekaType.fittedTitle, color = Meka.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(BoardFoldedRules.MOVE_TO.uppercase(), style = MekaType.micro, color = Meka.colors.textSecondary, modifier = Modifier.semantics { heading() })
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),

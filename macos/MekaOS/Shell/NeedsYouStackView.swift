@@ -229,7 +229,7 @@ private struct DecisionCardFace: View {
                         .scaleEffect(MotionMath.swipeIconScale(progress, armed: progress >= 1, reduced: reduceMotion))
                         .animation(MekaMotion.approve(reduced: reduceMotion), value: progress >= 1)
                         .accessibilityHidden(true)
-                    Text(card.label(move: armed)).font(MekaType.itemTitle) // type: ok (a filled button, slice 4)
+                    Text(card.label(move: armed)).font(MekaType.button)
                 }
                 .foregroundStyle(ink)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)

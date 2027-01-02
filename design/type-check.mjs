@@ -46,7 +46,7 @@ function unstyledTexts(text) {
 
 /**
  * Roles (type pass 2027-01, docs/reviews/2027-01-type-pass.md): on the pages the pass has put on the look's seven
- * steps, a row is a rowTitle and a sheet's title a nowTitle; the old 19 sp itemTitle and 26 sp upNextTitle may not
+ * steps, a row is a rowTitle and a sheet's title a nowTitle; the 26 sp upNextTitle may not
  * come back. A figure or glyph that keeps one says `type: ok` and why. Grows a page at a time.
  */
 export const ROLE_PAGES = [
@@ -85,7 +85,7 @@ export const ROLE_DIRS = [
   // Slice 5c part 2: Review, Lists, Search, News, Mail, Notifications and Your data (with the Vault).
   /\/android\/(?:review|lists|search|news|mail|notify|export)\//, /MekaOS\/(?:Review|Lists|Search|Export)\//,
 ];
-const ROLE_RULE = [/MekaType\.(?:itemTitle|upNextTitle)\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
+const ROLE_RULE = [/MekaType\.upNextTitle\b/g, "off the look's steps on a role page: a row is MekaType.rowTitle, a card's title cardTitle, a sheet's title nowTitle"];
 
 /**
  * Page titles (type pass slice 3): under Ask and Goals, on both apps, a page's name is MekaType.pageTitle. A page title
@@ -117,6 +117,13 @@ function pageTitleOffences(path, lines) {
   return out;
 }
 
+/**
+ * Retired tokens (type pass slice 4 part 2b, 2027-01): the old itemTitle step is gone from tokens.json; a button is
+ * MekaType.button, a figure or glyph MekaType.figure, the Week board's and the watch's fitted titles MekaType.fittedTitle,
+ * a row rowTitle. Refused everywhere, `type: ok` or not, so it never comes back under another page's exception.
+ */
+const RETIRED = [/MekaType\.itemTitle\b/g, "itemTitle is retired: a button is MekaType.button, a figure or glyph MekaType.figure, a fitted board title MekaType.fittedTitle, a row MekaType.rowTitle"];
+
 export function offences(path, text) {
   const kotlin = path.endsWith('.kt');
   const base = kotlin ? KOTLIN : path.endsWith('.swift') ? SWIFT : [];
@@ -124,6 +131,8 @@ export function offences(path, text) {
   const out = [];
   const lines = text.split('\n');
   lines.forEach((line, i) => {
+    RETIRED[0].lastIndex = 0;
+    if (!/^\s*import\s/.test(line) && RETIRED[0].test(line)) { out.push(`${path}:${i + 1}: ${RETIRED[1]}\n    ${line.trim()}`); return; }
     if (/type: ok/.test(line) || /^\s*import\s/.test(line)) return;
     for (const [re, why] of rules) {
       re.lastIndex = 0;
@@ -171,13 +180,16 @@ if (process.argv.includes('--self-test')) {
     ['a.swift', 'Image(systemName: "x").font(.caption2)', 1],
     ['a.swift', '.font(.headline)', 1],
     ['a.swift', 'Text("x").font(MekaType.captionStrong)', 0],
-    ['a.swift', '.font(free ? MekaType.body : MekaType.itemTitle)', 0],
+    ['a.swift', '.font(free ? MekaType.body : MekaType.itemTitle)', 1],
+    ['a.swift', '.font(free ? MekaType.body : MekaType.button)', 0],
     ['a.swift', 'Text("12").monospacedDigit()', 0],
     ['a.swift', '.font(.system(size: base * 0.34)) // type: ok (an icon size)', 0],
     ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.itemTitle)', 1],
     ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.rowTitle)', 0],
-    ['x/today/TaskDetailRows.kt', 'Text(time, style = MekaType.itemTitle) // type: ok (a figure)', 0],
-    ['x/calendar/BoardCards.kt', 'Text("x", style = MekaType.itemTitle)', 0],
+    ['x/today/TaskDetailRows.kt', 'Text(time, style = MekaType.itemTitle) // type: ok (a figure)', 1],
+    ['x/today/TaskDetailRows.kt', 'Text(time, style = MekaType.figure)', 0],
+    ['x/calendar/BoardCards.kt', 'Text("x", style = MekaType.itemTitle)', 1],
+    ['x/calendar/BoardCards.kt', 'Text("x", style = MekaType.fittedTitle)', 0],
     ['x/today/TodayRoute.kt', 'Text("x", style = MekaType.itemTitle)', 1],
     ['x/today/DateNightCardView.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
     ['MekaOS/Today/DayListSheet.swift', 'Text(t).font(MekaType.upNextTitle)', 1],
@@ -191,14 +203,15 @@ if (process.argv.includes('--self-test')) {
     ['android/app/src/main/kotlin/os/meka/android/ask/SchoolPane.kt', 'Text(card.title, style = MekaType.itemTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/ask/SchoolPane.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
     ['macos/MekaOS/Ask/BinsSheet.swift', 'Text(bin.name).font(MekaType.upNextTitle)', 1],
-    ['macos/MekaOS/Ask/LeaveSheet.swift', 'Text(value).font(MekaType.itemTitle) // type: ok (a figure)', 0],
+    ['macos/MekaOS/Ask/LeaveSheet.swift', 'Text(value).font(MekaType.figure)', 0],
     ['android/app/src/main/kotlin/os/meka/android/goals/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/goals/GoalsPane.kt', 'Text(x, style = MekaType.rowTitle)', 0],
     ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(habit.title).font(MekaType.itemTitle)', 1],
-    ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(n).font(MekaType.itemTitle) // type: ok (a figure)', 0],
-    ['android/app/src/main/kotlin/os/meka/android/today/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 0],
+    ['macos/MekaOS/Goals/GoalsScreen.swift', 'Text(n).font(MekaType.figure)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/today/GoalsPane.kt', 'Text(x, style = MekaType.itemTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/review/ReviewRoute.kt', 'Text(h.title, style = MekaType.itemTitle)', 1],
-    ['android/app/src/main/kotlin/os/meka/android/export/YourData.kt', 'Text(label, style = MekaType.itemTitle) // type: ok (a filled button)', 0],
+    ['android/app/src/main/kotlin/os/meka/android/export/YourData.kt', 'Text(label, style = MekaType.itemTitle) // type: ok (a filled button)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/export/YourData.kt', 'Text(label, style = MekaType.button)', 0],
     ['macos/MekaOS/Search/SearchSheet.swift', 'Text(hit.title).font(MekaType.itemTitle)', 1],
     ['macos/MekaOS/Today/NewsSheet.swift', 'Text(d.item.title).font(MekaType.upNextTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/today/DecisionStack.kt', 'Text(card.title, style = MekaType.upNextTitle)', 1],

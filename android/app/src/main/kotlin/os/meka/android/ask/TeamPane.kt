@@ -269,7 +269,7 @@ private fun Tile(t: TeamTile, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs),
     ) {
         // "Team, simpler": the number over its small label.
-        Text(t.value, style = MekaType.itemTitle, color = teamInk(t.lit && TeamPageRules.NUMBER_IS_GOLD), maxLines = 1, // type: ok (a number tile: slice 4)
+        Text(t.value, style = MekaType.figure, color = teamInk(t.lit && TeamPageRules.NUMBER_IS_GOLD), maxLines = 1,
             modifier = Modifier.semantics { litGold = t.lit && TeamPageRules.NUMBER_IS_GOLD })
         Text(t.label, style = MekaType.caption, color = if (t.lit) Meka.colors.textPrimary else Meka.colors.textSecondary, maxLines = 1)
     }

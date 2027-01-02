@@ -46,7 +46,7 @@ struct WhenRow: View {
                         HStack(spacing: MekaSpace.xs) {
                             if let m = minute(v) {
                                 step("‹", "15 minutes earlier") { model.setWhen(task.id, day: v.day, minute: Int(TaskWhenRules.shared.step(minute: Int32(m), steps: -1))) }
-                                Text(v.timeLabel ?? "").font(MekaType.itemTitle).monospacedDigit() // type: ok (a figure: the time)
+                                Text(v.timeLabel ?? "").font(MekaType.figure).monospacedDigit()
                                     .contentTransition(.opacity)
                                     .animation(MekaMotion.appear(reduced: reduceMotion), value: v.timeLabel)
                                 step("›", "15 minutes later") { model.setWhen(task.id, day: v.day, minute: Int(TaskWhenRules.shared.step(minute: Int32(m), steps: 1))) }
@@ -99,7 +99,7 @@ struct WhenRow: View {
 
     private func step(_ symbol: String, _ description: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol).font(MekaType.itemTitle).foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary) // type: ok (a glyph)
+            Text(symbol).font(MekaType.figure).foregroundStyle(TaskSheetGold.shared.LINK_IS_GOLD ? palette.accent : palette.textPrimary)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.surfaceRaised))
         }

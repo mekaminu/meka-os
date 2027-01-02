@@ -289,7 +289,7 @@ struct EventDetailSheet: View {
                         MekaHaptics.tick()
                         openURL(url)
                     } label: {
-                        Text(join.label).font(MekaType.itemTitle).frame(maxWidth: .infinity) // type: ok (the filled Join button: slice 4)
+                        Text(join.label).font(MekaType.button).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(palette.accent) // week 9 A15: Join is the sheet's one gold (EventDetailGold)
@@ -496,7 +496,7 @@ private struct MatchResultView: View {
         HStack(spacing: MekaSpace.xs) {
             Text(label).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             Button("−") { step(side, by: -1) }.buttonStyle(MekaPressStyle())
-            Text(value < 0 ? "–" : "\(value)").font(MekaType.itemTitle).foregroundStyle(palette.textPrimary) // type: ok (a score: slice 4's figure style)
+            Text(value < 0 ? "–" : "\(value)").font(MekaType.figure).foregroundStyle(palette.textPrimary)
                 .monospacedDigit()
                 .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(max(value, 0))))
                 .animation(MekaMotion.appear(reduced: reduceMotion), value: value)

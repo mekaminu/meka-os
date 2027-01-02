@@ -130,7 +130,7 @@ struct AddEventSheet: View {
             VStack(alignment: .leading, spacing: MekaSpace.xs) {
                 HStack(spacing: MekaSpace.xs) {
                     step("‹", "15 minutes earlier") { MekaHaptics.tick(); set(f.stepTime(steps: -1)) }
-                    Text(start).font(MekaType.itemTitle).monospacedDigit() // type: ok (the start time: slice 4's figure style)
+                    Text(start).font(MekaType.figure).monospacedDigit()
                         .foregroundStyle(palette.textPrimary)
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: start)
@@ -315,7 +315,7 @@ struct AddEventSheet: View {
 
     private func step(_ symbol: String, _ description: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(symbol).font(MekaType.itemTitle).foregroundStyle(palette.accent) // type: ok (a stepper glyph)
+            Text(symbol).font(MekaType.figure).foregroundStyle(palette.accent)
                 .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xxs)
                 .background(Capsule().fill(palette.surfaceRaised))
         }

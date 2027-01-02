@@ -131,7 +131,7 @@ fun PlanWeekPane(
             val enabled = !last || p.canAccept
             Text(
                 if (last) PlanWeekRules.ACCEPT else PlanWeekRules.NEXT,
-                style = MekaType.itemTitle, // type: ok (the filled Next / Accept button: slice 4)
+                style = MekaType.button,
                 color = if (enabled) Meka.colors.onAccent else Meka.colors.textTertiary,
                 modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill))
                     .background(if (enabled) Meka.colors.accent else Meka.colors.surfaceRaised)

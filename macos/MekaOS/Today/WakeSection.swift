@@ -49,7 +49,7 @@ struct WakeSection: View {
                         .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 } else {
                     Button("Set alarm") { model.setWake(minute) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink) // type: ok (a button, slice 4)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.button).foregroundStyle(ink)
                 }
             }
             // Found and fixing week 10, A7 (g12 4), as the Fold: the line wraps between its parts, dropping the dot there,

@@ -448,7 +448,7 @@ struct NewsThumb: View {
     let item: NewsItem
     let palette: MekaPalette
     var corner: CGFloat = MekaRadius.s
-    var initialFont: Font = MekaType.itemTitle // type: ok (the tile's initial, a glyph)
+    var initialFont: Font = MekaType.figure
     /// False on News itself, whose one gold is its lead (`NewsGold`); Today's cards keep the accent tile.
     var gold: Bool = true
     @State private var picture: NSImage?

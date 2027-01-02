@@ -286,7 +286,7 @@ struct SpendPlansSheet: View {
             Text(SpendPlanRules.shared.SAME_HEAD).font(MekaType.body).foregroundStyle(palette.textPrimary)
             HStack(spacing: MekaSpace.m) {
                 stepButton("−", "Less each") { model.stepSpendPlanEach(plan.id, up: false) }
-                Text(f.each).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary).contentTransition(.numericText()) // type: ok (a figure or stepper: slice 4's figure style)
+                Text(f.each).font(MekaType.figure).foregroundStyle(palette.textPrimary).contentTransition(.numericText())
                     .animation(MekaMotion.appear(reduced: reduceMotion), value: f.each)
                 stepButton("+", "More each") { model.stepSpendPlanEach(plan.id, up: true) }
             }

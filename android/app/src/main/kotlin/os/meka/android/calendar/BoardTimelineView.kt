@@ -129,7 +129,7 @@ internal fun DayTimelineView(
                     verticalAlignment = Alignment.Bottom,
                 ) {
                     Text(
-                        timeline.title, style = if (besideWeek) BoardType.dateDense else MekaType.itemTitle,
+                        timeline.title, style = if (besideWeek) BoardType.dateDense else MekaType.fittedTitle,
                         color = Meka.colors.textPrimary, maxLines = 1,
                     )
                     Spacer(Modifier.weight(1f))

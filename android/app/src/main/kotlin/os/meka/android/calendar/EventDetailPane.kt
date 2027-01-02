@@ -391,7 +391,7 @@ private fun DetailContent(
 
         d.join?.let { j ->
             Text(
-                j.label, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (the filled Join button: slice 4)
+                j.label, style = MekaType.button, color = Meka.colors.onAccent,
                 modifier = Modifier.fillMaxWidth().padding(bottom = MekaSpace.l).appear(rememberAppearance(1))
                     .clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                     .clickable(role = Role.Button) {
@@ -612,7 +612,7 @@ private fun ScoreStepper(label: String, value: Int, reduced: Boolean, minus: () 
             targetState = value,
             transitionSpec = { fadeIn(MekaMotion.appear(reduced)) togetherWith fadeOut(MekaMotion.appear(reduced)) },
             label = "score-$label",
-        ) { v -> Text(if (v < 0) "–" else "$v", style = MekaType.itemTitle, color = Meka.colors.textPrimary) } // type: ok (a score: slice 4's figure style)
+        ) { v -> Text(if (v < 0) "–" else "$v", style = MekaType.figure, color = Meka.colors.textPrimary) }
         ActionChip("+") { plus() }
     }
 }

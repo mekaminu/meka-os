@@ -547,7 +547,7 @@ private fun NewsDetailSheet(core: MekaCore, d: NewsDetail, onClose: () -> Unit, 
                 val url = s.item.url
                 if (url != null) {
                     Text(
-                        "Read full story", style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button: slice 4)
+                        "Read full story", style = MekaType.button, color = Meka.colors.onAccent,
                         modifier = Modifier.padding(top = MekaSpace.xl).fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill))
                             .background(Meka.colors.accent)
                             .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }

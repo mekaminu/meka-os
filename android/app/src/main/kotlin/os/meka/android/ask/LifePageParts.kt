@@ -555,7 +555,7 @@ internal fun LifeEmptyCard(line: String, button: String, modifier: Modifier = Mo
     ) {
         Text(os.meka.core.domain.LoneWordGlue.kept(line), style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         Text(
-            button, style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (a filled button; buttons move off itemTitle in slice 4)
+            button, style = MekaType.button, color = Meka.colors.onAccent,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                 .clickable(role = Role.Button) { onClick() }.minTouch()
                 .padding(horizontal = MekaSpace.l, vertical = MekaSpace.xs),

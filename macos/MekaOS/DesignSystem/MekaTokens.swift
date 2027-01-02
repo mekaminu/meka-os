@@ -123,8 +123,12 @@ enum MekaType {
     static var sectionLabelTracking: CGFloat { 0.80 * MekaTextScale.shared.factor }
     static var cardLabel: Font { Font.system(size: MekaTextScale.size(10), weight: .semibold) }
     static var cardLabelTracking: CGFloat { 0.80 * MekaTextScale.shared.factor }
-    static var itemTitle: Font { Font.system(size: MekaTextScale.size(13), weight: .semibold) }
-    static var itemTitleTracking: CGFloat { -0.07 * MekaTextScale.shared.factor }
+    static var button: Font { Font.system(size: MekaTextScale.size(13), weight: .semibold) }
+    static var buttonTracking: CGFloat { -0.07 * MekaTextScale.shared.factor }
+    static var figure: Font { Font.system(size: MekaTextScale.size(13), weight: .semibold) }
+    static var figureTracking: CGFloat { -0.07 * MekaTextScale.shared.factor }
+    static var fittedTitle: Font { Font.system(size: MekaTextScale.size(13), weight: .semibold) }
+    static var fittedTitleTracking: CGFloat { -0.07 * MekaTextScale.shared.factor }
     static var itemMeta: Font { Font.system(size: MekaTextScale.size(12), weight: .regular) }
     static var itemMetaTracking: CGFloat { 0.00 * MekaTextScale.shared.factor }
     static var upNextTitle: Font { Font.system(size: MekaTextScale.size(20), weight: .semibold) }

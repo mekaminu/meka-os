@@ -200,7 +200,7 @@ struct DayListSheet: View {
                 }
                 .accessibilityLabel(DayListRules.shared.PLACEHOLDER)
             Button(action: add) {
-                Text("+").font(MekaType.itemTitle).foregroundStyle(palette.onAccent) // type: ok (a glyph)
+                Text("+").font(MekaType.figure).foregroundStyle(palette.onAccent)
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(palette.accent))
             }

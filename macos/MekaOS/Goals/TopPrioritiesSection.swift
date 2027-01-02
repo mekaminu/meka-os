@@ -68,7 +68,7 @@ struct TopPrioritiesSection: View {
     private func row(_ r: TopPriorityRow, index i: Int, count: Int) -> some View {
         VStack(alignment: .leading, spacing: MekaSpace.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MekaSpace.xs) {
-                Text("\(r.number)").font(MekaType.itemTitle).monospacedDigit() // type: ok (a figure)
+                Text("\(r.number)").font(MekaType.figure).monospacedDigit()
                     .foregroundStyle(r.onToday ? palette.textPrimary : palette.textTertiary)
                     .frame(minWidth: MekaSpace.l, alignment: .leading)
                 VStack(alignment: .leading, spacing: MekaSpace.xxs) {

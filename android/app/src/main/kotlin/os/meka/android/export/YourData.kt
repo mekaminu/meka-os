@@ -272,7 +272,7 @@ private fun ExportButton(label: String, gold: Boolean, enabled: Boolean = true, 
             .padding(horizontal = MekaSpace.l, vertical = MekaSpace.m),
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(label, style = MekaType.itemTitle, color = when { // type: ok (a filled button: slice 4)
+        Text(label, style = MekaType.button, color = when {
             gold -> Meka.colors.onAccent
             !enabled -> Meka.colors.textTertiary
             else -> Meka.colors.textPrimary

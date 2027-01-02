@@ -152,7 +152,7 @@ fun PlanPane(
         }
         if (!p.isEmpty) {
             Text(
-                "Apply plan", style = MekaType.itemTitle, color = Meka.colors.onAccent, // type: ok (the filled button's label, as Shut down's; buttons are a later slice)
+                "Apply plan", style = MekaType.button, color = Meka.colors.onAccent,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.accent)
                     .clickable(role = Role.Button) {
                         haptics.light()

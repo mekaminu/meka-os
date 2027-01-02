@@ -36,7 +36,7 @@ fun StepGlyph(glyph: String, description: String, atEnd: Boolean, tag: String? =
         contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.Center,
     ) {
         // Walk-through 2026-12-01 A16: [ink] draws the glyph in the page's ink where another action is the page's one gold.
-        Text(glyph, style = MekaType.itemTitle, color = if (ink) Meka.colors.textPrimary else Meka.colors.accent, textAlign = TextAlign.Center,
+        Text(glyph, style = MekaType.figure, color = if (ink) Meka.colors.textPrimary else Meka.colors.accent, textAlign = TextAlign.Center,
             modifier = Modifier.let { m -> tag?.let { m.testTag("$it-glyph") } ?: m })
     }
 }

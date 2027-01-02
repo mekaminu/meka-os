@@ -527,7 +527,7 @@ private fun GotItCheck(visible: Boolean) {
             Modifier.testTag(BRIEF_READ_LINE_TAG).semantics(mergeDescendants = true) { contentDescription = BRIEF_READ_LINE },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("✓", style = MekaType.itemTitle, color = Meka.colors.accent) // type: ok (a glyph)
+            Text("✓", style = MekaType.figure, color = Meka.colors.accent)
             Spacer(Modifier.width(MekaSpace.xs))
             Text(BRIEF_READ_LINE, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
         }
@@ -538,7 +538,7 @@ private fun GotItCheck(visible: Boolean) {
 private fun BriefButton(label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Text(
         // Walk-through 2026-12-06 A15: Got it is filled gold (the lead); the read brief's Done is quiet, its word in ink.
-        label, style = MekaType.itemTitle, // type: ok (a button's label; buttons are slice 4)
+        label, style = MekaType.button,
         color = when { filled -> Meka.colors.onAccent; BriefGold.DONE_IS_GOLD -> Meka.colors.accent; else -> Meka.colors.textPrimary },
         modifier = modifier.fillMaxWidth().semantics { litGold = if (filled) BriefGold.GOT_IT_IS_GOLD else BriefGold.DONE_IS_GOLD }
             .clip(RoundedCornerShape(MekaRadius.pill))

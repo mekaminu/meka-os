@@ -1222,7 +1222,7 @@ struct MoneySheet: View {
             if let bal = sh.balanceLine {
                 VStack(alignment: .leading, spacing: 0) {
                     if let l = sh.sinceLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                    Text(bal).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(sh.balanceLit && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity) // type: ok (a figure or stepper: slice 4's figure style)
+                    Text(bal).font(MekaType.figure).foregroundStyle(palette.spendInk(sh.balanceLit && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity)
                     if let l = sh.youLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let l = sh.partnerLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let l = sh.splitLine { Text(l).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
@@ -1334,7 +1334,7 @@ struct MoneySheet: View {
             if let profit = b.profitLine {
                 VStack(alignment: .leading, spacing: 0) {
                     if let y = b.yearLine { Text(y).font(MekaType.caption).foregroundStyle(palette.textTertiary) }
-                    Text(profit).font(MekaType.itemTitle).foregroundStyle(palette.spendInk(b.profitUp && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity) // type: ok (a figure or stepper: slice 4's figure style)
+                    Text(profit).font(MekaType.figure).foregroundStyle(palette.spendInk(b.profitUp && MoneyMoreGold.shared.FIGURE_IS_GOLD)).contentTransition(.opacity)
                     if let i = b.inLine { Text(i).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                     if let o = b.outLine { Text(o).font(MekaType.caption).foregroundStyle(palette.textSecondary).contentTransition(.opacity) }
                 }

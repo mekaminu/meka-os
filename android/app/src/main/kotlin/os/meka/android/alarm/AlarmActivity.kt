@@ -178,7 +178,7 @@ private fun AlarmScreen(ring: AlarmRing, onSnooze: () -> Unit, onDismiss: () -> 
         ) { line -> Text(line ?: "", style = MekaType.caption, color = Meka.colors.textTertiary) }
         Spacer(Modifier.weight(1f))
         Text(
-            "Snooze ${AlarmRules.SNOOZE_MIN} min", style = MekaType.itemTitle, color = Meka.colors.textPrimary, // type: ok (a button, slice 4)
+            "Snooze ${AlarmRules.SNOOZE_MIN} min", style = MekaType.button, color = Meka.colors.textPrimary,
             modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).background(Meka.colors.surfaceRaised)
                 .clickable(role = Role.Button) { haptics.tick(); onSnooze() }
                 .padding(horizontal = MekaSpace.xl, vertical = MekaSpace.m),
@@ -250,7 +250,7 @@ private fun DismissSlider(onDismiss: () -> Unit) {
                 drawCircle(accent.copy(alpha = 0.22f * MotionMath.breathGlow(b) + 0.2f * fraction), radius = r * (0.9f + 0.1f * MotionMath.breathScale(b)))
                 drawCircle(accent, radius = r * 0.78f)
             }
-            Text("›", style = MekaType.itemTitle, color = Meka.colors.onAccent) // type: ok (a glyph)
+            Text("›", style = MekaType.figure, color = Meka.colors.onAccent)
         }
     }
 }

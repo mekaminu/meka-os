@@ -198,7 +198,7 @@ fun AddEventPane(
                 horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
                 Step("‹", "15 minutes earlier") { haptics.tick(); set(f.stepTime(-1)) }
-                FadeLine(start) { Text(it, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.padding(horizontal = MekaSpace.xs)) } // type: ok (the start time: slice 4's figure style)
+                FadeLine(start) { Text(it, style = MekaType.figure, color = Meka.colors.textPrimary, modifier = Modifier.padding(horizontal = MekaSpace.xs)) }
                 Step("›", "15 minutes later") { haptics.tick(); set(f.stepTime(1)) }
                 v.endLabel?.let { end ->
                     FadeLine("until $end") { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary, modifier = Modifier.padding(start = MekaSpace.xs)) }
@@ -384,7 +384,7 @@ private fun FormChip(label: String, lit: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Step(symbol: String, description: String, onClick: () -> Unit) {
     Text(
-        symbol, style = MekaType.itemTitle, color = Meka.colors.accent, // type: ok (a stepper glyph)
+        symbol, style = MekaType.figure, color = Meka.colors.accent,
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }

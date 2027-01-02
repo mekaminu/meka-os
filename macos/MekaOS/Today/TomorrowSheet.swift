@@ -176,7 +176,7 @@ private struct TomorrowTaskRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: MekaSpace.m) {
             Button { model.complete(taskId) } label: {
-                Image(systemName: "circle").font(MekaType.itemTitle).foregroundStyle(palette.textSecondary)
+                Image(systemName: "circle").font(MekaType.figure).foregroundStyle(palette.textSecondary)
             }
             .buttonStyle(MekaPressStyle())
             .accessibilityLabel("Complete \(row.title)")

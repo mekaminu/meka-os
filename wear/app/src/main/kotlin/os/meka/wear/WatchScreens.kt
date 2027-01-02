@@ -331,7 +331,7 @@ private fun DayColumn(
                 verticalArrangement = Arrangement.spacedBy(MekaSpace.xs),
             ) {
                 Line(v.label, MekaType.captionStrong.copy(color = if (v.lit) C.accent else C.textSecondary), maxLines = 1)
-                Line(v.title, MekaType.itemTitle.copy(color = C.textPrimary), maxLines = 3)
+                Line(v.title, MekaType.fittedTitle.copy(color = C.textPrimary), maxLines = 3)
                 v.line?.let { Line(it, MekaType.caption.copy(color = C.textSecondary)) }
                 if (v.buttons.isNotEmpty()) Spacer(Modifier.height(MekaSpace.xxs))
                 for (b in v.buttons) {
@@ -1275,7 +1275,7 @@ private fun FastRow(f: os.meka.core.domain.WatchFast, reduced: Boolean, onButton
                     drawCircle(androidx.compose.ui.graphics.lerp(light, androidx.compose.ui.graphics.Color.White, 0.5f), 4.5.dp.toPx(), p)
                 }
             }
-            BasicText(f.clock, style = MekaType.itemTitle.copy(color = C.textPrimary, fontFeatureSettings = "tnum"), maxLines = 1)
+            BasicText(f.clock, style = MekaType.figure.copy(color = C.textPrimary, fontFeatureSettings = "tnum"), maxLines = 1)
         }
         Line(f.title.uppercase(), MekaType.captionStrong.copy(color = C.textSecondary), maxLines = 1)
         if (f.stage.isNotBlank()) Line(f.stage, MekaType.metaStrong.copy(color = C.textPrimary), maxLines = 1)

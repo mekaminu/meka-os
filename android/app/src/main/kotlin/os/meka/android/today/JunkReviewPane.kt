@@ -155,7 +155,7 @@ internal fun JunkReviewPane(core: MekaCore, cardId: String, undo: (String, (susp
                             }
                             .minTouch().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xs),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, style = MekaType.itemTitle, color = Meka.colors.onAccent) } // type: ok (a filled button, slice 4)
+                    ) { Text(label, style = MekaType.button, color = Meka.colors.onAccent) }
                 }
                 Text(r.note, style = MekaType.itemMeta, color = Meka.colors.textTertiary)
             }

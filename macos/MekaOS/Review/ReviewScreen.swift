@@ -158,7 +158,7 @@ struct ReviewScreen: View {
                 if v.reviewed {
                     // The finish control keeps its words once done (A18 g4b 14): the check and "Done reviewing".
                     Text(ReviewRules.shared.DONE_REVIEWING_MARK)
-                        .font(MekaType.itemTitle) // type: ok (the reviewed mark stands where the filled button was: slice 4)
+                        .font(MekaType.button)
                         .foregroundStyle(ReviewPageGold.shared.checkIsGold(reflecting: reflecting) ? palette.accent : palette.textPrimary)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                     if let l = v.reviewedLine { Text(LoneWordGlue.shared.kept(line: l)).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary) }

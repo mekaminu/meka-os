@@ -67,7 +67,7 @@ struct JunkReviewSheet: View {
                 HStack(spacing: MekaSpace.xs) {
                     Button(r.approveLabel) { model.approveJunkReview() }
                         .buttonStyle(MekaPressStyle())
-                        .font(MekaType.itemTitle) // type: ok (a filled button, slice 4)
+                        .font(MekaType.button)
                         .foregroundStyle(palette.accent)
                         .padding(.horizontal, MekaSpace.m).padding(.vertical, MekaSpace.xs)
                         .background(palette.surface, in: Capsule())

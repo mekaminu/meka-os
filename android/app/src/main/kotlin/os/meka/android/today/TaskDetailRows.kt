@@ -112,7 +112,7 @@ internal fun WhenSection(task: Task, actions: TodayActions) {
                 } else {
                     StepText("‹", "15 minutes earlier") { haptics.tick(); actions.setWhen(task.id, v.day, TaskWhenRules.step(minute, -1)) }
                     FadeText(TaskWhenRules.timeLabel(minute)) {
-                        Text(it, style = MekaType.itemTitle, color = Meka.colors.textPrimary, modifier = Modifier.padding(horizontal = MekaSpace.xs)) // type: ok (a figure: the time)
+                        Text(it, style = MekaType.figure, color = Meka.colors.textPrimary, modifier = Modifier.padding(horizontal = MekaSpace.xs))
                     }
                     StepText("›", "15 minutes later") { haptics.tick(); actions.setWhen(task.id, v.day, TaskWhenRules.step(minute, 1)) }
                     Spacer(Modifier.padding(start = MekaSpace.xs))
@@ -201,7 +201,7 @@ private fun WhenChip(label: String, lit: Boolean, onClick: () -> Unit) {
 @Composable
 private fun StepText(symbol: String, description: String, onClick: () -> Unit) {
     Text(
-        symbol, style = MekaType.itemTitle, color = sheetInk(TaskSheetGold.LINK_IS_GOLD), // type: ok (a glyph)
+        symbol, style = MekaType.figure, color = sheetInk(TaskSheetGold.LINK_IS_GOLD),
         modifier = Modifier.minTouchInPlace().clip(RoundedCornerShape(MekaRadius.pill))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }

@@ -205,18 +205,18 @@ struct LeaveSheet: View {
         HStack(spacing: MekaSpace.xs) {
             Text(title).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
             Spacer()
-            Button("−", action: less).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD)) // type: ok (a figure or stepper: slice 4's figure style)
+            Button("−", action: less).buttonStyle(MekaPressStyle()).font(MekaType.figure).foregroundStyle(ink(gold.STEPPER_IS_GOLD))
                 .accessibilityLabel("\(title): fewer")
             // A19: centred in the widest value's width, so − and + line up on both steppers.
-            Text(LeavePageRules.shared.STEPPER_WIDEST).font(MekaType.itemTitle).hidden() // type: ok (a figure or stepper: slice 4's figure style)
+            Text(LeavePageRules.shared.STEPPER_WIDEST).font(MekaType.figure).hidden()
                 .accessibilityHidden(true)
                 .overlay {
-                    Text(value).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary) // type: ok (a figure or stepper: slice 4's figure style)
+                    Text(value).font(MekaType.figure).foregroundStyle(palette.textPrimary)
                         .fixedSize()
                         .contentTransition(.opacity)
                         .animation(MekaMotion.appear(reduced: reduceMotion), value: value)
                 }
-            Button("+", action: more).buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink(gold.STEPPER_IS_GOLD)) // type: ok (a figure or stepper: slice 4's figure style)
+            Button("+", action: more).buttonStyle(MekaPressStyle()).font(MekaType.figure).foregroundStyle(ink(gold.STEPPER_IS_GOLD))
                 .accessibilityLabel("\(title): more")
         }
     }
