@@ -177,3 +177,13 @@ shots on the cover and inner screens, saved as `look-cover-dark-many` and `look-
 `cover-dark-many` and `inner-dark-many` (shot only, not judged). On Meka's yes (board: Needs Meka #67), part 2 moves
 the values for real on both apps (the Mac: label 10, greeting 22), takes buttons off `itemTitle`, retires it and lets
 every readable check run on the new sizes.
+
+**Slice 4 part 2a (landed 2027-01-02, after Meka's yes at 13:42): the look's sizes are the app's.** `tokens.json`
+holds the approved values as the tokens' own (no `look` copies left): itemMeta and metaStrong 14 (Mac 12), body 16
+(Mac 13), sectionLabel and cardLabel one label style at 11 semibold, 0.08 em (Mac 10, as MacLook draws its labels),
+greeting 28 bold (Mac 22 semibold), itemTitle 16 semibold (Mac 13 semibold, MacLook's button). The preview switch
+(`TypeLook`), its test and the `look-*` shots are gone; every screen test's readable, broken-word and sensible checks
+now judge the new sizes on the Fold, the watch shares the tokens, and the Mac's generated `MekaTokens.swift` moves with
+them (Mac checked nightly). Left for part 2b: the remaining `itemTitle` call sites (filled buttons, figures, glyphs,
+the Week board's fitted steps) move to named roles (a `button` step for buttons; figures keep their own mark), then
+`itemTitle` is retired and the type check refuses it.

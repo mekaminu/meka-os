@@ -37,7 +37,6 @@ import org.robolectric.annotation.GraphicsMode
 import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
-import os.meka.android.designsystem.TypeLook
 import os.meka.android.fold.NOW_CHIP_TAG
 import os.meka.android.fold.NOW_CARD_TAG
 import os.meka.android.today.TASK_ROW_TAG
@@ -781,27 +780,6 @@ class TodayScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.COVER)
     fun coverManyLight() = shoot("cover-light-many", Fill.MANY, ThemeChoice.LIGHT)
-
-    /**
-     * Type pass slice 4's before/after for Meka (docs/reviews/2027-01-type-pass.md): the same full day drawn at the
-     * approved look's values ([TypeLook]: meta 14, body 16, label 11, greeting 28, buttons 16 semibold), saved as
-     * `look-…` beside `cover-dark-many` and `inner-dark-many`. Only shot, not judged: the look lands after his yes.
-     */
-    private fun shootLook(name: String) {
-        TypeLook.preview = true
-        try {
-            show(Fill.MANY)
-            compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("today", name))
-        } finally {
-            TypeLook.preview = false
-        }
-    }
-
-    @Test @Config(qualifiers = ScreenShots.COVER)
-    fun coverManyLook() = shootLook("look-cover-dark-many")
-
-    @Test @Config(qualifiers = ScreenShots.INNER)
-    fun innerManyLook() = shootLook("look-inner-dark-many")
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerEmpty() = shoot("inner-dark-empty", Fill.EMPTY)

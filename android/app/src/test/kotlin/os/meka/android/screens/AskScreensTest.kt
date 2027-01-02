@@ -55,7 +55,6 @@ import os.meka.android.designsystem.Meka
 import os.meka.android.designsystem.MekaSpace
 import os.meka.android.designsystem.MekaTheme
 import os.meka.android.designsystem.ThemeChoice
-import os.meka.android.designsystem.TypeLook
 import os.meka.core.domain.HabitTiming
 import os.meka.core.domain.LifeTileRules
 import os.meka.core.domain.ObligationKind
@@ -114,12 +113,7 @@ class AskScreensTest {
         core.addWaiting("The quote for the fence", "Casey", 3)
     }
 
-    private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK, look: Boolean = false) {
-        if (look) {
-            TypeLook.preview = true
-            try { shoot(name, fill, theme, look = false) } finally { TypeLook.preview = false }
-            return
-        }
+    private fun shoot(name: String, fill: Fill, theme: ThemeChoice = ThemeChoice.DARK) {
         val context = ApplicationProvider.getApplicationContext<ShotApplication>()
         ThemeChoice.save(context, theme)
         val core = core()
@@ -142,8 +136,6 @@ class AskScreensTest {
         compose.waitForIdle()
         // Shot first, so a failing screen is still in the `fold-screens` artifact to look at.
         compose.onNodeWithTag("screen").captureRoboImage(ScreenShots.path("ask", name))
-        // Type pass slice 4's before/after: the look's shot is only shot, not judged (it lands after Meka's yes).
-        if (TypeLook.preview) return
         ScreenShots.assertSensible(compose, name)
         ScreenShots.assertReadable(compose, name, emptyList(), mustShow = false)
         ScreenShots.assertNoBrokenWords(compose, name)
@@ -231,13 +223,6 @@ class AskScreensTest {
 
     @Test @Config(qualifiers = ScreenShots.INNER)
     fun innerManyLight() = shoot("inner-light-many", Fill.MANY, ThemeChoice.LIGHT)
-
-    /** Type pass slice 4's before/after for Meka: the full life at the approved look's values, beside `*-dark-many`. */
-    @Test @Config(qualifiers = ScreenShots.COVER)
-    fun coverManyLook() = shoot("look-cover-dark-many", Fill.MANY, look = true)
-
-    @Test @Config(qualifiers = ScreenShots.INNER)
-    fun innerManyLook() = shoot("look-inner-dark-many", Fill.MANY, look = true)
 
     /** Runs the main looper and the frames by turns (a tap's change reaches the recomposer through the looper). */
     private fun turns(ms: Long = SETTLE_MS) {

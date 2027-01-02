@@ -75,6 +75,7 @@ class TodayCardTypeTest {
         // Up next, Money and renewals already drew 17 bold; the role is the same step, so those cards don't move.
         assertEquals(MekaType.upNextCardTitle.fontSize, MekaType.cardTitle.fontSize)
         assertEquals(MekaType.upNextCardTitle.fontWeight, MekaType.cardTitle.fontWeight)
-        check(MekaType.itemTitle.fontSize.value > MekaType.cardTitle.fontSize.value)
+        // Slice 4: the old 19 sp itemTitle is the look's 16 sp button step now, below a card's title.
+        check(MekaType.cardTitle.fontSize.value > MekaType.itemTitle.fontSize.value)
     }
 }

@@ -77,9 +77,9 @@ class AskPageTitleTypeTest {
 
     @Test
     fun thePageTitleIsTheLooksPageStep() {
-        // Between the card title (17) and the old greeting (34): the Ask hub and Life page mockups' 28 bold.
+        // Above the card title (17): the Ask hub and Life page mockups' 28 bold, the greeting's step since slice 4.
         assertEquals(28f, MekaType.pageTitle.fontSize.value)
-        check(MekaType.pageTitle.fontSize.value < MekaType.greeting.fontSize.value)
+        assertEquals(MekaType.greeting.fontSize, MekaType.pageTitle.fontSize)
         check(MekaType.pageTitle.fontSize.value > MekaType.cardTitle.fontSize.value)
     }
 }
