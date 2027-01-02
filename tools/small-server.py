@@ -15,7 +15,8 @@ Run by the deploy workflow's `small-server` job, as the deploy role, after the s
       Copies each Secrets Manager secret to a Parameter Store SecureString (standard tier, free) under <param-path>,
       encrypted with Navilife's data key. A copy is made only when the secret's current version differs from the one the
       parameter records in its description, so an unchanged key costs no read and no KMS call. Values never reach
-      stdout, stderr, argv or a file: they go from one AWS CLI process to the next through a pipe. A value over 4 KB
+      stdout, stderr or argv: each goes from one AWS CLI call's output to the next call's JSON request in a private
+      temporary file on the single-use runner, deleted at once. A value over 4 KB
       (the standard tier's limit) is skipped with a warning (the advanced tier is a cost: Needs Meka).
 
   put-settings <param-path> <settings file>
@@ -24,9 +25,11 @@ Run by the deploy workflow's `small-server` job, as the deploy role, after the s
   --self-test
 """
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 
 # Settings the small server never takes from the Fargate task (it writes its own).
 DROP = {"PORT", "MEKA_DB_URL", "MEKA_DB_USER", "MEKA_DB_PASSWORD", "MEKA_ENROL_TOKEN"}
@@ -70,13 +73,26 @@ def settings(task_def, param_path):
     return "\n".join(lines) + "\n", sorted(set(names))
 
 
-def aws(*args, stdin=None, check=True):
+def aws(*args, check=True):
     """One AWS CLI call; its error text is kept to a first line with ids masked."""
-    r = subprocess.run(["aws", *args], input=stdin, capture_output=True)
+    r = subprocess.run(["aws", *args], capture_output=True)
     if check and r.returncode != 0:
         first = (r.stderr.decode(errors="replace").strip().splitlines() or ["failed"])[0]
         raise RuntimeError(mask(first))
     return r
+
+
+def put_parameter(payload):
+    """put-parameter from a JSON request in a private temporary file (0600, deleted at once). The CLI refused the same
+    JSON read from a pipe (file:///dev/stdin: "Invalid JSON received", deploy 2027-01-02), and argv is visible to every
+    process. The runner is a fresh, single-use machine."""
+    fd, path = tempfile.mkstemp(prefix="put-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(payload, f)
+        aws("ssm", "put-parameter", "--cli-input-json", f"file://{path}")
+    finally:
+        os.unlink(path)
 
 
 def mask(s):
@@ -112,19 +128,18 @@ def copy(param_path, key, names):
         if recorded_version(param) == version:
             same += 1
             continue
-        # The value: from one CLI process's stdout straight into the next one's stdin, as JSON input. Never printed.
+        # The value: from one CLI call's output into the next call's JSON request (put_parameter). Never printed.
         got = aws("secretsmanager", "get-secret-value", "--secret-id", name, "--version-id", version,
                   "--query", "SecretString", "--output", "json")
         value = json.loads(got.stdout)
         if len(value.encode()) > LIMIT:
             problems.append(f"{name} is over 4 KB, too big for the free tier of Parameter Store")
             continue
-        payload = json.dumps({
+        put_parameter({
             "Name": param, "Value": value, "Type": "SecureString", "KeyId": key, "Overwrite": True,
             "Tier": "Standard", "Description": f"Copied from Secrets Manager {name}, version {version}",
         })
         del value
-        aws("ssm", "put-parameter", "--cli-input-json", "file:///dev/stdin", stdin=payload.encode())
         copied += 1
     print(f"::notice title=Small server keys::{copied} copied to Parameter Store, {same} unchanged"
           + (f", {len(problems)} skipped" if problems else ""))
@@ -140,9 +155,8 @@ def put_settings(param_path, path):
     if r.returncode == 0 and r.stdout.decode().rstrip("\n") == text.rstrip("\n"):
         print("::notice title=Small server settings::unchanged")
         return 0
-    payload = json.dumps({"Name": name, "Value": text, "Type": "String", "Overwrite": True, "Tier": "Standard",
-                          "Description": "Navilife small server settings (no secrets; written by the deploy)"})
-    aws("ssm", "put-parameter", "--cli-input-json", "file:///dev/stdin", stdin=payload.encode())
+    put_parameter({"Name": name, "Value": text, "Type": "String", "Overwrite": True, "Tier": "Standard",
+                   "Description": "Navilife small server settings (no secrets; written by the deploy)"})
     print(f"::notice title=Small server settings::{len(text.splitlines())} settings written")
     return 0
 

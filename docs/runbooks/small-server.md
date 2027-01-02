@@ -22,8 +22,8 @@ front, so the apps' address does not change. See the board's "Cut hosting" item 
    its Parameter Store path (`tools/small-server.py settings`); the database and port lines are the server's own.
 2. Copies each of those secrets, plus the enrolment token and the origin header, from Secrets Manager to a SecureString
    under `/meka-os/<env>/` with the data key, only when the secret's version differs from the one the parameter's
-   description records (`tools/small-server.py copy`). Values go from one AWS CLI process to the next by pipe; never
-   argv, Run Command, a file or the log. Over 4 KB → skipped with a warning (the advanced tier is a cost).
+   description records (`tools/small-server.py copy`). Values go from one AWS CLI call to the next through a private
+   temporary file on the single-use runner, deleted at once; never argv, Run Command or the log. Over 4 KB → skipped with a warning (the advanced tier is a cost).
 3. Over Run Command (the server's `mi-` node, found by name): setup.sh (its output to `/var/log/navilife-setup.log`),
    then configure.sh in `SERVER_MODE` (`standby` until step 3 of the move flips it), and prints the health lines.
 
