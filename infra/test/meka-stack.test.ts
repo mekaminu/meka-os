@@ -290,7 +290,7 @@ describe('MekaStack security and cost invariants (ADR-004)', () => {
     });
     const statements = (Object.values(t.findResources('AWS::IAM::Policy')) as any[]).flatMap((p) => p.Properties.PolicyDocument.Statement);
     const polly = statements.flatMap((s: any) => ([] as string[]).concat(s.Action)).filter((a) => a.startsWith('polly:'));
-    expect(polly.sort()).toEqual(['polly:DescribeVoices', 'polly:SynthesizeSpeech']);
+    expect([...new Set(polly)].sort()).toEqual(['polly:DescribeVoices', 'polly:SynthesizeSpeech']);
   });
 
   test("callers' messages may only be transcribed in batch: start, check and delete a job", () => {
@@ -299,7 +299,7 @@ describe('MekaStack security and cost invariants (ADR-004)', () => {
     });
     const statements = (Object.values(t.findResources('AWS::IAM::Policy')) as any[]).flatMap((p) => p.Properties.PolicyDocument.Statement);
     const transcribe = statements.flatMap((s: any) => ([] as string[]).concat(s.Action)).filter((a) => a.startsWith('transcribe:'));
-    expect(transcribe.sort()).toEqual(['transcribe:DeleteTranscriptionJob', 'transcribe:GetTranscriptionJob', 'transcribe:StartTranscriptionJob']);
+    expect([...new Set(transcribe)].sort()).toEqual(['transcribe:DeleteTranscriptionJob', 'transcribe:GetTranscriptionJob', 'transcribe:StartTranscriptionJob']);
   });
 
   test('records the deployed commit only when CI passes one (deploy.yml diffs against it)', () => {
@@ -310,5 +310,65 @@ describe('MekaStack security and cost invariants (ADR-004)', () => {
 
   test('prod keeps deletion protection', () => {
     synth({ envName: 'prod' }).hasResourceProperties('AWS::RDS::DBInstance', { DeletionProtection: true });
+  });
+});
+
+describe('the small server (hosting cost cut, step 1)', () => {
+  const t = synth();
+  const { createHash } = require('crypto');
+  const fs = require('fs');
+  const { BOOTSTRAP_PATH } = require('../lib/small-server');
+
+  test('one Lightsail 1 GB Ubuntu server in London with a static address, both kept if the stack goes', () => {
+    t.resourceCountIs('AWS::Lightsail::Instance', 1);
+    t.hasResource('AWS::Lightsail::Instance', {
+      Properties: Match.objectLike({ InstanceName: 'meka-os-dev-server', BundleId: 'micro_3_0', BlueprintId: 'ubuntu_24_04', AvailabilityZone: 'eu-west-2a' }),
+      DeletionPolicy: 'Retain',
+    });
+    t.hasResource('AWS::Lightsail::StaticIp', { Properties: Match.objectLike({ AttachedTo: Match.anyValue() }), DeletionPolicy: 'Retain' });
+    t.hasOutput('SmallServerAddress', {});
+    t.hasOutput('SmallServerParameterPath', { Value: '/meka-os/dev' });
+  });
+
+  test('firewall: the proxy port to all, SSH only from the Lightsail browser client, nothing else', () => {
+    const inst = Object.values(t.findResources('AWS::Lightsail::Instance'))[0] as any;
+    const ports = inst.Properties.Networking.Ports;
+    expect(ports.map((p: any) => p.FromPort).sort()).toEqual([22, 80]);
+    const ssh = ports.find((p: any) => p.FromPort === 22);
+    expect(ssh.CidrListAliases).toEqual(['lightsail-connect']);
+    expect(ssh.Cidrs).toBeUndefined();
+  });
+
+  test('the first-boot script is pinned: changing it would replace the server and, after the move, its database', () => {
+    // If you really mean to change bootstrap.sh, know that Lightsail re-creates the instance. Put changes in setup.sh.
+    const sha = createHash('sha256').update(fs.readFileSync(BOOTSTRAP_PATH)).digest('hex');
+    expect(sha).toBe('ef09b60f5181aa423382bde964e8b69ad4e07892577ef145c73c1181b86fe755');
+  });
+
+  test('the activation is single-use and its call never changes (a change would break the user data on update)', () => {
+    const res = Object.values(t.findResources('Custom::AWS')).map((r: any) => r.Properties)
+      .filter((p: any) => JSON.stringify(p.Create ?? '').includes('createActivation'));
+    expect(res.length).toBe(1);
+    const create = JSON.stringify(res[0].Create).replace(/\\/g, '');
+    expect(create).toContain('"RegistrationLimit":1');
+    expect(res[0].Update).toBeUndefined();
+  });
+
+  test('the server role: SSM only, its own parameter path, no Secrets Manager, no admin', () => {
+    t.hasResourceProperties('AWS::IAM::Role', {
+      RoleName: 'meka-os-dev-server',
+      AssumeRolePolicyDocument: { Statement: [Match.objectLike({ Principal: { Service: 'ssm.amazonaws.com' }, Condition: Match.objectLike({ StringEquals: { 'aws:SourceAccount': '111111111111' } }) })] },
+    });
+    const roles = t.findResources('AWS::IAM::Role', { Properties: { RoleName: 'meka-os-dev-server' } });
+    const roleId = Object.keys(roles)[0];
+    const policies = Object.values(t.findResources('AWS::IAM::Policy')).filter((p: any) =>
+      JSON.stringify(p.Properties.Roles).includes(roleId)) as any[];
+    const statements = policies.flatMap((p) => p.Properties.PolicyDocument.Statement);
+    const actions = statements.flatMap((s: any) => ([] as string[]).concat(s.Action));
+    expect(actions.some((a) => a.startsWith('secretsmanager:'))).toBe(false);
+    expect(actions.some((a) => a === '*' || a.endsWith(':*'))).toBe(false);
+    const ssm = statements.find((s: any) => ([] as string[]).concat(s.Action).includes('ssm:GetParameter'));
+    expect(JSON.stringify(ssm.Resource)).toContain('parameter/meka-os/dev/*');
+    expect(JSON.stringify(roles[roleId].Properties.ManagedPolicyArns)).toContain('AmazonSSMManagedInstanceCore');
   });
 });

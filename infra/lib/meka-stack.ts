@@ -13,6 +13,7 @@ import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
+import { SmallServer } from './small-server';
 
 /**
  * Image registry, deployed first so CI can push the sync image before the service stack references it.
@@ -389,6 +390,10 @@ export class MekaStack extends cdk.Stack {
       circuitBreaker: { rollback: true },
       minHealthyPercent: 100,
     });
+
+    // Hosting cost cut, step 1 (Meka 2027-01-01): the one small Lightsail server that will replace the load balancer,
+    // Fargate and RDS. Built beside them; nothing points at it until the move (step 3). See lib/small-server.ts.
+    new SmallServer(this, 'SmallServer', { prefix, key: this.key, blobs, jobs, repo });
 
     // Public HTTPS without owning a domain: CloudFront (*.cloudfront.net, TLS) → ALB over HTTP inside AWS.
     // The ALB accepts traffic only from CloudFront's origin-facing IP ranges AND only with the secret header.
