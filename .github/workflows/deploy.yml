@@ -125,6 +125,58 @@ jobs:
           done
           echo "::error title=Smoke test failed::$URL/health did not return ok"; exit 1
 
+  # Where the AWS money goes (hosting cost cut, step 0; Meka 2027-01-01): last month's and this month's cost by service
+  # and top usage types, as notices and a table on this job. Read-only. Cost Explorer charges $0.01 a request, so it
+  # is asked once a UTC day at most (a cache marker) and only one page. tools/aws-cost-report.py never prints an id.
+  cost:
+    needs: changes
+    if: ${{ always() && needs.changes.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - id: day
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: cost-marker
+          key: aws-cost-${{ steps.day.outputs.today }}
+          lookup-only: true
+      - name: Already reported today?
+        if: steps.seen.outputs.cache-hit == 'true'
+        run: echo "AWS cost already read today (${{ steps.day.outputs.today }}); each read costs \$0.01"
+      - uses: actions/checkout@v5
+        if: steps.seen.outputs.cache-hit != 'true'
+        with:
+          sparse-checkout: tools/aws-cost-report.py
+          sparse-checkout-cone-mode: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.seen.outputs.cache-hit != 'true'
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: AWS cost by service
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          python3 tools/aws-cost-report.py --self-test >/dev/null
+          START=$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%F)
+          END=$(date -u +%F)
+          # Cost Explorer answers from us-east-1 whatever the stack's region. Errors go to a file, never the log whole.
+          if aws ce get-cost-and-usage --region us-east-1 --time-period Start=$START,End=$END --granularity MONTHLY \
+              --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE \
+              --output json > "$RUNNER_TEMP/ce.json" 2> "$RUNNER_TEMP/ce.err"; then
+            python3 tools/aws-cost-report.py "$RUNNER_TEMP/ce.json"
+          else
+            python3 tools/aws-cost-report.py --error "$RUNNER_TEMP/ce.err"
+          fi
+          mkdir -p cost-marker && date -u +%FT%TZ > cost-marker/at
+      - uses: actions/cache/save@v4
+        if: steps.seen.outputs.cache-hit != 'true'
+        with:
+          path: cost-marker
+          key: aws-cost-${{ steps.day.outputs.today }}
+
   # Hands-free phone updates (build plan): after a green CI run whose commits changed the phone app since the build the
   # server last offered, build the debug APK, sign it with the Mac's debug key (secret MEKA_FOLD_SIGNING_KEY) and
   # publish it as GitHub's release-only publisher. The Fold then offers "MEKA update ready"; nothing installs without
