@@ -53,11 +53,28 @@ object HostingChecks {
         }
     }
 
-    fun speech(line: String?): Check = when {
-        line == null -> Check("speech", State.OFF, "the server doesn't report Navilife's voice")
-        line.startsWith("Google voice on") && !line.contains("probe clip failed") -> Check("speech", State.OK, "the voice probe made a clip")
-        else -> Check("speech", State.FAIL, line.take(160))
+    /**
+     * The Google voice's probe (made on each read) decides; the Gemini voice's probe is once a day and kept in the
+     * database, so a failure there says nothing about this server: it is named, not judged.
+     */
+    fun speech(line: String?): Check {
+        if (line == null) return Check("speech", State.OFF, "the server doesn't report Navilife's voice")
+        val google = line.substringBefore(GEMINI)
+        val gemini = line.substringAfter(GEMINI, "").takeIf { it.isNotEmpty() }
+        val geminiNote = when {
+            gemini == null -> ""
+            "probe clip failed" in gemini -> " · the Gemini voice's daily probe failed (${gemini.substringAfter("probe clip failed").substringBefore(" · ").trim().removeSurrounding("(", ")").take(80)})"
+            "probe skipped" in gemini -> " · the Gemini voice's daily probe was skipped"
+            else -> " · the Gemini voice's daily probe made a clip"
+        }
+        return if (google.startsWith("Google voice on") && "probe clip failed" !in google && "probe clip skipped" !in google) {
+            Check("speech", State.OK, "the Google voice's probe made a clip$geminiNote")
+        } else {
+            Check("speech", State.FAIL, google.take(160) + geminiNote)
+        }
     }
+
+    private const val GEMINI = " · Gemini voice"
 
     /** Whether waiting longer can't change the answer: the mail poll has had its turn (or has none to have). */
     fun settled(l: NotifyDiagnosticsCodec.Latest?): Boolean = l != null && mail(l).state != State.FAIL

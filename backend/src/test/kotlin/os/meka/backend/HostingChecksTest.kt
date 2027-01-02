@@ -66,6 +66,21 @@ class HostingChecksTest {
         assertEquals(State.FAIL, HostingChecks.speech("Google voice on · probe clip failed (403)").state)
         assertEquals(State.FAIL, HostingChecks.speech("off · the Google secret holds no key").state)
         assertEquals(State.OFF, HostingChecks.speech(null).state)
+        assertEquals(State.FAIL, HostingChecks.speech("Google voice on · 60 voices · probe clip skipped · past the free tier's limit · Polly 8 voices").state)
+    }
+
+    /** The first deploy's report (2027-01-02): the Google probe worked, the Gemini voice's once-a-day probe hadn't. */
+    @Test
+    fun theGeminiVoicesDailyProbeIsNamedNotJudged() {
+        val line = "Google voice on · 60 Chirp 3 HD voices (30 British) · probe clip 7 KB in 333 ms · 2k of 1M characters in 2027-01 · Polly 8 voices" +
+            " · Gemini voice (gemini-tts): probe clip failed (429 quota) · checked 06:00 UTC, once a day"
+        val c = HostingChecks.speech(line)
+        assertEquals(State.OK, c.state)
+        assertTrue(c.detail.contains("Gemini voice's daily probe failed (429 quota)"), c.detail)
+        val fine = HostingChecks.speech("Google voice on · probe clip 7 KB · Polly 8 voices · Gemini voice on · probe clip in Charon 20 KB · checked 06:00 UTC, once a day")
+        assertEquals(State.OK, fine.state)
+        assertTrue(fine.detail.endsWith("the Gemini voice's daily probe made a clip"))
+        assertEquals(State.FAIL, HostingChecks.speech("Google voice on · probe clip failed (IOException: x) · Polly 8 voices · Gemini voice on · probe clip in Charon 20 KB").state)
     }
 
     @Test
