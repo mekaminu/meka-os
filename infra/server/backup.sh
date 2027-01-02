@@ -11,13 +11,19 @@
 #   navilife-backup deploy-check  what each deploy runs: a first backup if there is none, a drill if none passed in the
 #                                 last 7 days, then the status.
 #   navilife-backup status        the newest backup's age and size, how many are kept, the last drill.
+#   navilife-backup snapshot      daily (navilife-snapshot.timer, 04:20 UK time): a Lightsail snapshot of the whole
+#                                 server when the newest weekly one is a week old, then only the newest 2 finished
+#                                 ones kept. Touches only snapshots of this server named <server>-weekly-<time>.
 #
-# Bucket, key and region come from /etc/navilife/backup.conf (written by configure.sh, root-only). Its output lands in
-# the public GitHub log: it prints ages, sizes, counts and table names only, never the bucket, the key or an id.
+# Bucket, key, region and the server's Lightsail name come from /etc/navilife/backup.conf (written by configure.sh,
+# root-only). Its output lands in the public GitHub log: it prints ages, sizes, counts and table names only, never the
+# bucket, the key, a snapshot's name or an id.
 set -euo pipefail
 export PATH="$PATH:/snap/bin"
 
 KEEP=14
+SNAP_KEEP=2
+SNAP_EVERY_HOURS=156 # six and a half days: the daily timer's jitter never pushes a weekly snapshot to eight days
 PREFIX=backups/postgres/
 DB=meka
 DRILL_DB=meka_restore_drill
@@ -138,8 +144,59 @@ PY
   if [ "$age" -gt 36 ]; then say "WARNING: the newest backup is over 36 hours old"; return 1; fi
 }
 
+# This server's weekly snapshots, newest first: "name<TAB>state". The name filter is applied here as well as in the
+# query, so nothing else in the account is ever listed for deletion.
+snapshots() {
+  local out
+  out="$(aws lightsail get-instance-snapshots \
+    --query "instanceSnapshots[?fromInstanceName=='$SERVER'].[name,state]" --output text 2>/dev/null)" || return 1
+  printf '%s\n' "$out" | awk -F '\t' -v p="$SERVER-weekly-" 'index($1, p) == 1 && NF == 2' | sort -r || true
+}
+# Lightsail's errors can name the account, so only that a call failed is said.
+lsail() { aws lightsail "$@" >/dev/null 2>&1 || { say "snapshot: FAILED: Lightsail refused $1"; return 1; }; }
+
+# Hours since a <server>-weekly-YYYYmmdd-HHMM name's time.
+snap_age() {
+  python3 - "$1" <<'PY'
+import re, sys, datetime
+m = re.search(r"-weekly-(\d{8}-\d{4})$", sys.argv[1])
+t = datetime.datetime.strptime(m.group(1), "%Y%m%d-%H%M").replace(tzinfo=datetime.timezone.utc)
+print(int((datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() // 3600))
+PY
+}
+
+snapshot() {
+  load_conf
+  [ -n "${SERVER:-}" ] || { say "snapshot: not configured yet (no server name)"; return 0; }
+  [[ "$SERVER" =~ ^[a-z][a-z0-9-]{2,60}$ ]] || { say "snapshot: the server name is malformed; refusing"; return 1; }
+  local all newest age=-1 kept available
+  all="$(snapshots)" || { say "snapshot: FAILED: could not list the server's snapshots"; return 1; }
+  newest="$(printf '%s\n' "$all" | head -1 | cut -f1)"
+  [ -z "$newest" ] || age="$(snap_age "$newest")"
+  if [ -z "$newest" ] || [ "$age" -ge "$SNAP_EVERY_HOURS" ]; then
+    lsail create-instance-snapshot --instance-name "$SERVER" \
+      --instance-snapshot-name "$SERVER-weekly-$(date -u +%Y%m%d-%H%M)" || return 1
+    say "snapshot: a weekly snapshot of the server started"
+    all="$(snapshots)" || return 1; age=0
+  fi
+  # Keep the newest SNAP_KEEP finished ones; one still being taken keeps the older ones until it finishes, and a failed
+  # one is cleared.
+  printf '%s\n' "$all" | awk -F '\t' '$2 == "available"' | tail -n +$((SNAP_KEEP + 1)) | while IFS="$TAB" read -r name _; do
+    lsail delete-instance-snapshot --instance-snapshot-name "$name" || true
+  done
+  printf '%s\n' "$all" | awk -F '\t' '$2 == "error"' | while IFS="$TAB" read -r name _; do
+    lsail delete-instance-snapshot --instance-snapshot-name "$name" || true
+    say "snapshot: WARNING: a snapshot failed and was cleared"
+  done
+  all="$(snapshots)" || return 1
+  available="$(printf '%s\n' "$all" | awk -F '\t' '$2 == "available"' | grep -c . || true)"
+  kept="$(printf '%s\n' "$all" | grep -c . || true)"
+  say "snapshot: newest $((age / 24))d old; $available finished kept (up to $SNAP_KEEP), $((kept - available)) being taken"
+}
+
 deploy_check() {
   load_conf
+  snapshot || say "WARNING: the weekly snapshot check failed"
   if [ -z "$(list | head -1)" ]; then run; fi
   local last
   last="$(cut -d' ' -f1,2 "$STATE/last-drill" 2>/dev/null || true)"
@@ -154,5 +211,6 @@ case "${1:-}" in
   drill) drill ;;
   status) status ;;
   deploy-check) deploy_check ;;
-  *) echo "usage: navilife-backup run|drill|status|deploy-check" >&2; exit 2 ;;
+  snapshot) snapshot ;;
+  *) echo "usage: navilife-backup run|drill|status|deploy-check|snapshot" >&2; exit 2 ;;
 esac

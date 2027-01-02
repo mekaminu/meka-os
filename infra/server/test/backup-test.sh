@@ -5,7 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"; sudo -u postgres dropdb --if-exists meka_bt >/dev/null 2>&1 || true' EXIT
-mkdir -p "$WORK/bin" "$WORK/s3" "$WORK/state" "$WORK/etc"
+mkdir -p "$WORK/bin" "$WORK/s3" "$WORK/ls" "$WORK/state" "$WORK/etc"
 cat >"$WORK/bin/aws" <<'AWS'
 #!/bin/bash
 # Stand-in for the few AWS CLI calls backup.sh makes; objects live under $FAKE_S3/<key>.
@@ -23,6 +23,19 @@ case "$1 $2" in
     if [[ "$dst" == s3://* ]]; then k="${dst#s3://*/}"; mkdir -p "$(dirname "$FAKE_S3/$k")"; cp "$src" "$FAKE_S3/$k"
     else k="${src#s3://*/}"; cp "$FAKE_S3/$k" "$dst"; fi ;;
   "s3 rm") k="${3#s3://*/}"; rm -f "$FAKE_S3/$k" ;;
+  # Lightsail snapshots: one file per snapshot under $FAKE_LS, holding "<from instance> <state>". The listing ignores
+  # --query on purpose (it returns every snapshot in the account) so backup.sh's own name filter is what's tested.
+  "lightsail get-instance-snapshots")
+    found=0
+    for f in "$FAKE_LS"/*; do [ -e "$f" ] || continue; found=1; read -r _ st <"$f"; printf '%s\t%s\n' "${f##*/}" "$st"; done
+    [ "$found" = 1 ] || echo None ;;
+  "lightsail create-instance-snapshot")
+    inst=""; name=""; while [ $# -gt 0 ]; do case "$1" in --instance-name) inst="$2" ;; --instance-snapshot-name) name="$2" ;; esac; shift; done
+    echo "$inst pending" >"$FAKE_LS/$name"; echo '{"operations":[]}' ;;
+  "lightsail delete-instance-snapshot")
+    name=""; while [ $# -gt 0 ]; do [ "$1" = --instance-snapshot-name ] && name="$2"; shift; done
+    [ -e "$FAKE_LS/$name" ] || { echo "An error occurred (NotFoundException) for account 111111111111" >&2; exit 254; }
+    rm -f "$FAKE_LS/$name" ;;
   *) echo "fake aws: unexpected $*" >&2; exit 2 ;;
 esac
 AWS
@@ -32,7 +45,7 @@ chmod 755 "$WORK"
 sed -e "s#^DB=meka\$#DB=meka_bt#" -e "s#^STATE=.*#STATE=$WORK/state#" -e "s#^CONF=.*#CONF=$WORK/etc/backup.conf#" \
   -e 's#^KEEP=14$#KEEP=3#' "$HERE/../backup.sh" >"$WORK/backup.sh"
 printf 'BUCKET=test-bucket\nKEY=arn:aws:kms:eu-west-2:111111111111:key/test\nREGION=eu-west-2\n' >"$WORK/etc/backup.conf"
-export PATH="$WORK/bin:$PATH" FAKE_S3="$WORK/s3"
+export PATH="$WORK/bin:$PATH" FAKE_S3="$WORK/s3" FAKE_LS="$WORK/ls"
 nb() { bash "$WORK/backup.sh" "$@"; }
 none() { if grep -q "$1" <<<"$2"; then echo "unexpected: $1"; exit 1; fi; }
 
@@ -67,4 +80,35 @@ if nb drill >"$WORK/out" 2>&1; then cat "$WORK/out"; echo "a missing table must 
 cat "$WORK/out"; grep -q "public.added_later live 0 restored missing" "$WORK/out"
 # The scratch database is always dropped.
 none 1 "$(sudo -u postgres psql -tAc "select 1 from pg_database where datname='meka_restore_drill'")"
+
+# --- The weekly server snapshot ---------------------------------------------------------------------------------------
+# Not configured (no server name yet): says so and succeeds; deploy-check above never touched Lightsail.
+[ -z "$(ls "$WORK/ls")" ] || { echo "no snapshot before the server name is set"; exit 1; }
+out="$(nb snapshot)"; echo "$out"; grep -q "snapshot: not configured yet" <<<"$out"
+echo "SERVER=test-server-2" >>"$WORK/etc/backup.conf"
+# Someone else's snapshots and this server's manual one are never touched.
+echo "other-server pending" >"$WORK/ls/other-server-weekly-20260101-0000"
+echo "test-server-2 available" >"$WORK/ls/test-server-2-manual"
+# None yet → one is taken.
+out="$(nb snapshot)"; echo "$out"
+grep -q "a weekly snapshot of the server started" <<<"$out"; grep -q "0 finished kept (up to 2), 1 being taken" <<<"$out"
+[ "$(ls "$WORK/ls" | grep -c '^test-server-2-weekly-')" = 1 ] || { echo "expected one weekly snapshot"; exit 1; }
+# A second call the same day takes none.
+out="$(nb snapshot)"; echo "$out"; none "started" "$out"
+# Three old finished ones and the new one finished → the newest 2 finished are kept, a failed one cleared.
+for f in "$WORK"/ls/test-server-2-weekly-*; do echo "test-server-2 available" >"$f"; done
+for d in 20261201-0420 20261208-0420 20261215-0420; do echo "test-server-2 available" >"$WORK/ls/test-server-2-weekly-$d"; done
+echo "test-server-2 error" >"$WORK/ls/test-server-2-weekly-20261220-0420"
+out="$(nb snapshot)"; echo "$out"; none "started" "$out"; grep -q "a snapshot failed and was cleared" <<<"$out"
+grep -q "2 finished kept (up to 2), 0 being taken" <<<"$out"
+left="$(ls "$WORK/ls" | sort | tr '\n' ' ')"
+grep -q "test-server-2-weekly-20261215-0420" <<<"$left"; none "20261201\|20261208\|20261220" "$left"
+grep -q "other-server-weekly-20260101-0000" <<<"$left"; grep -q "test-server-2-manual" <<<"$left"
+# A week on → a new one; while it is being taken the two finished ones stay.
+for f in "$WORK"/ls/test-server-2-weekly-2027*; do mv "$f" "$WORK/ls/test-server-2-weekly-20261222-0420"; done
+out="$(nb snapshot)"; echo "$out"; grep -q "started" <<<"$out"; grep -q "2 finished kept (up to 2), 1 being taken" <<<"$out"
+none "111111111111\|test-server-2" "$out"
+# deploy-check runs the snapshot check too (a fresh backup first, as the last drill above failed on purpose).
+nb run >/dev/null
+out="$(nb deploy-check)"; echo "$out"; grep -q "snapshot: newest 0d old" <<<"$out"
 echo "backup-test ok"

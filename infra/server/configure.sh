@@ -2,7 +2,7 @@
 # Navilife small server: the app's settings, image and health (hosting cost cut, step 1 slice 1c). Run as root by the
 # deploy over Systems Manager Run Command, after setup.sh, on every deploy:
 #
-#   configure.sh <standby|live> <image> <parameter path>
+#   configure.sh <standby|live> <image> <parameter path> [<server's Lightsail name>]
 #
 # Reads the settings the deploy wrote (<path>/server/settings, a plain parameter, no secrets) and the two keys the
 # server itself needs (the enrolment token, CloudFront's origin header) from Parameter Store, and writes the root-only
@@ -18,6 +18,7 @@ export PATH="$PATH:/snap/bin"
 MODE="${1:?standby or live}"
 IMAGE="${2:?image}"
 PARAMS="${3:?parameter path}"
+SERVER="${4:-}" # for the weekly snapshot (step 2)
 ETC=/etc/navilife
 REGION="$(echo "${IMAGE%%/*}" | cut -d. -f4)"
 export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
@@ -52,6 +53,7 @@ bconf="$ETC/backup.conf.new"
 {
   printf '%s\n' "$SETTINGS" | sed -n 's/^MEKA_BLOB_BUCKET=/BUCKET=/p; s/^MEKA_KMS_KEY_ID=/KEY=/p'
   echo "REGION=$REGION"
+  if [[ "$SERVER" =~ ^[a-z][a-z0-9-]{2,60}$ ]]; then echo "SERVER=$SERVER"; fi
 } >"$bconf"
 if [ "$(grep -cE '^(BUCKET|KEY)=.' "$bconf")" = 2 ]; then
   if ! cmp -s "$bconf" "$ETC/backup.conf"; then mv "$bconf" "$ETC/backup.conf"; say "backup settings written"; else rm -f "$bconf"; fi
@@ -96,7 +98,7 @@ with="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H @"$hdr" http://12
 mem="$(free -m | awk '/^Mem:/ {print $3 " of " $2 " MB used"} /^Swap:/ {print ", swap " $3 " MB"}' | tr -d '\n')"
 app="$(docker stats --no-stream --format '{{.MemUsage}}' navilife 2>/dev/null | cut -d/ -f1 | tr -d ' ' || true)"
 disk="$(df -h / | awk 'NR==2 {print $3 " of " $2}')"
-say "services: app $(systemctl is-active navilife), proxy $(systemctl is-active nginx), database $(systemctl is-active postgresql), agent $(snap services amazon-ssm-agent 2>/dev/null | awk 'NR==2 {print $3}')"
+say "services: app $(systemctl is-active navilife), proxy $(systemctl is-active nginx), database $(systemctl is-active postgresql) (Postgres $(sudo -u postgres psql -tAc 'show server_version_num' 2>/dev/null | cut -c1-2)), agent $(snap services amazon-ssm-agent 2>/dev/null | awk 'NR==2 {print $3}')"
 say "memory: $mem; the app ${app:-?}; disk $disk"
 say "proxy: without the origin header $without (want 403), with it $with (want 200)"
 if [ "$healthy" = 1 ] && [ "$without" = 403 ] && [ "$with" = 200 ]; then

@@ -29,7 +29,7 @@ export interface SmallServerProps {
 
 /**
  * Hosting cost cut, step 1 (Meka 2027-01-01): ONE Lightsail server in London that will run the same container and
- * Postgres 16 together, in place of the load balancer, Fargate and RDS. Built beside today's stack; nothing points at
+ * Postgres 17 together, in place of the load balancer, Fargate and RDS. Built beside today's stack; nothing points at
  * it until the move (step 3).
  *
  * - Lightsail 1 GB plan with a static address (free while attached, so the origin survives a stop/start). Disks are
@@ -87,6 +87,17 @@ export class SmallServer extends Construct {
     }));
     this.role.addToPrincipalPolicy(new iam.PolicyStatement({
       actions: ['transcribe:StartTranscriptionJob', 'transcribe:GetTranscriptionJob', 'transcribe:DeleteTranscriptionJob'],
+      resources: ['*'],
+    }));
+    // Step 2: the weekly snapshot of this server, the newest 2 kept (backup.sh `snapshot`). Lightsail's ARNs carry ids
+    // not names, so this is scoped to this account's Lightsail in this region (the account holds nothing but
+    // Navilife); backup.sh only ever creates or deletes snapshots of this server named `<server>-weekly-<time>`.
+    this.role.addToPrincipalPolicy(new iam.PolicyStatement({
+      actions: ['lightsail:CreateInstanceSnapshot', 'lightsail:DeleteInstanceSnapshot'],
+      resources: [`arn:aws:lightsail:${stack.region}:${stack.account}:*`],
+    }));
+    this.role.addToPrincipalPolicy(new iam.PolicyStatement({
+      actions: ['lightsail:GetInstanceSnapshots'], // no resource scoping for a list
       resources: ['*'],
     }));
 

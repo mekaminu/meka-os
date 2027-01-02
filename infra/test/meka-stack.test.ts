@@ -384,5 +384,10 @@ describe('the small server (hosting cost cut, step 1)', () => {
     const ssm = statements.find((s: any) => ([] as string[]).concat(s.Action).includes('ssm:GetParameter'));
     expect(JSON.stringify(ssm.Resource)).toContain('parameter/meka-os/dev/*');
     expect(JSON.stringify(roles[roleId].Properties.ManagedPolicyArns)).toContain('AmazonSSMManagedInstanceCore');
+    // The weekly snapshot (step 2): snapshot calls only, in this account and region; no instance or address changes.
+    const lightsail = actions.filter((a) => a.startsWith('lightsail:')).sort();
+    expect(lightsail).toEqual(['lightsail:CreateInstanceSnapshot', 'lightsail:DeleteInstanceSnapshot', 'lightsail:GetInstanceSnapshots']);
+    const snap = statements.find((s: any) => ([] as string[]).concat(s.Action).includes('lightsail:DeleteInstanceSnapshot'));
+    expect(JSON.stringify(snap.Resource)).toContain('arn:aws:lightsail:eu-west-2:111111111111:*');
   });
 });

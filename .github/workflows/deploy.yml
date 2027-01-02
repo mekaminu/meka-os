@@ -246,9 +246,9 @@ jobs:
             --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
           IMAGE="$REPO:$(git rev-parse --short=12 HEAD)-amd64"
           S=$(base64 -w0 infra/server/setup.sh); C=$(base64 -w0 infra/server/configure.sh); B=$(base64 -w0 infra/server/backup.sh)
-          python3 - "$S" "$C" "$B" "$IMAGE" "$SERVER_MODE" "$PARAMS" > "$RUNNER_TEMP/cmd.json" <<'EOF'
+          python3 - "$S" "$C" "$B" "$IMAGE" "$SERVER_MODE" "$PARAMS" "$NAME" > "$RUNNER_TEMP/cmd.json" <<'EOF'
           import json, sys
-          s, c, b, image, mode, params = sys.argv[1:]
+          s, c, b, image, mode, params, name = sys.argv[1:]
           print(json.dumps({"commands": [
               "set -e", "export PATH=$PATH:/snap/bin", "install -d -m 700 /usr/local/lib/navilife",
               f"echo {s} | base64 -d > /usr/local/lib/navilife/setup.sh",
@@ -256,8 +256,8 @@ jobs:
               f"echo {b} | base64 -d > /usr/local/lib/navilife/backup.sh",
               "bash /usr/local/lib/navilife/setup.sh > /var/log/navilife-setup.log 2>&1 || { tail -n 30 /var/log/navilife-setup.log; exit 1; }",
               "tail -n 2 /var/log/navilife-setup.log",
-              f"bash /usr/local/lib/navilife/configure.sh {mode} {image} {params}",
-              # Step 2: a first backup if none, the restore drill weekly, and the newest backup's age and size.
+              f"bash /usr/local/lib/navilife/configure.sh {mode} {image} {params} {name}",
+              # Step 2: the weekly server snapshot if due, a first backup if none, the restore drill weekly, and the status.
               "/usr/local/sbin/navilife-backup deploy-check",
           ], "executionTimeout": ["1800"]}))
           EOF

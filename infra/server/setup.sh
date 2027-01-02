@@ -3,9 +3,12 @@
 # Manager (Run Command, as root) every time it changes, so it may evolve without replacing the server (bootstrap.sh,
 # the first-boot user data, is pinned). Safe to run again at any time; it never touches the database's data.
 #
-# Sized for ONE user on the 1 GB plan: the app's JVM capped at 384 MB, Postgres 16 tuned small, a 1 GB swap file
+# Sized for ONE user on the 1 GB plan: the app's JVM capped at 384 MB, Postgres 17 tuned small, a 1 GB swap file
 # (made at first boot). What it sets up:
-#   - Postgres 16 on localhost only; the app's role and database made once, password generated on the server.
+#   - Postgres 17 (today's RDS version, so its dump restores as-is at the move) from the PostgreSQL apt repository, on
+#     localhost only; the app's role and database made once, password generated on the server. A server first set up
+#     on Ubuntu's Postgres 16 has that cluster upgraded to 17 (pg_upgradecluster); the 16 cluster is kept, stopped and
+#     set never to start, until step 4 clears what the move left behind.
 #   - nginx on port 80 (the only public port besides Lightsail's browser SSH): every request without CloudFront's
 #     X-Origin-Verify header gets 403; the rest go to the app on 127.0.0.1:8080, with WebSocket upgrade for Live.
 #   - The app as a systemd service (docker, read-only root fs, host network so it sees Postgres on localhost).
@@ -13,6 +16,8 @@
 #     file, copied every 10 minutes to a file only the app's user can read.
 #   - Nightly database backups (step 2): backup.sh, delivered beside this script, as /usr/local/sbin/navilife-backup on
 #     navilife-backup.timer at 03:10 UK time (it needs /etc/navilife/backup.conf, written by configure.sh).
+#   - A weekly Lightsail snapshot of the whole server, the newest 2 kept (step 2): navilife-snapshot.timer asks daily
+#     at 04:20 UK time and `navilife-backup snapshot` takes one when the newest is a week old.
 # Secrets never pass through this script or the logs: /etc/navilife/env and the origin header are written by the
 # deploy from Parameter Store, root-only.
 set -euo pipefail
@@ -30,8 +35,17 @@ install -d -m 755 "$VAR"
 install -d -m 700 -o "$APP_UID" -g "$APP_UID" "$VAR/aws"
 
 # --- Packages -------------------------------------------------------------------------------------------------------
+PGV=17
+# The PostgreSQL apt repository, for the same major version as RDS (Ubuntu 24.04 ships 16). postgresql-common ships
+# its signing key and the script that writes the source; it runs once.
+if [ ! -s /etc/apt/sources.list.d/pgdg.sources ] && [ ! -s /etc/apt/sources.list.d/pgdg.list ]; then
+  log "adding the PostgreSQL apt repository"
+  /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+fi
+# Clusters are made here, never by a package install (an automatic 17/main would stand in the upgrade's way).
+pg_conftool /etc/postgresql-common/createcluster.conf set create_main_cluster false
 need=()
-for p in postgresql-16 nginx docker.io unattended-upgrades; do
+for p in "postgresql-$PGV" nginx docker.io unattended-upgrades; do
   dpkg -s "$p" >/dev/null 2>&1 || need+=("$p")
 done
 if [ "${#need[@]}" -gt 0 ]; then
@@ -42,8 +56,32 @@ fi
 command -v aws >/dev/null 2>&1 || snap install aws-cli --classic
 systemctl enable --now docker >/dev/null
 
+# --- Postgres 17: made, or upgraded from the first setup's 16 -----------------------------------------------------------
+has_cluster() { pg_lsclusters -h 2>/dev/null | awk -v v="$1" '$1 == v && $2 == "main" {f = 1} END {exit !f}'; }
+retired() { [ "$(grep -v '^#' "/etc/postgresql/$1/main/start.conf" 2>/dev/null | tr -d '[:space:]')" = manual ]; }
+if ! has_cluster "$PGV"; then
+  if has_cluster 16 && ! retired 16; then
+    log "upgrading the database from Postgres 16 to $PGV"
+    systemctl stop navilife 2>/dev/null || true # configure.sh starts it again
+    pg_ctlcluster 16 main start 2>/dev/null || true
+    # Dump and restore into a new 17/main, which takes port 5432; 16/main moves to another port, stopped and kept.
+    if ! pg_upgradecluster -v "$PGV" 16 main >/var/log/navilife-pg-upgrade.log 2>&1; then
+      tail -n 20 /var/log/navilife-pg-upgrade.log; log "the upgrade failed; Postgres 16 is left as it was"; exit 1
+    fi
+    pg_ctlcluster 16 main stop 2>/dev/null || true
+    echo manual >/etc/postgresql/16/main/start.conf
+    log "upgraded; Postgres 16's cluster is stopped and kept (cleared in step 4)"
+  else
+    log "creating the Postgres $PGV cluster"
+    pg_createcluster "$PGV" main >/dev/null
+  fi
+fi
+[ "$(pg_lsclusters -h | awk -v v="$PGV" '$1 == v && $2 == "main" {print $3}')" = 5432 ] || {
+  log "Postgres $PGV is not on port 5432"; exit 1; }
+
 # --- Postgres, small and local ----------------------------------------------------------------------------------------
-PGCONF=/etc/postgresql/16/main/conf.d/navilife.conf
+install -d -o postgres -g postgres "/etc/postgresql/$PGV/main/conf.d"
+PGCONF=/etc/postgresql/$PGV/main/conf.d/navilife.conf
 cat >"$PGCONF.new" <<'EOF'
 # Navilife: one user on a 1 GB server.
 listen_addresses = 'localhost'
@@ -59,11 +97,12 @@ EOF
 if ! cmp -s "$PGCONF.new" "$PGCONF" 2>/dev/null; then
   mv "$PGCONF.new" "$PGCONF"
   log "postgres settings changed, restarting"
-  systemctl restart postgresql
+  pg_ctlcluster "$PGV" main restart
 else
   rm -f "$PGCONF.new"
 fi
 systemctl enable --now postgresql >/dev/null
+pg_ctlcluster "$PGV" main start 2>/dev/null || true # a no-op when it is running
 
 if [ ! -s "$ETC/db-password" ]; then
   umask 077
@@ -213,8 +252,30 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+# --- The weekly server snapshot (step 2) ----------------------------------------------------------------------------------
+cat >/etc/systemd/system/navilife-snapshot.service <<'EOF'
+[Unit]
+Description=Navilife: a weekly Lightsail snapshot of this server, the newest 2 kept
+After=navilife-creds.service network-online.target
+ConditionPathExists=/etc/navilife/backup.conf
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/navilife-backup snapshot
+EOF
+cat >/etc/systemd/system/navilife-snapshot.timer <<'EOF'
+[Unit]
+Description=Navilife: check daily whether the weekly server snapshot is due
+[Timer]
+OnCalendar=*-*-* 04:20:00 Europe/London
+RandomizedDelaySec=10min
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
 systemctl enable --now navilife-creds.timer >/dev/null
 systemctl enable --now navilife-backup.timer >/dev/null
+systemctl enable --now navilife-snapshot.timer >/dev/null
 systemctl enable navilife.service >/dev/null
 log "done (the app starts once the deploy writes its image and settings)"
