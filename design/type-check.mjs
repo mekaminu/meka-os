@@ -68,6 +68,13 @@ export const ROLE_PAGES = [
   // title nowTitle as a sheet's, a sender or rescued mail a rowTitle).
   'today/NeedsYouRoute.kt', 'today/NeedsYouLook.kt', 'today/DecisionStack.kt', 'today/JunkReviewPane.kt',
   'Shell/NeedsYouHeaderView.swift', 'Shell/NeedsYouStackView.swift', 'Shell/JunkReviewSheet.swift',
+  // Slice 5d part 2: the last pages under Today (Calendars, archived mail, the day ring, wake, Shop mode), capture and
+  // the alarm (a calendar a rowTitle, the trash-all confirm a cardTitle, Shop mode's name pageTitle, a figure, glyph or
+  // button `type: ok` for slice 4; the Mac's Calendars sheet lives in TodayView.swift, fixed there, not yet a role page).
+  'today/CalendarsPane.kt', 'today/ArchivedAllPane.kt', 'today/ArchivedForYouSection.kt', 'today/DayRingHero.kt',
+  'today/WakeSection.kt', 'today/ShopModeScreen.kt', 'capture/CaptureActivity.kt', 'alarm/AlarmActivity.kt',
+  'Shell/ArchivedForYouView.swift', 'Today/DayRingView.swift', 'Today/WakeSection.swift', 'Shell/CommandBar.swift',
+  'Capture/MacAlarm.swift', 'Capture/QuickAlarmRows.swift',
 ];
 /** Slice 3b: every page under Ask, both apps; slice 5a: every page under Goals (Goals, Habits, Fasting, Study) too; slice 5b: Work mode's pages (Ask's rows rowTitle with an itemMeta line, its cards' titles cardTitle). */
 export const ROLE_DIRS = [
@@ -167,7 +174,7 @@ if (process.argv.includes('--self-test')) {
     ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.itemTitle)', 1],
     ['x/today/TaskDetailRows.kt', 'Text("When", style = MekaType.rowTitle)', 0],
     ['x/today/TaskDetailRows.kt', 'Text(time, style = MekaType.itemTitle) // type: ok (a figure)', 0],
-    ['x/today/CalendarsPane.kt', 'Text("x", style = MekaType.itemTitle)', 0],
+    ['x/calendar/BoardCards.kt', 'Text("x", style = MekaType.itemTitle)', 0],
     ['x/today/TodayRoute.kt', 'Text("x", style = MekaType.itemTitle)', 1],
     ['x/today/DateNightCardView.kt', 'Text(card.title, style = MekaType.cardTitle)', 0],
     ['MekaOS/Today/DayListSheet.swift', 'Text(t).font(MekaType.upNextTitle)', 1],
@@ -194,6 +201,9 @@ if (process.argv.includes('--self-test')) {
     ['android/app/src/main/kotlin/os/meka/android/today/DecisionStack.kt', 'Text(card.title, style = MekaType.upNextTitle)', 1],
     ['android/app/src/main/kotlin/os/meka/android/today/JunkReviewPane.kt', 'Text(s.title, style = MekaType.rowTitle)', 0],
     ['macos/MekaOS/Shell/JunkReviewSheet.swift', 'Text(row.title).font(MekaType.itemTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/today/CalendarsPane.kt', 'Text(a.title, style = MekaType.itemTitle)', 1],
+    ['android/app/src/main/kotlin/os/meka/android/today/WakeSection.kt', 'Text(t, style = MekaType.upNextTitle) // type: ok (a figure)', 0],
+    ['macos/MekaOS/Shell/CommandBar.swift', '.font(MekaType.itemTitle)', 1],
   ];
   const bad = cases.filter(([f, line, n]) => offences(f, line).length !== n);
   if (bad.length) { console.error('type-check self-test failed:\n' + bad.map((c) => JSON.stringify(c)).join('\n')); process.exit(1); }

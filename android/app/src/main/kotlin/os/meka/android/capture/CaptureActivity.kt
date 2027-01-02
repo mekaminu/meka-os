@@ -661,7 +661,7 @@ private fun CaptureSheet(
                             Text("✓", color = Meka.colors.background, style = MekaType.itemMeta)
                         }
                         Spacer(Modifier.width(MekaSpace.xs))
-                        Text(doneLabel, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                        Text(doneLabel, style = MekaType.rowTitle, color = Meka.colors.textPrimary)
                     }
                 } else if (step == 4) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
@@ -883,7 +883,7 @@ private fun RoundButton(glyph: String, label: String, fill: Color, ink: Color, o
                 onLongClickLabel = if (onLongClick != null) "Record a voice note" else null)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Text(glyph, style = MekaType.itemTitle, color = ink) }
+    ) { Text(glyph, style = MekaType.itemTitle, color = ink) } // type: ok (a glyph)
 }
 
 /**

@@ -35,7 +35,7 @@ struct CommandBarOverlay: View {
                     Image(systemName: "command").foregroundStyle(palette.accent)
                     TextField("Go to, do, find or add…", text: $query)
                         .textFieldStyle(.plain)
-                        .font(MekaType.itemTitle)
+                        .font(MekaType.body) // typed like the Fold's capture field
                         .foregroundStyle(palette.textPrimary)
                         .focused($fieldFocused)
                         .onSubmit { if lit < rows.count { perform(rows[lit]) } }

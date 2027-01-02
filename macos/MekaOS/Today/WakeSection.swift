@@ -36,7 +36,7 @@ struct WakeSection: View {
                     .buttonStyle(MekaPressStyle()).foregroundStyle(palette.textSecondary)
                     .accessibilityLabel("Five minutes earlier")
                 Text(Self.clock(minute))
-                    .font(MekaType.upNextTitle).monospacedDigit()
+                    .font(MekaType.upNextTitle).monospacedDigit() // type: ok (a figure, slice 4)
                     // Walk-through 2026-12-06 A15: in Shut down (its only home) the set time reads in the strong ink.
                     .foregroundStyle(palette.textPrimary)
                     .contentTransition(reduceMotion ? ContentTransition.opacity : ContentTransition.numericText())
@@ -49,7 +49,7 @@ struct WakeSection: View {
                         .buttonStyle(MekaPressStyle()).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                 } else {
                     Button("Set alarm") { model.setWake(minute) }
-                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink)
+                        .buttonStyle(MekaPressStyle()).font(MekaType.itemTitle).foregroundStyle(ink) // type: ok (a button, slice 4)
                 }
             }
             // Found and fixing week 10, A7 (g12 4), as the Fold: the line wraps between its parts, dropping the dot there,

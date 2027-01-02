@@ -640,7 +640,7 @@ struct ArchivedAllSheet: View {
                 }
                 if confirming, !selecting, let all = l.trashAll {
                     VStack(alignment: .leading, spacing: MekaSpace.xs) {
-                        Text(all.confirmTitle).font(MekaType.itemTitle).foregroundStyle(palette.textPrimary)
+                        Text(all.confirmTitle).font(MekaType.cardTitle).foregroundStyle(palette.textPrimary)
                         Text(all.confirmBody).font(MekaType.itemMeta).foregroundStyle(palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: MekaSpace.xs) {

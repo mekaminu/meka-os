@@ -148,6 +148,17 @@ and `upNextTitle` (26) are retired page by page.
    `ROLE_PAGES` gains `NeedsYouRoute`, `NeedsYouLook`, `DecisionStack`, `JunkReviewPane` and the Mac's
    `NeedsYouHeaderView`, `NeedsYouStackView`, `JunkReviewSheet`; `NeedsYouTypeTest`. Left: Calendars, archived mail,
    the day ring, wake, Shop mode, capture and the alarm.
+   **Slice 5d part 2 (landed 2027-01-02):** the last pages under Today, capture and the alarm, on both apps. A calendar on
+   Calendars is a `rowTitle` (was `itemTitle`, on the Fold's `CalendarsPane` and the Mac's Calendars sheet in
+   `TodayView`); archived mail's "Move all to Trash?" confirm titles itself `cardTitle` (was `itemTitle`); Shop mode
+   names itself `pageTitle` (was `greeting` 34 sp), its rows stay `nowTitle` on purpose (big text, read at arm's length
+   in a shop); capture's "Added" line is a `rowTitle`; the Mac's command bar types in `body`, as the Fold's capture field.
+   The day ring's greeting keeps the Display role (`greeting`, 28 in slice 4). Marked `type: ok` for slice 4: the wake
+   time (a figure), its ‹ › and capture's and the alarm's round glyphs, the alarm's Snooze and the Mac's Set alarm
+   (buttons). `ROLE_PAGES` gains those files on both apps (the Mac's `TodayView` is not yet a role page: its all-clear
+   line, "Your day" and the connect card still use the old steps, for slice 4's sweep); `ShopModeTypeTest`. With this,
+   every page on both apps is on the roles except the Week board's fitted files and `TodayView`'s three lines; what is
+   left is slice 4.
 
 Screenshots: the build container can't run the Android screenshot tests (no Gradle distribution download), so each
 slice's shots come from CI's screen tests; slice 4's before/after set is the one for Meka.

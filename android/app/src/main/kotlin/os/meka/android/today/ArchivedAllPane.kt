@@ -244,7 +244,7 @@ internal fun ArchivedAllPane(core: MekaCore, undo: (String, (suspend () -> Unit)
                         if (all != null) {
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(MekaRadius.m)).background(Meka.colors.surface)
                                 .padding(MekaSpace.m).testTag(ARCHIVED_ALL_CONFIRM_TAG)) {
-                                Text(all.confirmTitle, style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                                Text(all.confirmTitle, style = MekaType.cardTitle, color = Meka.colors.textPrimary)
                                 Text(all.confirmBody, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                                 Row(horizontalArrangement = Arrangement.spacedBy(MekaSpace.xs)) {
                                     ArchivedPill(all.confirmButton, spoken = all.confirmButton, critical = true) { bulk(all.ids, MailTidiedAction.TRASH) }

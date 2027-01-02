@@ -243,7 +243,7 @@ internal fun AccountRow(a: ConnectedAccount, modifier: Modifier = Modifier, reco
             Column(m) {
                 // Titled like its main calendar ("Personal", "Hotmail", Meka's own name) or the feed's name; the address and
                 // "Headlines" (never "news_more") on the line under it (Meka's screenshot 2026-10-09 09:01).
-                Text(LoneWordGlue.kept(a.title), style = MekaType.itemTitle, color = Meka.colors.textPrimary)
+                Text(LoneWordGlue.kept(a.title), style = MekaType.rowTitle, color = Meka.colors.textPrimary)
                 // The time on the core's clock and zone, like Health's (quality gate slice 33).
                 // A22: "GOV.UK · England and Wales · synced Tue 20 Oct 17:15" breaks at a dot where it wraps, never mid-part.
                 DotListText(a.statusLine(a.syncedAt), style = MekaType.caption,

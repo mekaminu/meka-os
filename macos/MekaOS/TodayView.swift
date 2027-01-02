@@ -1052,7 +1052,7 @@ struct CalendarsSheet: View {
                         VStack(alignment: .leading, spacing: MekaSpace.xxs) {
                             // Titled like its main calendar ("Personal", "Hotmail", Meka's own) or the feed's name;
                             // the address and "Headlines" (never "news_more") under it (Meka's screenshot 2026-10-09 09:01).
-                            Text(a.title).font(MekaType.itemTitle)
+                            Text(a.title).font(MekaType.rowTitle)
                             // On the core's clock and zone, like Health's (quality gate slice 33).
                             // A22: a feed's line breaks at a dot where it wraps ("… England and Wales / synced Tue 20 Oct 17:15").
                             DotListText(text: a.statusLine(syncedAt: a.syncedAt), style: .caption,

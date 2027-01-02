@@ -111,7 +111,7 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
                 label = "wake-time",
             ) { m ->
                 Text(
-                    "%02d:%02d".format(m / 60, m % 60), style = MekaType.upNextTitle,
+                    "%02d:%02d".format(m / 60, m % 60), style = MekaType.upNextTitle, // type: ok (a figure, slice 4)
                     // Walk-through 2026-12-06 A15: in Shut down the set time reads in the strong ink, not gold.
                     color = if (w.isSet && !carded) Meka.colors.accent else Meka.colors.textPrimary,
                     modifier = Modifier.padding(horizontal = MekaSpace.xs),
@@ -199,7 +199,7 @@ internal fun WakeSection(core: MekaCore, modifier: Modifier = Modifier, under: T
 @Composable
 private fun WakeStep(glyph: String, description: String, onClick: () -> Unit) {
     Text(
-        glyph, style = MekaType.upNextTitle, color = Meka.colors.textSecondary,
+        glyph, style = MekaType.upNextTitle, color = Meka.colors.textSecondary, // type: ok (a glyph)
         modifier = Modifier.clip(RoundedCornerShape(MekaRadius.pill)).semantics { contentDescription = description }
             .clickable(role = Role.Button) { onClick() }.minTouchSquare().padding(horizontal = MekaSpace.m, vertical = MekaSpace.xxs),
     )

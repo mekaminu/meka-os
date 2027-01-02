@@ -100,7 +100,7 @@ internal fun ShopModeScreen(view: ShopModeView, onTick: (ShopRow) -> Unit, onClo
         ) {
             Row(Modifier.fillMaxWidth().padding(top = MekaSpace.m), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
-                    Text(view.title, style = MekaType.greeting, color = Meka.colors.textPrimary, maxLines = 2)
+                    Text(view.title, style = MekaType.pageTitle, color = Meka.colors.textPrimary, maxLines = 2)
                     Text(view.line, style = MekaType.itemMeta, color = Meka.colors.textSecondary)
                 }
                 Text(
@@ -148,6 +148,7 @@ private fun ShopModeRow(r: ShopRow, modifier: Modifier, onTap: () -> Unit) {
         TickRing(r.done, Modifier.size(32.dp).clip(CircleShape), gold = os.meka.core.domain.ListsGold.TICK_IS_GOLD)
         Spacer(Modifier.width(MekaSpace.m))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MekaSpace.xxs)) {
+            // Shop mode's rows are big on purpose (read at arm's length in a shop): a sheet's title step, not a row's.
             Text(r.text, style = MekaType.nowTitle, color = if (r.done) Meka.colors.textTertiary else Meka.colors.textPrimary)
             r.meta?.let { Text(it, style = MekaType.itemMeta, color = Meka.colors.textSecondary) }
         }
